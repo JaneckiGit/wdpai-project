@@ -398,6 +398,17 @@
     background: var(--color-success-text);
 }
 
+/* Godzina bez wolnych miejsc: wyszarzona jak dzień bez okna, z szarym paskiem, nie da się jej zaznaczyć. */
+.hour-row:has(:disabled) {
+    color: var(--color-muted);
+    background: var(--color-bg);
+    cursor: default;
+}
+
+.hour-row:has(:disabled) .hour-row__bar {
+    background: var(--color-border);
+}
+
 .seats {
     display: flex;
     align-items: center;

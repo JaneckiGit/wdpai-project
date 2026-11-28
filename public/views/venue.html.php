@@ -19,9 +19,20 @@ $windowDetails = static fn (App\Model\AvailabilityWindow $window): string => $wi
     : 'do ' . $window->getCapacity() . ' osób · min. ' . $window->getMinHours() . ' h';
 
 // Panel rezerwacji korzysta z pierwszego okna każdego trybu (dni, godziny, cena).
-// TODO: Laboratorium 8 – wolne miejsca w godzinie liczone z zapisanych rezerwacji.
 $windows = $venue->getWindowsByMode();
 $activeMode = isset($windows[$form->mode]) ? $form->mode : array_key_first($windows);
+
+// Wolne miejsca w kolejnych godzinach okna danego dnia – zajmują je prośby oczekujące i potwierdzone.
+$freeSeatsByHour = static fn (App\Model\AvailabilityWindow $window, string $date): array => array_map(
+    static fn (int $hour): int => $occupancy->freeSeats($window->getMode(), $date, $hour, $window->getCapacity()),
+    range($window->getStartHour(), $window->getEndHour() - 1),
+);
+// Tekst przy godzinie, np. „7 z 10 wolnych”, „wolne” albo „zajęte” (te same teksty ustawia reservation.js po wyborze dnia).
+$freeLabel = static fn (App\Model\AvailabilityWindow $window, int $free): string => match (true) {
+    $free === 0 => 'zajęte',
+    $window->getMode() === 'seats' => $free . ' z ' . $window->getCapacity() . ' wolnych',
+    default => 'wolne',
+};
 
 // Cele, na które gospodarz nie pozwala – do zdania pod listą dozwolonych celów.
 $deniedPurposes = [];
@@ -154,19 +165,29 @@ foreach ($purposeNames as $value => $label) {
 
                 <!-- Dni i godziny każdego trybu; pola niewybranego trybu są wyłączone (disabled), więc formularz ich nie wysyła. -->
                 <?php foreach ($windows as $mode => $window): ?>
-                    <fieldset class="slots" data-mode="<?= $mode ?>" <?= $mode === $activeMode ? '' : 'disabled hidden' ?>>
+                    <?php $selectedFree = null; // wolne miejsca w godzinach dnia wybranego w formularzu (po błędzie walidacji) ?>
+                    <fieldset class="slots" data-mode="<?= $mode ?>" data-capacity="<?= $window->getCapacity() ?>" <?= $mode === $activeMode ? '' : 'disabled hidden' ?>>
                         <div class="slots__header">
                             <span id="date-<?= $mode ?>">Data</span>
                             <span class="muted"><?= $monthNames[(int) $days[0]->format('n')] ?></span>
                         </div>
                         <div class="day-chips" role="group" aria-labelledby="date-<?= $mode ?>" <?= $form->invalidAttributes('date') ?>>
                             <?php foreach ($days as $day): ?>
-                                <?php $isOpen = $venue->isOpenOn($mode, (int) $day->format('N')); ?>
+                                <?php
+                                $date = $day->format('Y-m-d');
+                                $isOpen = $venue->isOpenOn($mode, (int) $day->format('N'));
+                                // data-free: wolne miejsca w kolejnych godzinach tego dnia, np. „10,7,0,10” – reservation.js pokazuje je przy godzinach.
+                                $freeSeats = $isOpen ? $freeSeatsByHour($window, $date) : [];
+                                $isFull = $isOpen && max($freeSeats) === 0;
+                                if ($isOpen && $form->date === $date) {
+                                    $selectedFree = $freeSeats;
+                                }
+                                ?>
                                 <label class="day-chip">
-                                    <input type="radio" name="date" value="<?= $day->format('Y-m-d') ?>" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" <?= $isOpen ? '' : 'disabled' ?> <?= $form->date === $day->format('Y-m-d') ? 'checked' : '' ?>>
+                                    <input type="radio" name="date" value="<?= $date ?>" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" data-free="<?= implode(',', $freeSeats) ?>" <?= $isOpen && !$isFull ? '' : 'disabled' ?> <?= $form->date === $date ? 'checked' : '' ?>>
                                     <?= $dayNames[(int) $day->format('N')] ?>
                                     <strong><?= $day->format('j') ?></strong>
-                                    <span><?= $isOpen ? 'wolne' : '—' ?></span>
+                                    <span><?= !$isOpen ? '—' : ($isFull ? 'zajęte' : 'wolne') ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
@@ -177,10 +198,11 @@ foreach ($purposeNames as $value => $label) {
                         </div>
                         <div class="hour-list" role="group" aria-labelledby="hours-<?= $mode ?>" <?= $form->invalidAttributes('hours') ?>>
                             <?php for ($hour = $window->getStartHour(); $hour < $window->getEndHour(); $hour++): ?>
+                                <?php $free = $selectedFree[$hour - $window->getStartHour()] ?? $window->getCapacity(); ?>
                                 <label class="hour-row">
-                                    <input type="checkbox" name="hours[]" value="<?= $hour ?>" <?= in_array($hour, $form->hours, true) ? 'checked' : '' ?>>
+                                    <input type="checkbox" name="hours[]" value="<?= $hour ?>" <?= $free === 0 ? 'disabled' : (in_array($hour, $form->hours, true) ? 'checked' : '') ?>>
                                     <strong><?= $hour ?>:00</strong>
-                                    <span class="muted">· <?= $mode === 'seats' ? $window->getCapacity() . ' z ' . $window->getCapacity() . ' wolnych' : 'wolne' ?></span>
+                                    <span class="muted" data-free-label>· <?= $freeLabel($window, $free) ?></span>
                                     <span class="hour-row__bar" aria-hidden="true"></span>
                                 </label>
                             <?php endfor; ?>
