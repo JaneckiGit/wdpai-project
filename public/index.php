@@ -49,6 +49,8 @@ $routing->get('/host/apply', HostController::class, 'apply');
 $routing->post('/host/apply', HostController::class, 'apply');
 $routing->get('/host/venues/new', HostController::class, 'addVenue');
 $routing->post('/host/venues/new', HostController::class, 'addVenue');
+$routing->get('/host/venues/{id}/edit', HostController::class, 'editVenue');
+$routing->post('/host/venues/{id}/edit', HostController::class, 'editVenue');
 $routing->post('/host/requests/{id}', HostController::class, 'decideRequest');
 $routing->get('/admin', AdminController::class, 'dashboard');
 $routing->post('/admin/applications/{id}', AdminController::class, 'decideApplication');

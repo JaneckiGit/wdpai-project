@@ -204,37 +204,80 @@ final class HostController extends AppController
             $this->redirect('/host/apply');
         }
 
-        $purposeNames = $this->dictionaries->purposes();
-        $venueTypes = $this->dictionaries->venueTypes();
-        $form = new VenueForm($this->isPost() ? $_POST : [], array_keys($venueTypes), array_keys($purposeNames));
+        $form = new VenueForm($this->isPost() ? $_POST : [], array_keys($this->dictionaries->venueTypes()), array_keys($this->dictionaries->purposes()));
 
         if ($this->isPost()) {
             if ($form->isValid()) {
                 // TODO: Laboratorium 13 – upload zdjęć i rolki.
-                $this->venues->save($this->newVenue($form));
+                $this->venues->save($this->venueFromForm($form));
                 $this->redirect('/host?status=' . ($form->isDraft() ? 'venue-draft' : 'venue-submitted'));
             }
 
             http_response_code(422);
         }
 
+        $this->renderVenueForm($form, 'Dodaj lokal', '/host/venues/new');
+    }
+
+    /*
+     * Edycja lokalu gospodarza w każdym statusie. „Zapisz szkic” zapisuje go jako szkic, a „Wyślij do weryfikacji” –
+     * jako czekający na akceptację, także gdy był opublikowany: znika wtedy z Odkrywaj, dopóki administrator
+     * nie sprawdzi zmian. Cudzy albo nieistniejący lokal daje 404.
+     */
+    public function editVenue(int $id): void
+    {
+        if (!$this->currentUser()->isHost()) {
+            $this->redirect('/host/apply');
+        }
+
+        $venue = $this->venues->find($id);
+
+        if ($venue === null || $venue->getHostId() !== $this->currentUser()->getId()) {
+            $this->renderError(404, 'Nie znaleziono lokalu', 'Taki lokal nie istnieje albo nie należy do Ciebie.');
+            return;
+        }
+
+        $venueTypes = array_keys($this->dictionaries->venueTypes());
+        $purposes = array_keys($this->dictionaries->purposes());
+        $form = $this->isPost() ? new VenueForm($_POST, $venueTypes, $purposes) : VenueForm::fromVenue($venue, $venueTypes, $purposes);
+
+        if ($this->isPost()) {
+            if ($form->isValid()) {
+                $this->venues->updateDetails($this->venueFromForm($form, $venue));
+                $this->redirect('/host?status=' . ($form->isDraft() ? 'venue-draft' : 'venue-submitted'));
+            }
+
+            http_response_code(422);
+        }
+
+        $this->renderVenueForm($form, 'Edytuj lokal', '/host/venues/' . $id . '/edit', $venue);
+    }
+
+    /* Ten sam widok formularza dla „Dodaj lokal” i edycji; różnią się nagłówkiem, adresem wysyłki i uwagą o publikacji. */
+    private function renderVenueForm(VenueForm $form, string $heading, string $formAction, ?Venue $edited = null): void
+    {
         $this->render('add-venue', [
-            'pageTitle' => 'Dodaj lokal – PoGodzinach',
+            'pageTitle' => $heading . ' – PoGodzinach',
             'stylesheet' => 'add-venue',
             'activeNav' => 'host',
+            'heading' => $heading,
+            'formAction' => $formAction,
             'mapbox' => $this->mapbox(),
-            'purposeNames' => $purposeNames,
-            'venueTypes' => $venueTypes,
+            'purposeNames' => $this->dictionaries->purposes(),
+            'venueTypes' => $this->dictionaries->venueTypes(),
             'form' => $form,
             'errors' => $form->errors(),
+            'statusMessage' => $edited !== null && $edited->isPublished()
+                ? 'Ten lokal jest opublikowany. Po zapisaniu zmian wróci do weryfikacji i zniknie z Odkrywaj, dopóki administrator go nie zatwierdzi.'
+                : null,
         ]);
     }
 
     /*
-     * Nowy lokal z poprawnego formularza: szkic albo lokal do weryfikacji (status pending). Puste pola szkicu
-     * zapisujemy jako NULL; dzielnicy formularz nie zbiera, a udogodnienia gospodarz doda przy edycji lokalu.
+     * Lokal z poprawnego formularza: szkic albo lokal do weryfikacji (status pending). Puste pola szkicu zapisujemy
+     * jako NULL. Przy edycji lokal zachowuje id, datę dodania, dzielnicę i udogodnienia – tych formularz nie zbiera.
      */
-    private function newVenue(VenueForm $form): Venue
+    private function venueFromForm(VenueForm $form, ?Venue $edited = null): Venue
     {
         $user = $this->currentUser();
         $address = $form->address;
@@ -252,7 +295,7 @@ final class HostController extends AppController
         ), $form->filledWindows());
 
         return new Venue(
-            null,
+            $edited?->getId(),
             $user->getId(),
             $user->getFullName(),
             $form->name,
@@ -262,16 +305,16 @@ final class HostController extends AppController
             $orNull($address->unitNumber),
             $orNull($address->postalCode),
             $orNull($address->city),
-            null,
+            $edited?->getDistrict(),
             (float) $form->latitude,
             (float) $form->longitude,
             $orNull($form->description),
             $form->entryMode,
             $orNull($form->entryInstructions),
             $form->isDraft() ? 'draft' : 'pending',
-            null,
+            $edited?->getCreatedAt(),
             $form->purposes,
-            [],
+            $edited?->getAmenities() ?? [],
             $windows,
         );
     }

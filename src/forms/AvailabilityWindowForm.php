@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace App\Form;
 
+use App\Model\AvailabilityWindow;
+
 final class AvailabilityWindowForm extends Form
 {
     // Górne granice zgodne z kolumnami: capacity SMALLINT, price NUMERIC(8, 2).
     private const MAX_CAPACITY = 1000;
     private const MAX_PRICE = 99999;
 
+    // Zestawy dni do wyboru w formularzu; edycja odnajduje zestaw po dniach zapisanych w window_days.
     private const DAY_SETS = [
         'mon-fri' => [1, 2, 3, 4, 5],
+        'mon-sat' => [1, 2, 3, 4, 5, 6],
+        'mon-sun' => [1, 2, 3, 4, 5, 6, 7],
         'mon-thu' => [1, 2, 3, 4],
+        'tue-fri' => [2, 3, 4, 5],
+        'sat-sun' => [6, 7],
         'mon' => [1],
         'tue' => [2],
         'wed' => [3],
@@ -39,6 +46,25 @@ final class AvailabilityWindowForm extends Form
         $this->capacity = self::text($input, 'capacity');
         $this->price = self::text($input, 'price');
         $this->minHours = self::textOr($input, 'minHours', '2');
+    }
+
+    /*
+     * Pola wiersza z zapisanego okna – edycja lokalu wypełnia nimi formularz, np. dni [2, 3, 4, 5] → 'tue-fri',
+     * godzina 9 → '09:00', cena 15.5 → '15.5'. Dni spoza zestawów dają pusty wybór, który walidacja odrzuci.
+     *
+     * @return array<string, string>
+     */
+    public static function inputFrom(AvailabilityWindow $window): array
+    {
+        return [
+            'days' => (string) array_search($window->getDays(), self::DAY_SETS, true),
+            'from' => sprintf('%02d:00', $window->getStartHour()),
+            'to' => sprintf('%02d:00', $window->getEndHour()),
+            'mode' => $window->getMode(),
+            'capacity' => (string) $window->getCapacity(),
+            'price' => rtrim(rtrim(number_format($window->getPrice(), 2, '.', ''), '0'), '.'),
+            'minHours' => (string) $window->getMinHours(),
+        ];
     }
 
     /* Wiersz bez godzin, liczby miejsc i ceny – dni, tryb i minimum mają wartości domyślne, więc ich nie liczymy. */

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Form;
 
+use App\Model\AvailabilityWindow;
+use App\Model\Venue;
+
 final class VenueForm extends Form
 {
     private const ENTRY_MODES = ['staff', 'key'];
@@ -44,6 +47,38 @@ final class VenueForm extends Form
         $this->entryInstructions = self::text($input, 'entryInstructions');
         $this->purposes = self::stringList($input['purposes'] ?? []);
         $this->windows = self::buildWindows($input['windows'] ?? []);
+    }
+
+    /**
+     * Formularz edycji wypełniony zapisanym lokalem – te same pola, które wysyła formularz „Dodaj lokal”.
+     * Puste kolumny szkicu (NULL) stają się pustymi polami.
+     *
+     * @param string[] $venueTypes
+     * @param string[] $allowedPurposes
+     */
+    public static function fromVenue(Venue $venue, array $venueTypes, array $allowedPurposes): self
+    {
+        $coordinate = static fn (?float $value): string => $value === null ? '' : (string) $value;
+
+        return new self([
+            'name' => $venue->getName(),
+            'type' => $venue->getType() ?? '',
+            'street' => $venue->getStreet() ?? '',
+            'buildingNumber' => $venue->getBuildingNumber() ?? '',
+            'unitNumber' => $venue->getUnitNumber() ?? '',
+            'postalCode' => $venue->getPostalCode() ?? '',
+            'city' => $venue->getCity() ?? '',
+            'latitude' => $coordinate($venue->getLatitude()),
+            'longitude' => $coordinate($venue->getLongitude()),
+            'description' => $venue->getDescription() ?? '',
+            'entryMode' => $venue->getEntryMode(),
+            'entryInstructions' => $venue->getEntryInstructions() ?? '',
+            'purposes' => $venue->getPurposes(),
+            'windows' => array_map(
+                static fn (AvailabilityWindow $window): array => AvailabilityWindowForm::inputFrom($window),
+                $venue->getWindows(),
+            ),
+        ], $venueTypes, $allowedPurposes);
     }
 
     public function isDraft(): bool
