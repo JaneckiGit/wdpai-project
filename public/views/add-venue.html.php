@@ -1,6 +1,6 @@
 <?php
 $purposeIcons = require __DIR__ . '/partials/purposes.php';
-$daySets = ['mon-fri' => 'pon–pt', 'mon-thu' => 'pon–czw', 'mon' => 'pon', 'tue' => 'wt', 'wed' => 'śr', 'thu' => 'czw', 'fri' => 'pt', 'sat' => 'sob', 'sun' => 'nd'];
+$daySets = ['mon-fri' => 'pon–pt', 'mon-sat' => 'pon–sob', 'mon-sun' => 'pon–nd', 'mon-thu' => 'pon–czw', 'tue-fri' => 'wt–pt', 'sat-sun' => 'sob–nd', 'mon' => 'pon', 'tue' => 'wt', 'wed' => 'śr', 'thu' => 'czw', 'fri' => 'pt', 'sat' => 'sob', 'sun' => 'nd'];
 
 // Kroki formularza: kotwica sekcji => [nazwa, pola, których błędy należą do sekcji].
 $steps = [
