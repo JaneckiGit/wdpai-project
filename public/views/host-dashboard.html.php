@@ -5,7 +5,7 @@ $dayNames = require __DIR__ . '/partials/day-names.php';
 $modes = ['seats' => ['Miejsca do pracy', 'fa-laptop'], 'exclusive' => ['Na wyłączność', 'fa-key']];
 $money = static fn (float $amount): string => number_format($amount, 2, ',', ' ') . ' zł';
 $price = require __DIR__ . '/partials/price.php';
-// Status lokalu: etykieta i kolor plakietki; tylko opublikowany lokal ma stronę, do której prowadzi kafelek.
+// Status lokalu: etykieta i kolor plakietki; tylko opublikowany lokal ma stronę, do której prowadzi jego nazwa.
 $venueStatuses = [
     'draft' => ['Szkic', 'muted'],
     'pending' => ['Czeka na weryfikację', 'warning'],
@@ -74,18 +74,23 @@ $venueStatuses = [
             <ul class="venue-tiles">
                 <?php foreach ($venues as $venue): ?>
                     <?php [$statusLabel, $statusColor] = $venueStatuses[$venue->getStatus()]; ?>
-                    <li>
-                        <?= $venue->isPublished() ? '<a class="card venue-tile" href="/venues/' . $venue->getId() . '">' : '<div class="card venue-tile">' ?>
-                            <img src="/images/login-hero.svg" alt="">
-                            <div>
-                                <h3><?= htmlspecialchars($venue->getName()) ?></h3>
-                                <span class="badge badge--<?= $statusColor ?>"><?= $statusLabel ?></span>
-                                <p class="muted"><?= htmlspecialchars(implode(' · ', array_filter([$venue->getDistrict(), $venue->getStreetAddress()]))) ?></p>
-                                <ul class="offer-badges">
-                                    <?php require __DIR__ . '/partials/offer-badges.html.php'; ?>
-                                </ul>
-                            </div>
-                        <?= $venue->isPublished() ? '</a>' : '</div>' ?>
+                    <li class="card venue-tile">
+                        <img src="/images/login-hero.svg" alt="">
+                        <div>
+                            <h3>
+                                <?php if ($venue->isPublished()): ?>
+                                    <a href="/venues/<?= $venue->getId() ?>"><?= htmlspecialchars($venue->getName()) ?></a>
+                                <?php else: ?>
+                                    <?= htmlspecialchars($venue->getName()) ?>
+                                <?php endif; ?>
+                            </h3>
+                            <span class="badge badge--<?= $statusColor ?>"><?= $statusLabel ?></span>
+                            <p class="muted"><?= htmlspecialchars(implode(' · ', array_filter([$venue->getDistrict(), $venue->getStreetAddress()]))) ?></p>
+                            <ul class="offer-badges">
+                                <?php require __DIR__ . '/partials/offer-badges.html.php'; ?>
+                            </ul>
+                            <a class="venue-tile__edit" href="/host/venues/<?= $venue->getId() ?>/edit"><i class="fa-solid fa-pen" aria-hidden="true"></i> Edytuj<span class="visually-hidden"> lokal <?= htmlspecialchars($venue->getName()) ?></span></a>
+                        </div>
                     </li>
                 <?php endforeach; ?>
             </ul>
