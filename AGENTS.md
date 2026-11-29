@@ -34,7 +34,7 @@ Pełny opis architektury, tras i stylów jest w `README.md`.
 
 ## Uruchamianie i weryfikacja
 - Start: `docker compose up --build -d`
-- Autoloader po sklonowaniu repozytorium: `docker compose exec php composer dump-autoload`
+- Autoloader Composera generuje kontener `php` przy każdym starcie; po zmianie sekcji `autoload` w `composer.json`: `docker compose exec php composer dump-autoload`
 - Nowy skrypt w istniejącej bazie: `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/NN-nazwa.sql` (pusta baza wykonuje wszystkie skrypty sama przy starcie).
 - SQL tylko w repozytoriach i tylko przez `prepare()` / `execute()` z parametrami – bez sklejania wartości z zapytaniem.
 - Składnia: `docker compose exec -T php php -l ścieżka/do/pliku.php`
