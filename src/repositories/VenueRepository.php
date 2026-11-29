@@ -196,6 +196,18 @@ final class VenueRepository
         ]);
     }
 
+    /*
+     * Po odebraniu roli gospodarza jego opublikowane i czekające na akceptację lokale dostają status „odrzucony” –
+     * znikają z Odkrywaj i z kolejki administratora. Szkice i lokale już odrzucone zostają bez zmian.
+     */
+    public function rejectByHost(int $hostId): void
+    {
+        $statement = $this->database->prepare(
+            "UPDATE venues SET status = 'rejected' WHERE host_id = :host_id AND status IN ('pending', 'published')"
+        );
+        $statement->execute(['host_id' => $hostId]);
+    }
+
     /** @return list<AvailabilityWindow> okna lokalu: najpierw miejsca do pracy, potem wyłączność, każde z dniami tygodnia */
     private function findWindows(int $venueId): array
     {
