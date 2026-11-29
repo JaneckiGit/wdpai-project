@@ -179,12 +179,15 @@ foreach ($purposeNames as $value => $label) {
                                 // data-free: wolne miejsca w kolejnych godzinach tego dnia, np. „10,7,0,10” – reservation.js pokazuje je przy godzinach.
                                 $freeSeats = $isOpen ? $freeSeatsByHour($window, $date) : [];
                                 $isFull = $isOpen && max($freeSeats) === 0;
-                                if ($isOpen && $form->date === $date) {
+                                // Dni obu trybów to jedna grupa radio (name="date"), więc dzień z formularza zaznacza tylko wybrany tryb –
+                                // przy dwóch zaznaczonych przeglądarka zostawiłaby ostatni, w ukrytym trybie.
+                                $isSelected = $mode === $activeMode && $form->date === $date;
+                                if ($isOpen && $isSelected) {
                                     $selectedFree = $freeSeats;
                                 }
                                 ?>
                                 <label class="day-chip">
-                                    <input type="radio" name="date" value="<?= $date ?>" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" data-free="<?= implode(',', $freeSeats) ?>" <?= $isOpen && !$isFull ? '' : 'disabled' ?> <?= $form->date === $date ? 'checked' : '' ?>>
+                                    <input type="radio" name="date" value="<?= $date ?>" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" data-free="<?= implode(',', $freeSeats) ?>" <?= $isOpen && !$isFull ? '' : 'disabled' ?> <?= $isSelected ? 'checked' : '' ?>>
                                     <?= $dayNames[(int) $day->format('N')] ?>
                                     <strong><?= $day->format('j') ?></strong>
                                     <span><?= !$isOpen ? '—' : ($isFull ? 'zajęte' : 'wolne') ?></span>
