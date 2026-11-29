@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Form\ReservationForm;
 use App\Form\VenueFilterForm;
+use App\Model\Occupancy;
 use App\Model\Reservation;
 use App\Model\Venue;
 use App\Repository\DictionaryRepository;
@@ -62,9 +63,14 @@ final class VenueController extends AppController
             return;
         }
 
-        $this->renderVenue($venue, new ReservationForm($venue));
+        $occupancy = $this->findOccupancy($id);
+        $this->renderVenue($venue, $occupancy, new ReservationForm($venue, $occupancy));
     }
 
+    /*
+     * Sprawdzenie wolnych miejsc i zapis prośby idą w jednej transakcji z blokadą lokalu. Bez niej dwie prośby
+     * wysłane w tej samej chwili sprawdziłyby zajętość, zanim którakolwiek się zapisze, i obie zajęłyby te same miejsca.
+     */
     public function requestReservation(int $id): void
     {
         $venue = $this->findPublishedVenue($id);
@@ -74,28 +80,41 @@ final class VenueController extends AppController
             return;
         }
 
-        $form = new ReservationForm($venue, $_POST);
+        $database = $this->database();
+        $database->beginTransaction();
 
-        if ($form->isValid()) {
-            // TODO: Laboratorium 8 – sprawdzenie, czy wybrane godziny nie są już zajęte przez inne rezerwacje.
-            // Zaznaczone godziny idą jedna po drugiej, np. [18, 19, 20], więc rezerwacja kończy się o 21:00.
-            $this->reservations->save(new Reservation(
-                null,
-                $id,
-                $this->currentUser()->getId(),
-                $form->mode,
-                $form->purpose,
-                new DateTimeImmutable($form->date),
-                $form->hours[0],
-                $form->hours[count($form->hours) - 1] + 1,
-                $form->mode === 'seats' ? (int) $form->seats : null,
-                'pending',
-            ));
-            $this->redirect('/venues/' . $id . '?status=request-sent');
+        try {
+            // Zajętość czytamy dopiero po blokadzie – wtedy widać już prośbę, na którą czekaliśmy.
+            $this->venues->lockForReservation($id);
+            $occupancy = $this->findOccupancy($id);
+            $form = new ReservationForm($venue, $occupancy, $_POST);
+
+            if ($form->isValid()) {
+                // Zaznaczone godziny idą jedna po drugiej, np. [18, 19, 20], więc rezerwacja kończy się o 21:00.
+                $this->reservations->save(new Reservation(
+                    null,
+                    $id,
+                    $this->currentUser()->getId(),
+                    $form->mode,
+                    $form->purpose,
+                    new DateTimeImmutable($form->date),
+                    $form->hours[0],
+                    $form->hours[count($form->hours) - 1] + 1,
+                    $form->mode === 'seats' ? (int) $form->seats : null,
+                    'pending',
+                ));
+                $database->commit();
+                $this->redirect('/venues/' . $id . '?status=request-sent');
+            }
+
+            $database->rollBack();
+        } catch (\Throwable $exception) {
+            $database->rollBack();
+            throw $exception;
         }
 
         http_response_code(422);
-        $this->renderVenue($venue, $form);
+        $this->renderVenue($venue, $occupancy, $form);
     }
 
     /* Odkrywaj i strona lokalu pokazują tylko lokale opublikowane – szkic albo lokal w weryfikacji daje 404. */
@@ -106,7 +125,15 @@ final class VenueController extends AppController
         return $venue !== null && $venue->isPublished() ? $venue : null;
     }
 
-    private function renderVenue(Venue $venue, ReservationForm $form): void
+    /* Zajętość lokalu w dniach, które można zarezerwować (dziś i 6 kolejnych). */
+    private function findOccupancy(int $venueId): Occupancy
+    {
+        $days = ReservationForm::bookableDays();
+
+        return $this->reservations->findOccupancy($venueId, $days[0], $days[count($days) - 1]);
+    }
+
+    private function renderVenue(Venue $venue, Occupancy $occupancy, ReservationForm $form): void
     {
         $this->render('venue', [
             'pageTitle' => $venue->getName() . ' – PoGodzinach',
@@ -116,6 +143,7 @@ final class VenueController extends AppController
             'purposeNames' => $this->dictionaries->purposes(),
             'amenityNames' => $this->dictionaries->amenities(),
             'days' => ReservationForm::bookableDays(),
+            'occupancy' => $occupancy,
             'form' => $form,
             'errors' => $form->errors(),
             'statusMessage' => $this->statusMessage(self::VENUE_STATUS_MESSAGES),

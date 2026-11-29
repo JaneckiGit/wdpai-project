@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Form;
 
 use App\Model\AvailabilityWindow;
+use App\Model\Occupancy;
 use App\Model\Venue;
 
 final class ReservationForm extends Form
@@ -18,8 +19,8 @@ final class ReservationForm extends Form
     public readonly array $hours;
     public readonly string $seats;
 
-    /* Lokal podaje okna gospodarza i dozwolone cele, z którymi porównujemy wybór najemcy. */
-    public function __construct(private readonly Venue $venue, array $input = [])
+    /* Lokal podaje okna gospodarza i dozwolone cele, a zajętość – miejsca zajęte już przez inne prośby. */
+    public function __construct(private readonly Venue $venue, private readonly Occupancy $occupancy, array $input = [])
     {
         $this->mode = self::textOr($input, 'mode', (string) array_key_first($venue->getWindowsByMode()));
         $this->purpose = self::textOr($input, 'purpose', $venue->getPurposes()[0] ?? '');
@@ -37,6 +38,17 @@ final class ReservationForm extends Form
             static fn (int $offset): \DateTimeImmutable => new \DateTimeImmutable('today +' . $offset . ' days'),
             range(0, self::DAYS_AHEAD - 1),
         );
+    }
+
+    /*
+     * Pierwsza godzina dnia, którą można jeszcze zarezerwować: dziś następna pełna godzina (o 14:20 – 15:00,
+     * bo 14:00–15:00 już trwa), w kolejne dni każda. Strefa czasowa to Europe/Warsaw z public/index.php.
+     */
+    public static function firstBookableHour(string $date): int
+    {
+        $now = new \DateTimeImmutable();
+
+        return $date === $now->format('Y-m-d') ? (int) $now->format('G') + 1 : 0;
     }
 
     /*
@@ -79,10 +91,16 @@ final class ReservationForm extends Form
             return;
         }
 
-        $this->validateHours($window);
+        if (!$this->validateHours($window)) {
+            return;
+        }
 
-        if ($this->mode === 'seats') {
-            $this->validateSeats($window);
+        $freeSeats = $this->occupancy->freeSeatsInHours($this->mode, $this->date, $this->hours, $window->getCapacity());
+
+        if ($freeSeats === 0) {
+            $this->addError('hours', 'Część wybranych godzin jest już zajęta – wybierz inne.');
+        } elseif ($this->mode === 'seats') {
+            $this->validateSeats($freeSeats);
         }
     }
 
@@ -104,8 +122,11 @@ final class ReservationForm extends Form
         return true;
     }
 
-    /* Godziny muszą leżeć w oknie gospodarza, iść jedna po drugiej (np. 18, 19, 20) i trwać co najmniej minimum okna. */
-    private function validateHours(AvailabilityWindow $window): void
+    /*
+     * Godziny muszą leżeć w oknie gospodarza, iść jedna po drugiej (np. 18, 19, 20), trwać co najmniej minimum okna
+     * i – gdy rezerwacja jest na dziś – jeszcze się nie zacząć.
+     */
+    private function validateHours(AvailabilityWindow $window): bool
     {
         $count = count($this->hours);
 
@@ -115,16 +136,22 @@ final class ReservationForm extends Form
             $this->addError('hours', 'Wybierz godziny z okna gospodarza.');
         } elseif ($this->hours[$count - 1] - $this->hours[0] + 1 !== $count) {
             $this->addError('hours', 'Wybierz godziny jedna po drugiej.');
+        } elseif ($this->hours[0] < self::firstBookableHour($this->date)) {
+            $this->addError('hours', 'Część wybranych godzin już minęła – wybierz późniejsze.');
+        } else {
+            return true;
         }
+
+        return false;
     }
 
-    // TODO: Laboratorium 8 – limit liczony z wolnych miejsc w wybranych godzinach, a nie z liczby miejsc w oknie.
-    private function validateSeats(AvailabilityWindow $window): void
+    /* Limitem jest najmniejsza liczba wolnych miejsc w wybranych godzinach, a nie pojemność okna. */
+    private function validateSeats(int $freeSeats): void
     {
         $this->requirePositiveInt('seats', $this->seats, 'Podaj liczbę miejsc.');
 
-        if ((int) $this->seats > $window->getCapacity()) {
-            $this->addError('seats', 'W tym oknie można zarezerwować maksymalnie ' . $window->getCapacity() . ' miejsc.');
+        if ((int) $this->seats > $freeSeats) {
+            $this->addError('seats', 'Wolne miejsca w wybranych godzinach: ' . $freeSeats . '.');
         }
     }
 }

@@ -93,6 +93,18 @@ final class VenueRepository
     }
 
     /*
+     * Blokuje wiersz lokalu do końca bieżącej transakcji (FOR UPDATE). Druga prośba o rezerwację w tym lokalu czeka
+     * na tej blokadzie, aż pierwsza się zapisze, i dopiero potem sprawdza wolne miejsca – widzi już zajęte.
+     */
+    public function lockForReservation(int $id): void
+    {
+        $statement = $this->database->prepare(
+            'SELECT id FROM venues WHERE id = :id FOR UPDATE'
+        );
+        $statement->execute(['id' => $id]);
+    }
+
+    /*
      * Nowy lokal z formularza „Dodaj lokal”: wiersz venues, jego cele, okna dostępności i dni okien – cztery tabele.
      * Wszystkie INSERT-y idą w jednej transakcji, więc gdy któryś się nie uda, w bazie nie zostanie lokal bez okien.
      */

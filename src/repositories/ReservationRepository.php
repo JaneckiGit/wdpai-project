@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Model\Occupancy;
 use App\Model\Reservation;
 use DateTimeImmutable;
 use PDO;
@@ -82,6 +83,41 @@ final class ReservationRepository
         $row = $statement->fetch();
 
         return $row === false ? null : $this->mapRowToReservation($row);
+    }
+
+    /*
+     * Zajęte godziny lokalu od $from do $to. Miejsca trzymają prośby oczekujące i potwierdzone; odrzucone i anulowane
+     * je zwalniają. generate_series rozpisuje rezerwację na godziny (18–21 → 18, 19, 20), a GROUP BY sumuje miejsca
+     * wszystkich rezerwacji w tej samej godzinie – 5 miejsc o 9:00–11:00 i 5 o 10:00–12:00 zajmują 10 miejsc tylko o 10:00.
+     */
+    public function findOccupancy(int $venueId, DateTimeImmutable $from, DateTimeImmutable $to): Occupancy
+    {
+        $statement = $this->database->prepare(
+            "SELECT reservations.reservation_date, booked.hour,
+                    COALESCE(SUM(reservations.seats), 0) AS seats,
+                    bool_or(reservations.mode = 'exclusive') AS exclusive
+             FROM reservations
+             CROSS JOIN LATERAL generate_series(reservations.start_hour, reservations.end_hour - 1) AS booked (hour)
+             WHERE reservations.venue_id = :venue_id
+               AND reservations.status IN ('pending', 'accepted')
+               AND reservations.reservation_date BETWEEN :from AND :to
+             GROUP BY reservations.reservation_date, booked.hour"
+        );
+        $statement->execute([
+            'venue_id' => $venueId,
+            'from' => $from->format('Y-m-d'),
+            'to' => $to->format('Y-m-d'),
+        ]);
+
+        $booked = [];
+        foreach ($statement->fetchAll() as $row) {
+            $booked[(string) $row['reservation_date']][(int) $row['hour']] = [
+                'seats' => (int) $row['seats'],
+                'exclusive' => (bool) $row['exclusive'],
+            ];
+        }
+
+        return new Occupancy($booked);
     }
 
     public function save(Reservation $reservation): void
