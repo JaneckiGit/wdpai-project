@@ -4,6 +4,11 @@
     margin-bottom: var(--space-3);
 }
 
+/* Uwaga przy edycji opublikowanego lokalu, że po zapisie wróci on do weryfikacji. */
+.add-venue .status-message {
+    margin-bottom: var(--space-3);
+}
+
 .add-venue__aside {
     display: none;
 }

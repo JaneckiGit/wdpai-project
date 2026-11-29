@@ -139,17 +139,7 @@ final class VenueRepository
             ]);
             $venue->setId((int) $statement->fetchColumn());
 
-            $purpose = $this->database->prepare(
-                'INSERT INTO venue_purposes (venue_id, purpose) VALUES (:venue_id, :purpose)'
-            );
-            foreach ($venue->getPurposes() as $code) {
-                $purpose->execute(['venue_id' => $venue->getId(), 'purpose' => $code]);
-            }
-
-            foreach ($venue->getWindows() as $window) {
-                $this->saveWindow($venue->getId(), $window);
-            }
-
+            $this->savePurposesAndWindows($venue);
             $this->database->commit();
         } catch (\Throwable $exception) {
             $this->database->rollBack();
@@ -157,7 +147,71 @@ final class VenueRepository
         }
     }
 
-    /* Okno dostępności i jego dni tygodnia (osobne wiersze window_days); wywoływane wewnątrz transakcji save(). */
+    /*
+     * Zmiany z formularza edycji: wiersz venues dostaje nowe dane i status, a cele i okna (z dniami) są zapisywane
+     * od nowa – stare wiersze usuwa DELETE (dni okien znikają z nimi przez ON DELETE CASCADE). Wszystko w jednej
+     * transakcji, więc gdy zapis okien się nie uda, lokal nie zostanie bez okien ani z połową zmian.
+     * Dzielnicy i udogodnień formularz jeszcze nie zbiera, więc zostają takie, jakie były.
+     */
+    public function updateDetails(Venue $venue): void
+    {
+        $this->database->beginTransaction();
+
+        try {
+            $statement = $this->database->prepare(
+                'UPDATE venues
+                 SET name = :name, type = :type, street = :street, building_number = :building_number,
+                     unit_number = :unit_number, postal_code = :postal_code, city = :city, latitude = :latitude,
+                     longitude = :longitude, description = :description, entry_mode = :entry_mode,
+                     entry_instructions = :entry_instructions, status = :status
+                 WHERE id = :id'
+            );
+            $statement->execute([
+                'id' => $venue->getId(),
+                'name' => $venue->getName(),
+                'type' => $venue->getType(),
+                'street' => $venue->getStreet(),
+                'building_number' => $venue->getBuildingNumber(),
+                'unit_number' => $venue->getUnitNumber(),
+                'postal_code' => $venue->getPostalCode(),
+                'city' => $venue->getCity(),
+                'latitude' => $venue->getLatitude(),
+                'longitude' => $venue->getLongitude(),
+                'description' => $venue->getDescription(),
+                'entry_mode' => $venue->getEntryMode(),
+                'entry_instructions' => $venue->getEntryInstructions(),
+                'status' => $venue->getStatus(),
+            ]);
+
+            $this->database->prepare('DELETE FROM venue_purposes WHERE venue_id = :venue_id')
+                ->execute(['venue_id' => $venue->getId()]);
+            $this->database->prepare('DELETE FROM availability_windows WHERE venue_id = :venue_id')
+                ->execute(['venue_id' => $venue->getId()]);
+
+            $this->savePurposesAndWindows($venue);
+            $this->database->commit();
+        } catch (\Throwable $exception) {
+            $this->database->rollBack();
+            throw $exception;
+        }
+    }
+
+    /* Cele lokalu (wiersze venue_purposes) i jego okna; wywoływane wewnątrz transakcji save() albo updateDetails(). */
+    private function savePurposesAndWindows(Venue $venue): void
+    {
+        $purpose = $this->database->prepare(
+            'INSERT INTO venue_purposes (venue_id, purpose) VALUES (:venue_id, :purpose)'
+        );
+        foreach ($venue->getPurposes() as $code) {
+            $purpose->execute(['venue_id' => $venue->getId(), 'purpose' => $code]);
+        }
+
+        foreach ($venue->getWindows() as $window) {
+            $this->saveWindow($venue->getId(), $window);
+        }
+    }
+
+    /* Okno dostępności i jego dni tygodnia (osobne wiersze window_days); wywoływane z savePurposesAndWindows(). */
     private function saveWindow(int $venueId, AvailabilityWindow $window): void
     {
         $statement = $this->database->prepare(

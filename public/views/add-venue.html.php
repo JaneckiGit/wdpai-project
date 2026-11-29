@@ -21,11 +21,13 @@ $failedSteps = array_filter($steps, static fn (array $step): bool => array_inter
     <nav class="breadcrumbs" aria-label="Ścieżka">
         <ol>
             <li><a href="/host">Panel gospodarza</a></li>
-            <li aria-current="page">Dodaj lokal</li>
+            <li aria-current="page"><?= $heading ?></li>
         </ol>
     </nav>
 
-    <h1>Dodaj lokal</h1>
+    <!-- Ten sam formularz służy do dodawania („Dodaj lokal”) i edycji („Edytuj lokal”) – HostController::renderVenueForm(). -->
+    <h1><?= $heading ?></h1>
+    <?php require __DIR__ . '/partials/status-message.html.php'; ?>
 
     <div class="add-venue__layout">
         <aside class="add-venue__aside">
@@ -58,7 +60,7 @@ $failedSteps = array_filter($steps, static fn (array $step): bool => array_inter
             </p>
         </aside>
 
-        <form class="stack add-venue__form app-form" action="/host/venues/new" method="post" enctype="multipart/form-data">
+        <form class="stack add-venue__form app-form" action="<?= $formAction ?>" method="post" enctype="multipart/form-data">
             <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
             <section class="card form-section" id="basics">
