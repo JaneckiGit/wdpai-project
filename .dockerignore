@@ -1,0 +1,8 @@
+# Pliki, których COPY . . nie kopiuje do obrazów: sekrety, historia gita, zależności i pliki edytorów.
+.env
+.git
+vendor/
+node_modules/
+.idea/
+.vscode/
+.DS_Store

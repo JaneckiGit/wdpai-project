@@ -37,6 +37,9 @@ services:
     build:
       context: .
       dockerfile: docker/php/Dockerfile
+    # vendor/ nie jest w repozytorium, a wolumen .:/app przykrywa katalog /app z obrazu, więc autoloader Composera
+    # powstaje przy każdym starcie kontenera (bez internetu – composer.json ma tylko autoload, bez zależności).
+    command: sh -c "composer dump-autoload && exec php-fpm"
     environment:
       MAPBOX_TOKEN: ${MAPBOX_TOKEN:-}
       MAPBOX_STYLE: ${MAPBOX_STYLE:-}

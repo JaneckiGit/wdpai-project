@@ -88,8 +88,9 @@ git clone https://github.com/JaneckiGit/wdpai-project.git
 cd wdpai-project
 cp .env.example .env   # następnie ustaw własne hasła w .env
 docker compose up --build -d
-docker compose exec php composer dump-autoload   # generuje vendor/autoload.php
 ```
+
+Aplikacja działa pod `http://localhost:8080` (port z `APP_PORT`).
 
 Przy pierwszym starcie z pustą bazą kontener `db` wykonuje po kolei skrypty z `database/` – tworzy tabele i wgrywa dane demonstracyjne (sekcja „Baza danych”). Dane zostają potem w wolumenie `pg-data`, także po `docker compose down`. Skrypty startowe działają tylko na pustej bazie, więc gdy wolumen `pg-data` powstał wcześniej, nowe skrypty trzeba wykonać ręcznie (polecenie bierze nazwę użytkownika i bazy ze zmiennych kontenera `db`). Pętla poniżej dotyczy bazy, w której jest tylko tabela rezerwacji ze skryptu `01`; jeśli wolumen ma już tabele ze starszej wersji schematu, prościej odtworzyć bazę od zera (`docker compose down -v`, potem `docker compose up -d` – usuwa dane bazy):
 
@@ -105,7 +106,7 @@ for f in database/09-*.sql database/10-*.sql; do docker compose exec -T db sh -c
 
 Jeśli wolumen `pg-data` powstał wcześniej z innym hasłem, PostgreSQL pomija inicjalizację, a strony z rezerwacjami kończą się błędem 500 (`password authentication failed` w `docker compose logs php`) – wtedy `docker compose down -v` (usuwa dane bazy) i ponowny start, który wykona wszystkie skrypty od nowa.
 
-Katalog `vendor/` nie jest w repozytorium, więc bez `composer dump-autoload` aplikacja kończy się błędem `Fatal error` (brak `vendor/autoload.php`).
+Katalog `vendor/` nie jest w repozytorium. Kontener `php` przy każdym starcie wykonuje `composer dump-autoload` (`command` w `docker-compose.yaml`) i dopiero potem uruchamia `php-fpm`, więc po sklonowaniu wystarczy `docker compose up` – bez tego kroku aplikacja kończyłaby się błędem `Fatal error` (brak `vendor/autoload.php`). Projekt nie ma zależności z Packagist, więc start nie potrzebuje internetu.
 
 Bez pliku `.env` zmienne `POSTGRES_*` i `PGADMIN_*` są puste (Docker Compose pokazuje tylko ostrzeżenia), więc baza i pgAdmin nie wystartują.
 
@@ -139,7 +140,7 @@ Przydatne polecenia:
 | `docker compose logs -f` | Logi wszystkich kontenerów na żywo |
 | `docker compose exec php php -v` | Wersja PHP w kontenerze |
 | `docker compose exec php php -m` | Lista modułów PHP |
-| `docker compose exec php composer dump-autoload` | Generuje autoloader Composera – po sklonowaniu repo i po zmianie sekcji `autoload` w `composer.json` |
+| `docker compose exec php composer dump-autoload` | Generuje autoloader Composera ponownie – po zmianie sekcji `autoload` w `composer.json` (przy starcie kontenera `php` dzieje się to samo) |
 | `docker compose build --no-cache` | Przebudowa obrazów bez cache |
 | `docker compose down` | Zatrzymanie i usunięcie kontenerów oraz sieci (dane bazy zostają w wolumenie `pg-data`; `down -v` usuwa także je) |
 | `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'` | Konsola `psql` w bazie aplikacji, np. `\d reservations` albo `SELECT * FROM reservations;` |
@@ -561,8 +562,9 @@ Ustaw breakpoint i odśwież stronę – edytor zatrzyma wykonanie w tym miejscu
 
 ## Różnice względem konfiguracji z laboratorium
 
-Pliki `docker-compose.yaml`, `docker/php/Dockerfile` i `docker/nginx/*` są zgodne z instrukcjami z laboratorium, z trzema wyjątkami:
+Pliki `docker-compose.yaml`, `docker/php/Dockerfile` i `docker/nginx/*` są zgodne z instrukcjami z laboratorium, z czterema wyjątkami:
 
+- usługa `php` ma `command: sh -c "composer dump-autoload && exec php-fpm"` – wolumen `.:/app` przykrywa katalog `/app` z obrazu, a `vendor/` nie jest w repozytorium, więc bez tego świeżo sklonowany projekt kończył się błędem o brakującym `vendor/autoload.php`; `exec` sprawia, że `php-fpm` zostaje głównym procesem kontenera (dostaje sygnał zatrzymania od `docker compose stop`); dodatkowo `.dockerignore` nie wpuszcza do obrazów `.env`, `.git` i `vendor/` (instrukcja go nie przewiduje, a `COPY . .` kopiowało hasła z `.env` do obrazu PHP);
 - z usługi `ollama` usunięto `gpus: all`, bo Docker Desktop na macOS zwraca błąd `could not select device driver "" with capabilities: [[gpu]]` i kontener nie startuje;
 - usługa `php` dostaje `MAPBOX_TOKEN`, `MAPBOX_STYLE` i `DEMO_USER_EMAIL` (konto demo do Laboratorium 9) z `.env` (`environment`, jak `db` dostaje `POSTGRES_*`); PHP odczytuje je przez `getenv()`, więc token nie trafia do repozytorium;
 - usługa `ollama` i wolumen `ollama_data` są zakomentowane – uruchamianie modeli językowych w kontenerze (na CPU) wymaga kilku GB pamięci RAM, a Docker ma na tym komputerze do dyspozycji 7,7 GB. Usługa została dodana i uruchomiona zgodnie z zadaniem, a następnie wyłączona.
@@ -623,8 +625,6 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 | Ograniczenie | Skutek | Rozwiązanie |
 |---|---|---|
 | Nginx ma domyślny limit 1 MB na żądanie | Upload większego pliku kończy się błędem 413, mimo limitu 512M w PHP | Dodać `client_max_body_size 512M;` w `nginx.conf` |
-| Brak `.dockerignore` | `COPY . .` kopiuje `.env` i `.git` do obrazu PHP | Dodać `.dockerignore` przed publikacją obrazu (np. przy deployu) |
-| Katalog `vendor/` nie jest w repozytorium i nie jest generowany przy starcie kontenera | Po sklonowaniu repo i `docker compose up` aplikacja zwraca `Fatal error`, dopóki nie uruchomi się `composer dump-autoload` | Uruchamiać `composer dump-autoload` przy starcie kontenera `php` (np. w `command` w `docker-compose.yaml`) |
 | Panel rezerwacji pokazuje dni, godziny i cenę z pierwszego okna każdego trybu | Gdy gospodarz ma kilka okien w jednym trybie (np. miejsca rano i wieczorem), strona lokalu wymienia je w „Ofercie”, ale panel pozwala wybrać godziny tylko z pierwszego; walidacja na serwerze sprawdza okno, które obejmuje wybrany dzień i godzinę | Godziny w panelu zależne od wybranego dnia (np. przez Fetch API w Laboratorium 11) |
 | Nie ma jeszcze edycji lokalu | Zapisany szkic widać w panelu gospodarza, ale nie da się go dokończyć; udogodnień i dzielnicy formularz „Dodaj lokal” nie zbiera | Strona edycji lokalu z tymi polami |
 | Odebranie roli gospodarza nie wycofuje jego lokali | Opublikowane lokale byłego gospodarza zostają w Odkrywaj | Przy odebraniu roli zmieniać też status jego lokali (w tej samej transakcji) |
@@ -640,6 +640,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 ├── database/             # numerowane skrypty SQL: schemat (01–07), dane demo (08) i zmiany schematu (09–10), wykonywane przy starcie pustej bazy
 ├── docker-compose.yaml   # definicja usług
 ├── .env.example          # wzór zmiennych środowiskowych
+├── .dockerignore         # pliki, które nie trafiają do obrazów (.env, .git, vendor/)
 ├── composer.json         # reguły autoloadingu PSR-4
 ├── docker/
 │   ├── db/               # obraz PostgreSQL i skrypty startowe bazy
