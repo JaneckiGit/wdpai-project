@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Form\UserFilterForm;
+use App\Model\User;
 use App\Repository\DictionaryRepository;
 use App\Repository\HostApplicationRepository;
+use App\Repository\ReservationRepository;
 use App\Repository\UserRepository;
 use App\Repository\VenueRepository;
 
@@ -28,12 +30,13 @@ final class AdminController extends AppController
     private const USER_STATUS_MESSAGES = [
         'user-block' => 'Użytkownik zablokowany.',
         'user-unblock' => 'Użytkownik odblokowany.',
-        'user-revoke-host' => 'Rola gospodarza odebrana.',
+        'user-revoke-host' => 'Rola gospodarza odebrana. Lokale tego konta zniknęły z Odkrywaj, a prośby czekające na jego decyzję zostały odrzucone.',
     ];
 
     private UserRepository $users;
     private HostApplicationRepository $applications;
     private VenueRepository $venues;
+    private ReservationRepository $reservations;
     private DictionaryRepository $dictionaries;
 
     public function __construct()
@@ -41,6 +44,7 @@ final class AdminController extends AppController
         $this->users = new UserRepository($this->database());
         $this->applications = new HostApplicationRepository($this->database());
         $this->venues = new VenueRepository($this->database());
+        $this->reservations = new ReservationRepository($this->database());
         $this->dictionaries = new DictionaryRepository($this->database());
     }
 
@@ -150,7 +154,35 @@ final class AdminController extends AppController
             'unblock' => $user->unblock(),
             'revoke-host' => $user->revokeHostRole(),
         };
-        $this->users->update($user);
+
+        if ($action === 'revoke-host') {
+            $this->saveRevokedHost($user);
+        } else {
+            $this->users->update($user);
+        }
+
         $this->redirect('/admin?status=user-' . $action . '#users');
+    }
+
+    /*
+     * Odebranie roli gospodarza zmienia trzy tabele: konto traci rolę (users), jego opublikowane i czekające lokale
+     * dostają status „odrzucony” (venues), a prośby czekające na jego decyzję – „odrzucona” (reservations).
+     * Jedna transakcja: gdy któryś UPDATE się nie uda, rollBack() cofa pozostałe, więc nie zostanie konto bez roli
+     * z lokalami, które dalej są w Odkrywaj i przyjmują prośby.
+     */
+    private function saveRevokedHost(User $user): void
+    {
+        $database = $this->database();
+        $database->beginTransaction();
+
+        try {
+            $this->users->update($user);
+            $this->venues->rejectByHost($user->getId());
+            $this->reservations->rejectPendingForHost($user->getId());
+            $database->commit();
+        } catch (\Throwable $exception) {
+            $database->rollBack();
+            throw $exception;
+        }
     }
 }

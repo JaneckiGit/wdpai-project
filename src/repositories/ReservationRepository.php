@@ -161,6 +161,22 @@ final class ReservationRepository
         ]);
     }
 
+    /*
+     * Prośby czekające na decyzję gospodarza, któremu odebrano rolę, są odrzucane – bez roli nie ma panelu,
+     * więc nikt by na nie nie odpowiedział. Potwierdzone rezerwacje zostają bez zmian.
+     */
+    public function rejectPendingForHost(int $hostId): void
+    {
+        $statement = $this->database->prepare(
+            "UPDATE reservations
+             SET status = 'rejected',
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE status = 'pending'
+               AND venue_id IN (SELECT id FROM venues WHERE host_id = :host_id)"
+        );
+        $statement->execute(['host_id' => $hostId]);
+    }
+
     public function delete(int $id): void
     {
         $statement = $this->database->prepare(
