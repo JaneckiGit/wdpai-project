@@ -42,24 +42,32 @@ function freeLabel(mode, seats, capacity) {
     return mode === 'seats' ? `${seats} z ${capacity} wolnych` : 'wolne';
 }
 
-// Po wyborze dnia przy każdej godzinie widać jej wolne miejsca, a godziny bez wolnych miejsc są wyłączone.
+// Po wyborze dnia przy każdej godzinie widać jej wolne miejsca; godziny zajęte i dziś te, które już się zaczęły
+// (przed data-first-hour dnia), są wyłączone.
 function showFreeSeats() {
     const slots = activeSlots();
     const capacity = Number(slots.dataset.capacity);
+    const day = slots.querySelector('[name="date"]:checked');
+    const firstHour = day ? Number(day.dataset.firstHour) : 0;
     const free = freeSeats(slots);
     const boxes = hourBoxes(slots);
+    const hours = boxes.map((box, index) => {
+        const hasStarted = Number(box.value) < firstHour;
+        const seats = hasStarted ? 0 : (free ? free[index] : capacity);
 
-    // Gdy w nowym dniu któraś z zaznaczonych godzin jest zajęta, zaznaczanie zaczyna się od nowa.
-    if (free && boxes.some((box, index) => box.checked && free[index] === 0)) {
+        return { seats, label: hasStarted ? 'minęła' : freeLabel(slots.dataset.mode, seats, capacity) };
+    });
+
+    // Gdy w nowym dniu któraś z zaznaczonych godzin jest niedostępna, zaznaczanie zaczyna się od nowa.
+    if (boxes.some((box, index) => box.checked && hours[index].seats === 0)) {
         boxes.forEach((box) => {
             box.checked = false;
         });
     }
 
     boxes.forEach((box, index) => {
-        const seats = free ? free[index] : capacity;
-        box.disabled = seats === 0;
-        box.closest('.hour-row').querySelector('[data-free-label]').textContent = `· ${freeLabel(slots.dataset.mode, seats, capacity)}`;
+        box.disabled = hours[index].seats === 0;
+        box.closest('.hour-row').querySelector('[data-free-label]').textContent = `· ${hours[index].label}`;
     });
 }
 

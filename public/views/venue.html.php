@@ -165,7 +165,11 @@ foreach ($purposeNames as $value => $label) {
 
                 <!-- Dni i godziny każdego trybu; pola niewybranego trybu są wyłączone (disabled), więc formularz ich nie wysyła. -->
                 <?php foreach ($windows as $mode => $window): ?>
-                    <?php $selectedFree = null; // wolne miejsca w godzinach dnia wybranego w formularzu (po błędzie walidacji) ?>
+                    <?php
+                    // Wolne miejsca i pierwsza godzina do rezerwacji w dniu wybranym w formularzu (po błędzie walidacji).
+                    $selectedFree = null;
+                    $selectedFirstHour = 0;
+                    ?>
                     <fieldset class="slots" data-mode="<?= $mode ?>" data-capacity="<?= $window->getCapacity() ?>" <?= $mode === $activeMode ? '' : 'disabled hidden' ?>>
                         <div class="slots__header">
                             <span id="date-<?= $mode ?>">Data</span>
@@ -178,19 +182,25 @@ foreach ($purposeNames as $value => $label) {
                                 $isOpen = $venue->isOpenOn($mode, (int) $day->format('N'));
                                 // data-free: wolne miejsca w kolejnych godzinach tego dnia, np. „10,7,0,10” – reservation.js pokazuje je przy godzinach.
                                 $freeSeats = $isOpen ? $freeSeatsByHour($window, $date) : [];
-                                $isFull = $isOpen && max($freeSeats) === 0;
+                                // data-first-hour: dziś godziny przed nią już minęły; w kolejne dni to 0.
+                                $firstHour = $form::firstBookableHour($date);
+                                // Wolne miejsca tylko w godzinach, które jeszcze się nie zaczęły.
+                                $upcomingFree = array_slice($freeSeats, max(0, $firstHour - $window->getStartHour()));
+                                $isOver = $isOpen && $upcomingFree === [];
+                                $isFull = $isOpen && !$isOver && max($upcomingFree) === 0;
                                 // Dni obu trybów to jedna grupa radio (name="date"), więc dzień z formularza zaznacza tylko wybrany tryb –
                                 // przy dwóch zaznaczonych przeglądarka zostawiłaby ostatni, w ukrytym trybie.
                                 $isSelected = $mode === $activeMode && $form->date === $date;
                                 if ($isOpen && $isSelected) {
                                     $selectedFree = $freeSeats;
+                                    $selectedFirstHour = $firstHour;
                                 }
                                 ?>
                                 <label class="day-chip">
-                                    <input type="radio" name="date" value="<?= $date ?>" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" data-free="<?= implode(',', $freeSeats) ?>" <?= $isOpen && !$isFull ? '' : 'disabled' ?> <?= $isSelected ? 'checked' : '' ?>>
+                                    <input type="radio" name="date" value="<?= $date ?>" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" data-free="<?= implode(',', $freeSeats) ?>" data-first-hour="<?= $firstHour ?>" <?= $isOpen && !$isOver && !$isFull ? '' : 'disabled' ?> <?= $isSelected ? 'checked' : '' ?>>
                                     <?= $dayNames[(int) $day->format('N')] ?>
                                     <strong><?= $day->format('j') ?></strong>
-                                    <span><?= !$isOpen ? '—' : ($isFull ? 'zajęte' : 'wolne') ?></span>
+                                    <span><?= match (true) { !$isOpen => '—', $isOver => 'minęło', $isFull => 'zajęte', default => 'wolne' } ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
@@ -201,11 +211,14 @@ foreach ($purposeNames as $value => $label) {
                         </div>
                         <div class="hour-list" role="group" aria-labelledby="hours-<?= $mode ?>" <?= $form->invalidAttributes('hours') ?>>
                             <?php for ($hour = $window->getStartHour(); $hour < $window->getEndHour(); $hour++): ?>
-                                <?php $free = $selectedFree[$hour - $window->getStartHour()] ?? $window->getCapacity(); ?>
+                                <?php
+                                $hasStarted = $hour < $selectedFirstHour;
+                                $free = $hasStarted ? 0 : ($selectedFree[$hour - $window->getStartHour()] ?? $window->getCapacity());
+                                ?>
                                 <label class="hour-row">
                                     <input type="checkbox" name="hours[]" value="<?= $hour ?>" <?= $free === 0 ? 'disabled' : (in_array($hour, $form->hours, true) ? 'checked' : '') ?>>
                                     <strong><?= $hour ?>:00</strong>
-                                    <span class="muted" data-free-label>· <?= $freeLabel($window, $free) ?></span>
+                                    <span class="muted" data-free-label>· <?= $hasStarted ? 'minęła' : $freeLabel($window, $free) ?></span>
                                     <span class="hour-row__bar" aria-hidden="true"></span>
                                 </label>
                             <?php endfor; ?>

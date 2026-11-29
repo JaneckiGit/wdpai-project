@@ -41,6 +41,17 @@ final class ReservationForm extends Form
     }
 
     /*
+     * Pierwsza godzina dnia, którą można jeszcze zarezerwować: dziś następna pełna godzina (o 14:20 – 15:00,
+     * bo 14:00–15:00 już trwa), w kolejne dni każda. Strefa czasowa to Europe/Warsaw z public/index.php.
+     */
+    public static function firstBookableHour(string $date): int
+    {
+        $now = new \DateTimeImmutable();
+
+        return $date === $now->format('Y-m-d') ? (int) $now->format('G') + 1 : 0;
+    }
+
+    /*
      * Okno gospodarza, w którym leży wybrany termin (dzień tygodnia i pierwsza godzina); null, gdy termin jest poza oknami.
      * Kontroler bierze z niego cenę, a walidacja – godziny, minimalny czas i liczbę miejsc.
      */
@@ -111,7 +122,10 @@ final class ReservationForm extends Form
         return true;
     }
 
-    /* Godziny muszą leżeć w oknie gospodarza, iść jedna po drugiej (np. 18, 19, 20) i trwać co najmniej minimum okna. */
+    /*
+     * Godziny muszą leżeć w oknie gospodarza, iść jedna po drugiej (np. 18, 19, 20), trwać co najmniej minimum okna
+     * i – gdy rezerwacja jest na dziś – jeszcze się nie zacząć.
+     */
     private function validateHours(AvailabilityWindow $window): bool
     {
         $count = count($this->hours);
@@ -122,6 +136,8 @@ final class ReservationForm extends Form
             $this->addError('hours', 'Wybierz godziny z okna gospodarza.');
         } elseif ($this->hours[$count - 1] - $this->hours[0] + 1 !== $count) {
             $this->addError('hours', 'Wybierz godziny jedna po drugiej.');
+        } elseif ($this->hours[0] < self::firstBookableHour($this->date)) {
+            $this->addError('hours', 'Część wybranych godzin już minęła – wybierz późniejsze.');
         } else {
             return true;
         }
