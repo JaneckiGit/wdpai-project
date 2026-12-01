@@ -18,7 +18,7 @@ final class SecurityController extends AppController
 
     private const LOGIN_STATUS_MESSAGES = [
         'registered' => 'Konto założone. Zaloguj się e-mailem i hasłem.',
-        'account-deleted' => 'Formularz usunięcia konta jest poprawny. Konto zniknie, gdy konta trafią do bazy danych.',
+        'account-deleted' => 'Konto zostało usunięte.',
     ];
 
     private UserRepository $users;

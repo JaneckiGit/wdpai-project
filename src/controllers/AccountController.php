@@ -6,25 +6,40 @@ namespace App\Controller;
 
 use App\Form\ChangePasswordForm;
 use App\Form\DeleteAccountForm;
+use App\Model\User;
+use App\Repository\UserRepository;
 
-/* Strony z menu konta: zmiana hasła i usunięcie konta. */
+/* Strony z menu konta: zmiana hasła i usunięcie konta. Obie wymagają aktualnego hasła sprawdzanego w bazie. */
 final class AccountController extends AppController
 {
     private const PASSWORD_STATUS_MESSAGES = [
-        'changed' => 'Formularz jest poprawny. Nowe hasło zapisze się, gdy konta trafią do bazy danych.',
+        'changed' => 'Hasło zmienione. Następnym razem zaloguj się nowym hasłem.',
     ];
+
+    private UserRepository $users;
+
+    public function __construct()
+    {
+        $this->users = new UserRepository($this->database());
+    }
 
     public function password(): void
     {
-        $this->loggedInUser();
+        $user = $this->loggedInUser();
         $this->requireCsrfToken();
 
         $form = new ChangePasswordForm($this->isPost() ? $_POST : []);
 
         if ($this->isPost()) {
             if ($form->isValid()) {
-                // TODO: Laboratorium 9 – password_verify() aktualnego hasła i zapis password_hash() nowego.
-                $this->redirect('/account/password?status=changed');
+                if ($this->passwordMatches($user, $form->currentPassword())) {
+                    $this->users->updatePasswordHash($user->getId(), password_hash($form->newPassword(), PASSWORD_DEFAULT));
+                    // Zmiana hasła zmienia poziom zaufania jak logowanie, więc identyfikator sesji też jest wymieniany.
+                    session_regenerate_id(true);
+                    $this->redirect('/account/password?status=changed');
+                }
+
+                $form->rejectCurrentPassword();
             }
 
             http_response_code(422);
@@ -41,15 +56,26 @@ final class AccountController extends AppController
 
     public function delete(): void
     {
-        $this->loggedInUser();
+        $user = $this->loggedInUser();
+
+        // Administratora nie usuwa się z aplikacji – bez niego nikt nie zatwierdzi wniosków ani lokali.
+        if ($user->isAdmin()) {
+            $this->denyAccess('Brak dostępu', 'Konta administratora nie można usunąć w aplikacji.');
+        }
+
         $this->requireCsrfToken();
 
         $form = new DeleteAccountForm($this->isPost() ? $_POST : []);
 
         if ($this->isPost()) {
             if ($form->isValid()) {
-                // TODO: Laboratorium 9 – password_verify(), usunięcie konta z bazy i zakończenie sesji.
-                $this->redirect('/login?status=account-deleted');
+                if ($this->passwordMatches($user, $form->password())) {
+                    $this->users->delete($user->getId());
+                    $this->endSession();
+                    $this->redirect('/login?status=account-deleted');
+                }
+
+                $form->rejectPassword();
             }
 
             http_response_code(422);
@@ -61,5 +87,13 @@ final class AccountController extends AppController
             'form' => $form,
             'errors' => $form->errors(),
         ]);
+    }
+
+    /* Hasło porównane z hashem z bazy przez password_verify() – hasła nie odszyfrowujemy ani nie hashujemy ponownie. */
+    private function passwordMatches(User $user, string $password): bool
+    {
+        $passwordHash = $this->users->findPasswordHash($user->getId());
+
+        return $passwordHash !== null && password_verify($password, $passwordHash);
     }
 }

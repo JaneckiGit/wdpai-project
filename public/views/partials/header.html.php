@@ -53,7 +53,9 @@
                 <a href="/admin"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Panel administratora</a>
             <?php endif; ?>
             <a href="/account/password"><i class="fa-solid fa-lock" aria-hidden="true"></i> Zmień hasło</a>
-            <a class="account-menu__danger" href="/account/delete"><i class="fa-solid fa-trash" aria-hidden="true"></i> Usuń konto</a>
+            <?php if (!$currentUser->isAdmin()): ?>
+                <a class="account-menu__danger" href="/account/delete"><i class="fa-solid fa-trash" aria-hidden="true"></i> Usuń konto</a>
+            <?php endif; ?>
             <hr>
             <!-- Wylogowanie zmienia stan, więc jest formularzem POST z tokenem CSRF, a nie linkiem (jak w Laboratorium 9). -->
             <form action="/logout" method="post">

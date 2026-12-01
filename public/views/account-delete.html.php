@@ -3,7 +3,7 @@
 <main class="page page--narrow stack">
     <div>
         <h1>Usuń konto</h1>
-        <p class="muted">Tego nie da się cofnąć. Znikną Twoje rezerwacje, wnioski i lokale, a oczekujące prośby zostaną anulowane.</p>
+        <p class="muted">Tego nie da się cofnąć. Razem z kontem znikną Twoje rezerwacje i wnioski, a jeśli jesteś gospodarzem – także Twoje lokale razem z prośbami o rezerwację w nich.</p>
     </div>
 
     <form class="stack app-form" action="/account/delete" method="post">
