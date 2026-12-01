@@ -16,6 +16,18 @@ final class DeleteAccountForm extends Form
         $this->confirmed = self::text($input, 'confirmed') === '1';
     }
 
+    /* Hasło czyta tylko kontroler do password_verify(). */
+    public function password(): string
+    {
+        return $this->password;
+    }
+
+    /* Hasło sprawdza kontroler z hashem z bazy, a formularz pokazuje błąd przy tym polu. */
+    public function rejectPassword(): void
+    {
+        $this->addError('password', 'Hasło jest nieprawidłowe.');
+    }
+
     protected function validate(): void
     {
         if ($this->password === '') {

@@ -18,7 +18,7 @@ final class SecurityController extends AppController
 
     private const LOGIN_STATUS_MESSAGES = [
         'registered' => 'Konto założone. Zaloguj się e-mailem i hasłem.',
-        'account-deleted' => 'Formularz usunięcia konta jest poprawny. Konto zniknie, gdy konta trafią do bazy danych.',
+        'account-deleted' => 'Konto zostało usunięte.',
     ];
 
     private UserRepository $users;
@@ -74,21 +74,7 @@ final class SecurityController extends AppController
             exit('Invalid CSRF token');
         }
 
-        $_SESSION = [];
-
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(session_name(), '', [
-                'expires' => time() - 42000,
-                'path' => $params['path'],
-                'domain' => $params['domain'],
-                'secure' => $params['secure'],
-                'httponly' => $params['httponly'],
-                'samesite' => $params['samesite'] ?? 'Lax',
-            ]);
-        }
-
-        session_destroy();
+        $this->endSession();
         $this->redirect('/login');
     }
 

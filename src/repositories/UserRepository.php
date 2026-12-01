@@ -106,6 +106,25 @@ final class UserRepository
         return $passwordHash === false ? null : (string) $passwordHash;
     }
 
+    /* Nowe hasło z „Zmień hasło” – przychodzi już jako wynik password_hash(). */
+    public function updatePasswordHash(int $id, string $passwordHash): void
+    {
+        $statement = $this->database->prepare(
+            'UPDATE users SET password_hash = :password_hash WHERE id = :id'
+        );
+        $statement->execute(['password_hash' => $passwordHash, 'id' => $id]);
+    }
+
+    /* Usunięcie konta; ON DELETE CASCADE w bazie usuwa razem z nim jego wnioski, rezerwacje i lokale
+       (a z lokalami ich cele, udogodnienia, okna i prośby o rezerwację). */
+    public function delete(int $id): void
+    {
+        $statement = $this->database->prepare(
+            'DELETE FROM users WHERE id = :id'
+        );
+        $statement->execute(['id' => $id]);
+    }
+
     /* Ostatnia aktywność konta w panelu administratora – zapisywana przy logowaniu. */
     public function markSeen(int $id): void
     {

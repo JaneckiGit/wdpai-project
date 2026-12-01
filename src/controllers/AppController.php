@@ -143,6 +143,27 @@ abstract class AppController
         }
     }
 
+    /* Koniec sesji z wylogowania w Laboratorium 9: czyści dane, usuwa ciasteczko i sesję na serwerze.
+       Korzysta z niego wylogowanie i usunięcie konta. */
+    protected function endSession(): void
+    {
+        $_SESSION = [];
+
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', [
+                'expires' => time() - 42000,
+                'path' => $params['path'],
+                'domain' => $params['domain'],
+                'secure' => $params['secure'],
+                'httponly' => $params['httponly'],
+                'samesite' => $params['samesite'] ?? 'Lax',
+            ]);
+        }
+
+        session_destroy();
+    }
+
     /* Token z wysłanego formularza. Tablica zamiast tekstu (csrfToken[]=x) to pusty token – rzutowanie (string)
        dałoby ostrzeżenie „Array to string conversion”, które index.php zamienia na stronę 500. */
     protected function postedCsrfToken(): string
