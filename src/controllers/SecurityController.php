@@ -67,7 +67,7 @@ final class SecurityController extends AppController
 
     public function logout(): void
     {
-        $token = (string) ($_POST['csrfToken'] ?? '');
+        $token = $this->postedCsrfToken();
 
         if (!$this->isCsrfTokenValid($token)) {
             http_response_code(403);
@@ -96,7 +96,7 @@ final class SecurityController extends AppController
        a inaczej ustawia status odpowiedzi i zwraca komunikaty do wyświetlenia nad formularzem. */
     private function attemptLogin(LoginForm $form): array
     {
-        if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
+        if (!$this->isCsrfTokenValid($this->postedCsrfToken())) {
             http_response_code(403);
             return [self::EXPIRED_FORM_MESSAGE];
         }
@@ -136,7 +136,7 @@ final class SecurityController extends AppController
        odpowiedzi i zwraca komunikaty do wyświetlenia nad formularzem. */
     private function attemptRegistration(RegisterForm $form): array
     {
-        if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
+        if (!$this->isCsrfTokenValid($this->postedCsrfToken())) {
             http_response_code(403);
             return [self::EXPIRED_FORM_MESSAGE];
         }
