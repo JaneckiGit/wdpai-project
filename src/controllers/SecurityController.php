@@ -7,11 +7,17 @@ namespace App\Controller;
 use App\Form\LoginForm;
 use App\Form\RegisterForm;
 use App\Repository\UserRepository;
+use PDOException;
 
 final class SecurityController extends AppController
 {
+    private const EXPIRED_FORM_MESSAGE = 'Formularz wygasł. Odśwież stronę i spróbuj ponownie.';
+
+    // Kod SQLSTATE naruszenia unikalności w PostgreSQL (tu: indeks users_email_unique).
+    private const UNIQUE_VIOLATION = '23505';
+
     private const LOGIN_STATUS_MESSAGES = [
-        'registered' => 'Formularz rejestracji jest poprawny. Konto zostanie zapisane, gdy aplikacja będzie miała bazę danych.',
+        'registered' => 'Konto założone. Zaloguj się e-mailem i hasłem.',
         'account-deleted' => 'Formularz usunięcia konta jest poprawny. Konto zniknie, gdy konta trafią do bazy danych.',
     ];
 
@@ -43,22 +49,19 @@ final class SecurityController extends AppController
 
     public function register(): void
     {
-        $form = new RegisterForm($this->isPost() ? $_POST : []);
-
-        if ($this->isPost()) {
-            if ($form->isValid()) {
-                // TODO: Laboratorium 9 – password_hash() i zapis konta w bazie (rola: najemca).
-                $this->redirect('/login?status=registered');
-            }
-
-            http_response_code(422);
+        // Zalogowany ma już konto.
+        if ($this->currentUser() !== null) {
+            $this->redirect('/venues');
         }
+
+        $form = new RegisterForm($this->isPost() ? $_POST : []);
+        $errors = $this->isPost() ? $this->attemptRegistration($form) : [];
 
         $this->render('register', [
             'pageTitle' => 'Rejestracja – PoGodzinach',
             'stylesheet' => 'login',
             'form' => $form,
-            'errors' => $form->errors(),
+            'errors' => $errors,
         ]);
     }
 
@@ -95,7 +98,7 @@ final class SecurityController extends AppController
     {
         if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
             http_response_code(403);
-            return ['Formularz wygasł. Odśwież stronę i spróbuj ponownie.'];
+            return [self::EXPIRED_FORM_MESSAGE];
         }
 
         if (!$form->isValid()) {
@@ -127,5 +130,50 @@ final class SecurityController extends AppController
 
         $this->users->markSeen($user->getId());
         $this->redirect('/venues');
+    }
+
+    /* Sprawdza token i formularz, zapisuje konto najemcy i przekierowuje na logowanie; inaczej ustawia status
+       odpowiedzi i zwraca komunikaty do wyświetlenia nad formularzem. */
+    private function attemptRegistration(RegisterForm $form): array
+    {
+        if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
+            http_response_code(403);
+            return [self::EXPIRED_FORM_MESSAGE];
+        }
+
+        if (!$form->isValid()) {
+            http_response_code(422);
+            return $form->errors();
+        }
+
+        if ($this->users->findByEmail($form->email) !== null || !$this->createAccount($form)) {
+            $form->rejectTakenEmail();
+            http_response_code(422);
+            return $form->errors();
+        }
+
+        $this->redirect('/login?status=registered');
+    }
+
+    /* Zapis konta; false, gdy ten adres zajęło w tej samej chwili inne żądanie. Oba mogły przejść sprawdzenie
+       findByEmail(), więc ostatnią linią obrony jest unikalny indeks users_email_unique w bazie. */
+    private function createAccount(RegisterForm $form): bool
+    {
+        try {
+            $this->users->create(
+                $form->firstName,
+                $form->lastName,
+                $form->email,
+                password_hash($form->password(), PASSWORD_DEFAULT),
+            );
+        } catch (PDOException $exception) {
+            if ($exception->getCode() !== self::UNIQUE_VIOLATION) {
+                throw $exception;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 }

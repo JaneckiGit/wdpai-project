@@ -6,16 +6,22 @@
         <p class="auth-main__lead">Rezerwuj klimatyczne lokale na godziny – do pracy, spotkań, sesji i kameralnych wydarzeń.</p>
 
         <form class="auth-form" action="/register" method="post">
+            <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
             <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
             <div class="field">
-                <label for="name">Imię i nazwisko</label>
-                <input type="text" id="name" name="name" value="<?= htmlspecialchars($form->name) ?>" autocomplete="name" required <?= $form->invalidAttributes('name') ?>>
+                <label for="first-name">Imię</label>
+                <input type="text" id="first-name" name="firstName" value="<?= htmlspecialchars($form->firstName) ?>" autocomplete="given-name" maxlength="60" required <?= $form->invalidAttributes('firstName') ?>>
+            </div>
+
+            <div class="field">
+                <label for="last-name">Nazwisko</label>
+                <input type="text" id="last-name" name="lastName" value="<?= htmlspecialchars($form->lastName) ?>" autocomplete="family-name" maxlength="60" required <?= $form->invalidAttributes('lastName') ?>>
             </div>
 
             <div class="field">
                 <label for="email">E-mail</label>
-                <input type="email" id="email" name="email" value="<?= htmlspecialchars($form->email) ?>" autocomplete="email" required <?= $form->invalidAttributes('email') ?>>
+                <input type="email" id="email" name="email" value="<?= htmlspecialchars($form->email) ?>" autocomplete="email" maxlength="255" required <?= $form->invalidAttributes('email') ?>>
             </div>
 
             <div class="field">
