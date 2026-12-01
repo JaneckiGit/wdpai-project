@@ -17,6 +17,7 @@ final class AccountController extends AppController
     public function password(): void
     {
         $this->loggedInUser();
+        $this->requireCsrfToken();
 
         $form = new ChangePasswordForm($this->isPost() ? $_POST : []);
 
@@ -41,6 +42,7 @@ final class AccountController extends AppController
     public function delete(): void
     {
         $this->loggedInUser();
+        $this->requireCsrfToken();
 
         $form = new DeleteAccountForm($this->isPost() ? $_POST : []);
 

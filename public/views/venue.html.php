@@ -140,6 +140,7 @@ foreach ($purposeNames as $value => $label) {
             </div>
 
             <form class="app-form" action="/venues/<?= $venue->getId() ?>/reservations#reservation" method="post">
+                <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
                 <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
                 <fieldset class="mode-switch">

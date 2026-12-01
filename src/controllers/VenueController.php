@@ -75,6 +75,7 @@ final class VenueController extends AppController
     {
         // Lokale przegląda każdy, ale prośbę o rezerwację wysyła tylko zalogowane konto.
         $user = $this->loggedInUser();
+        $this->requireCsrfToken();
         $venue = $this->findPublishedVenue($id);
 
         if ($venue === null) {

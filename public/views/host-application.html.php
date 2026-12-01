@@ -21,6 +21,7 @@
             </section>
         <?php else: ?>
         <form class="stack app-form host-application__form" action="/host/apply" method="post">
+            <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
             <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
             <section class="card form-section">

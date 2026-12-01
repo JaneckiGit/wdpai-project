@@ -37,6 +37,7 @@ final class ReservationController extends AppController
     public function cancel(int $id): void
     {
         $user = $this->loggedInUser();
+        $this->requireCsrfToken();
         $reservation = $this->reservations->find($id);
 
         // Cudza rezerwacja wygląda jak nieistniejąca – nie zdradzamy, że taki numer jest w bazie.

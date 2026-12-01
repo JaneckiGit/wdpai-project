@@ -78,6 +78,7 @@ final class AdminController extends AppController
     public function decideApplication(int $id): void
     {
         $this->requireAdmin();
+        $this->requireCsrfToken();
 
         $decision = $_POST['decision'] ?? null;
 
@@ -105,6 +106,7 @@ final class AdminController extends AppController
     public function decideVenue(int $id): void
     {
         $this->requireAdmin();
+        $this->requireCsrfToken();
 
         $decision = $_POST['decision'] ?? null;
 
@@ -129,6 +131,7 @@ final class AdminController extends AppController
     public function updateUser(int $id): void
     {
         $this->requireAdmin();
+        $this->requireCsrfToken();
 
         $action = $_POST['action'] ?? null;
 
@@ -181,8 +184,7 @@ final class AdminController extends AppController
     private function requireAdmin(): void
     {
         if (!$this->loggedInUser()->isAdmin()) {
-            $this->renderError(403, 'Brak dostępu', 'Ta strona jest tylko dla administratora.');
-            exit;
+            $this->denyAccess('Brak dostępu', 'Ta strona jest tylko dla administratora.');
         }
     }
 

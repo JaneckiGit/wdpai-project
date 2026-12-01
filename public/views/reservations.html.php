@@ -28,6 +28,7 @@ $statusLabels = [
                 <span class="badge badge--<?= $statusLabels[$reservation->getStatus()][1] ?>"><?= $statusLabels[$reservation->getStatus()][0] ?></span>
                 <?php if (in_array($reservation->getStatus(), $cancellableStatuses, true)): ?>
                     <form method="post" action="/reservations/<?= $reservation->getId() ?>/cancel">
+                        <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
                         <button type="submit">Anuluj rezerwację</button>
                     </form>
                 <?php endif; ?>
