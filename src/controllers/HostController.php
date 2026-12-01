@@ -122,6 +122,7 @@ final class HostController extends AppController
     public function decideRequest(int $id): void
     {
         $this->requireHost();
+        $this->requireCsrfToken();
 
         $decision = $_POST['decision'] ?? null;
 
@@ -153,6 +154,7 @@ final class HostController extends AppController
             $this->redirect('/host');
         }
 
+        $this->requireCsrfToken();
         $venueTypes = $this->dictionaries->venueTypes();
         $form = new HostApplicationForm($this->isPost() ? $_POST : [], array_keys($venueTypes));
 
@@ -212,6 +214,7 @@ final class HostController extends AppController
     public function addVenue(): void
     {
         $this->requireHost();
+        $this->requireCsrfToken();
 
         $form = new VenueForm($this->isPost() ? $_POST : [], array_keys($this->dictionaries->venueTypes()), array_keys($this->dictionaries->purposes()));
 
@@ -236,6 +239,7 @@ final class HostController extends AppController
     public function editVenue(int $id): void
     {
         $user = $this->requireHost();
+        $this->requireCsrfToken();
         $venue = $this->venues->find($id);
 
         if ($venue === null || $venue->getHostId() !== $user->getId()) {

@@ -9,6 +9,7 @@
     <?php require __DIR__ . '/partials/status-message.html.php'; ?>
 
     <form class="stack app-form" action="/account/password" method="post">
+        <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
         <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
         <section class="card form-section" aria-label="Hasło">

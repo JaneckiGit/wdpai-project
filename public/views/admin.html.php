@@ -48,6 +48,7 @@ $filterUrl = static fn (string $group): string => '/admin?' . http_build_query(a
                     <p class="list-item__row">„<?= htmlspecialchars($application->getMessage()) ?>”</p>
 
                     <form class="list-item__row actions actions--end" action="/admin/applications/<?= $application->getId() ?>" method="post">
+                        <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
                         <button class="button button--outline" type="submit" name="decision" value="reject">Odrzuć</button>
                         <button class="button" type="submit" name="decision" value="approve"><i class="fa-solid fa-check" aria-hidden="true"></i> Zatwierdź</button>
                     </form>
@@ -87,6 +88,7 @@ $filterUrl = static fn (string $group): string => '/admin?' . http_build_query(a
                             <?php endif; ?>
                         </p>
                         <form class="actions" action="/admin/venues/<?= $venue->getId() ?>" method="post">
+                            <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
                             <button class="button button--outline" type="submit" name="decision" value="reject">Odrzuć</button>
                             <button class="button" type="submit" name="decision" value="publish"><i class="fa-solid fa-check" aria-hidden="true"></i> Opublikuj</button>
                         </form>
@@ -146,6 +148,7 @@ $filterUrl = static fn (string $group): string => '/admin?' . http_build_query(a
                             <td><?= $user->getLastSeenAt() === null ? '—' : $relativeTime($user->getLastSeenAt()) ?></td>
                             <td>
                                 <form class="actions actions--end" action="/admin/users/<?= $user->getId() ?>" method="post">
+                                    <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
                                     <?php if ($user->isHost()): ?>
                                         <button class="button button--outline" type="submit" name="action" value="revoke-host">Odbierz rolę gospodarza</button>
                                     <?php endif; ?>

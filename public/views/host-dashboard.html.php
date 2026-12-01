@@ -57,6 +57,7 @@ $venueStatuses = [
                                 <span class="muted"><?= $request['mode'] === 'seats' ? $request['count'] . ' × ' : '' ?><?= $request['hours'] ?> h × <?= $price($request['price']) ?> zł</span>
                             </p>
                             <form class="actions" action="/host/requests/<?= $request['id'] ?>" method="post">
+                                <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
                                 <button class="button button--outline" type="submit" name="decision" value="reject">Odrzuć</button>
                                 <button class="button" type="submit" name="decision" value="accept"><i class="fa-solid fa-check" aria-hidden="true"></i> Akceptuj</button>
                             </form>

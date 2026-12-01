@@ -61,6 +61,7 @@ $failedSteps = array_filter($steps, static fn (array $step): bool => array_inter
         </aside>
 
         <form class="stack add-venue__form app-form" action="<?= $formAction ?>" method="post" enctype="multipart/form-data">
+            <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
             <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
             <section class="card form-section" id="basics">

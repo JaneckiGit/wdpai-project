@@ -133,4 +133,29 @@ abstract class AppController
         return isset($_SESSION['csrf_token'])
             && hash_equals($_SESSION['csrf_token'], $token);
     }
+
+    /* Każde wysłanie formularza (POST) musi mieć token CSRF z sesji, inaczej kończy się stroną 403.
+       Żądanie GET tylko wyświetla stronę, więc tokenu nie potrzebuje. */
+    protected function requireCsrfToken(): void
+    {
+        if ($this->isPost() && !$this->isCsrfTokenValid($this->postedCsrfToken())) {
+            $this->denyAccess('Formularz wygasł', 'Formularz wygasł. Odśwież stronę i spróbuj ponownie.');
+        }
+    }
+
+    /* Token z wysłanego formularza. Tablica zamiast tekstu (csrfToken[]=x) to pusty token – rzutowanie (string)
+       dałoby ostrzeżenie „Array to string conversion”, które index.php zamienia na stronę 500. */
+    protected function postedCsrfToken(): string
+    {
+        $token = $_POST['csrfToken'] ?? '';
+
+        return is_string($token) ? $token : '';
+    }
+
+    /* Strona 403 i koniec żądania – reszta akcji się nie wykona. */
+    protected function denyAccess(string $title, string $message): never
+    {
+        $this->renderError(403, $title, $message);
+        exit;
+    }
 }
