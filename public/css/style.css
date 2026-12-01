@@ -785,6 +785,14 @@ textarea[aria-invalid="true"] {
     cursor: pointer;
 }
 
+/* „Zaloguj się” dla gościa w miejscu avatara – tej samej wysokości i w jednej linii. */
+.site-header__login {
+    flex: none;
+    min-height: 2.5rem;
+    padding: 0 var(--space-2);
+    white-space: nowrap;
+}
+
 /* Menu konta (popover) przeglądarka wyświetla nad stroną – ustawiamy je pod avatarem. */
 .account-menu {
     position: absolute;

@@ -75,6 +75,28 @@ final class UserRepository
         return $row === false ? null : $this->mapRowToUser($row);
     }
 
+    /* Hash hasła tylko do sprawdzenia przez password_verify() – nie trafia do modelu User, który dostają widoki. */
+    public function findPasswordHash(int $id): ?string
+    {
+        $statement = $this->database->prepare(
+            'SELECT password_hash FROM users WHERE id = :id'
+        );
+        $statement->execute(['id' => $id]);
+
+        $passwordHash = $statement->fetchColumn();
+
+        return $passwordHash === false ? null : (string) $passwordHash;
+    }
+
+    /* Ostatnia aktywność konta w panelu administratora – zapisywana przy logowaniu. */
+    public function markSeen(int $id): void
+    {
+        $statement = $this->database->prepare(
+            'UPDATE users SET last_seen_at = CURRENT_TIMESTAMP WHERE id = :id'
+        );
+        $statement->execute(['id' => $id]);
+    }
+
     /* Administrator zmienia tylko rolę gospodarza i blokadę; dane konta zmieni jego właściciel (Laboratorium 9). */
     public function update(User $user): void
     {

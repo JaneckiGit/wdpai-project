@@ -49,13 +49,19 @@
                     <span class="account-menu__role"><?= $currentUser->isAdmin() ? 'Administrator' : ($currentUser->isHost() ? 'Gospodarz' : 'Najemca') ?></span>
                 </div>
             </div>
+            <?php if ($currentUser->isAdmin()): ?>
+                <a href="/admin"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Panel administratora</a>
+            <?php endif; ?>
             <a href="/account/password"><i class="fa-solid fa-lock" aria-hidden="true"></i> Zmień hasło</a>
             <a class="account-menu__danger" href="/account/delete"><i class="fa-solid fa-trash" aria-hidden="true"></i> Usuń konto</a>
             <hr>
-            <!-- Wylogowanie zmienia stan, więc jest formularzem POST, a nie linkiem (jak w Laboratorium 9). -->
+            <!-- Wylogowanie zmienia stan, więc jest formularzem POST z tokenem CSRF, a nie linkiem (jak w Laboratorium 9). -->
             <form action="/logout" method="post">
+                <?php require __DIR__ . '/csrf-field.html.php'; ?>
                 <button type="submit"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Wyloguj się</button>
             </form>
         </div>
+    <?php else: ?>
+        <a class="button site-header__login" href="/login">Zaloguj się</a>
     <?php endif; ?>
 </header>
