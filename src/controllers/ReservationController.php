@@ -28,7 +28,7 @@ final class ReservationController extends AppController
             'pageTitle' => 'Moje rezerwacje – PoGodzinach',
             'stylesheet' => 'reservations',
             'activeNav' => 'reservations',
-            'reservations' => $this->reservations->findByUser($this->currentUser()->getId()),
+            'reservations' => $this->reservations->findByUser($this->loggedInUser()->getId()),
             'cancellableStatuses' => self::CANCELLABLE_STATUSES,
             'statusMessage' => $this->statusMessage(self::STATUS_MESSAGES),
         ]);
@@ -36,10 +36,11 @@ final class ReservationController extends AppController
 
     public function cancel(int $id): void
     {
+        $user = $this->loggedInUser();
         $reservation = $this->reservations->find($id);
 
         // Cudza rezerwacja wygląda jak nieistniejąca – nie zdradzamy, że taki numer jest w bazie.
-        if ($reservation === null || $reservation->getUserId() !== $this->currentUser()->getId()) {
+        if ($reservation === null || $reservation->getUserId() !== $user->getId()) {
             $this->renderError(404, 'Nie znaleziono rezerwacji', 'Rezerwacja o podanym numerze nie istnieje.');
             return;
         }

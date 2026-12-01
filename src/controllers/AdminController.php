@@ -12,7 +12,6 @@ use App\Repository\ReservationRepository;
 use App\Repository\UserRepository;
 use App\Repository\VenueRepository;
 
-// TODO: Laboratorium 9 – panel tylko dla zalogowanego administratora (rola z sesji).
 final class AdminController extends AppController
 {
     private const APPLICATION_DECISIONS = ['approve', 'reject'];
@@ -50,6 +49,8 @@ final class AdminController extends AppController
 
     public function dashboard(): void
     {
+        $this->requireAdmin();
+
         $form = new UserFilterForm($_GET);
         $isValid = $form->isValid();
 
@@ -76,6 +77,8 @@ final class AdminController extends AppController
 
     public function decideApplication(int $id): void
     {
+        $this->requireAdmin();
+
         $decision = $_POST['decision'] ?? null;
 
         if (!in_array($decision, self::APPLICATION_DECISIONS, true)) {
@@ -101,6 +104,8 @@ final class AdminController extends AppController
 
     public function decideVenue(int $id): void
     {
+        $this->requireAdmin();
+
         $decision = $_POST['decision'] ?? null;
 
         if (!in_array($decision, self::VENUE_DECISIONS, true)) {
@@ -123,6 +128,8 @@ final class AdminController extends AppController
     /* Blokada, odblokowanie albo odebranie roli gospodarza; akcja musi pasować do obecnego stanu konta. */
     public function updateUser(int $id): void
     {
+        $this->requireAdmin();
+
         $action = $_POST['action'] ?? null;
 
         if (!in_array($action, self::USER_ACTIONS, true)) {
@@ -170,6 +177,15 @@ final class AdminController extends AppController
      * Jedna transakcja: gdy któryś UPDATE się nie uda, rollBack() cofa pozostałe, więc nie zostanie konto bez roli
      * z lokalami, które dalej są w Odkrywaj i przyjmują prośby.
      */
+    /* Panel i jego decyzje są tylko dla administratora: gość trafia na logowanie, a zalogowany bez tej roli dostaje 403. */
+    private function requireAdmin(): void
+    {
+        if (!$this->loggedInUser()->isAdmin()) {
+            $this->renderError(403, 'Brak dostępu', 'Ta strona jest tylko dla administratora.');
+            exit;
+        }
+    }
+
     private function saveRevokedHost(User $user): void
     {
         $database = $this->database();

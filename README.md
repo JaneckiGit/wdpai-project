@@ -54,21 +54,21 @@ Gotowy jest szkielet MVC z laboratoriów oraz szablony HTML pięciu widoków z p
 | Obszar | Co robi |
 |---|---|
 | Strona główna | Adres `/` przekierowuje do Odkrywaj |
-| Logowanie | E-mail i hasło; walidacja i przekierowanie do Odkrywaj (bez sprawdzania hasła, które dojdzie w Laboratorium 9) |
+| Logowanie | E-mail i hasło z tokenem CSRF; konto z bazy, hasło sprawdzane przez `password_verify()`, jeden komunikat „Nieprawidłowy e-mail lub hasło.” bez względu na to, czy konto istnieje; zablokowane konto się nie zaloguje (komunikat dopiero po poprawnym haśle); po zalogowaniu nowy identyfikator sesji i przekierowanie do Odkrywaj, a zalogowany, który otworzy `/login`, wraca do Odkrywaj (sekcja „Logowanie i sesja”) |
 | Rejestracja | Formularz z walidacją po stronie serwera jak w Laboratorium 9; po poprawnym wysłaniu przekierowanie na logowanie z komunikatem (zapis konta w bazie w Laboratorium 9) |
 | Odkrywaj | Opublikowane lokale z bazy na mapie Mapbox (pinezki z ceną w wybranym trybie) obok kolumny kart; filtry celu (ze słownika celów) i trybu jako linki (`?purpose=…&mode=…`) oraz fraza z wyszukiwarki w nagłówku (nazwa, dzielnica, ulica, miasto) – filtrowanie robi zapytanie SQL; na telefonie przełącznik „Rolki / Mapa” |
-| Moje rezerwacje | Rezerwacje bieżącego konta z bazy (nazwa lokalu z JOIN-a, termin, status: oczekuje, potwierdzona, odrzucona, anulowana); „Anuluj rezerwację” przy oczekującej lub potwierdzonej zmienia status na „anulowana”; cudzej rezerwacji nie da się anulować (404) |
+| Moje rezerwacje | Tylko dla zalogowanego (gość trafia na logowanie): rezerwacje tego konta z bazy (nazwa lokalu z JOIN-a, termin, status: oczekuje, potwierdzona, odrzucona, anulowana); „Anuluj rezerwację” przy oczekującej lub potwierdzonej zmienia status na „anulowana”; cudzej rezerwacji nie da się anulować (404) |
 | Lokal i rezerwacja | Opublikowany lokal z bazy: ścieżka, adres, ilustracja, gospodarz, opis, cele, oferta (wszystkie okna dostępności z dniami, godzinami i ceną), udogodnienia z dopiskiem gospodarza (sekcji nie ma, gdy lokal nie ma udogodnień), sposób wejścia; panel rezerwacji jak w prototypie: tryb, cel, 7 kafelków dni i lista godzin z okna gospodarza, liczba miejsc z przyciskami −/+ i podsumowanie kwoty (`reservation.js`); po wyborze dnia przy każdej godzinie widać wolne miejsca liczone z zapisanych próśb (oczekujących i potwierdzonych – odrzucone i anulowane zwalniają miejsca), zajęte godziny i w pełni zajęte dni są wyłączone, dziś także godziny, które już się zaczęły („minęła”, a dzień po końcu okna – „minęło”), zaznaczony zakres godzin nie przechodzi przez zajętą, a liczba miejsc nie przekroczy wolnych w wybranych godzinach; serwer sprawdza to samo (zajęte godziny albo za dużo miejsc dają 422) w jednej transakcji z blokadą lokalu, więc dwie prośby wysłane w tej samej chwili nie zajmą tych samych miejsc; poprawna prośba zapisuje się w bazie jako oczekująca na koncie bieżącego użytkownika; nieznane id albo lokal nieopublikowany dają 404 |
-| Panel gospodarza | Tylko dla gospodarza – pozostali są przekierowywani do wniosku o rolę (rola z konta w bazie). Powitanie gospodarza i przycisk „Dodaj lokal”; oczekujące prośby w lokalach gospodarza (lista przewijana w karcie) z imieniem i nazwiskiem najemcy, terminem, czasem do wygaśnięcia (24 h od wysłania), celem, trybem i kwotą liczoną z ceny okna; Akceptuj / Odrzuć zmieniają status rezerwacji w bazie (komunikat po przekierowaniu); kafelki wszystkich lokali gospodarza ze statusem (szkic, czeka na weryfikację, opublikowany, odrzucony) i cenami trybów – do strony lokalu prowadzi nazwa tylko opublikowanych, a „Edytuj” przy każdym kafelku otwiera edycję lokalu |
-| Zostań gospodarzem | Adres `/host/apply` (tylko dla konta, które nie jest gospodarzem): wniosek w czterech kartach – dane kontaktowe (imię, nazwisko i e-mail z konta tylko do odczytu, telefon), firma z NIP-em, pierwszy lokal (nazwa, typ ze słownika, adres w osobnych polach: ulica, numer budynku, numer lokalu, kod pocztowy, miasto), opis z licznikiem znaków – zgoda na regulamin i karta „Jak to działa”; poprawny wniosek zapisuje się w bazie razem z firmą (jedna transakcja) i trafia do panelu administratora; konto z oczekującym wnioskiem widzi „Wniosek czeka na decyzję”, a ponowne wysłanie daje 409 |
+| Panel gospodarza | Tylko dla zalogowanego gospodarza – gość trafia na logowanie, a pozostali do wniosku o rolę (rola z konta w bazie, sprawdzana przy każdym żądaniu, także przy decyzji o prośbie). Powitanie gospodarza i przycisk „Dodaj lokal”; oczekujące prośby w lokalach gospodarza (lista przewijana w karcie) z imieniem i nazwiskiem najemcy, terminem, czasem do wygaśnięcia (24 h od wysłania), celem, trybem i kwotą liczoną z ceny okna; Akceptuj / Odrzuć zmieniają status rezerwacji w bazie (komunikat po przekierowaniu); kafelki wszystkich lokali gospodarza ze statusem (szkic, czeka na weryfikację, opublikowany, odrzucony) i cenami trybów – do strony lokalu prowadzi nazwa tylko opublikowanych, a „Edytuj” przy każdym kafelku otwiera edycję lokalu |
+| Zostań gospodarzem | Adres `/host/apply` (tylko dla zalogowanego konta, które nie jest gospodarzem): wniosek w czterech kartach – dane kontaktowe (imię, nazwisko i e-mail z konta tylko do odczytu, telefon), firma z NIP-em, pierwszy lokal (nazwa, typ ze słownika, adres w osobnych polach: ulica, numer budynku, numer lokalu, kod pocztowy, miasto), opis z licznikiem znaków – zgoda na regulamin i karta „Jak to działa”; poprawny wniosek zapisuje się w bazie razem z firmą (jedna transakcja) i trafia do panelu administratora; konto z oczekującym wnioskiem widzi „Wniosek czeka na decyzję”, a ponowne wysłanie daje 409 |
 | Dodaj lokal | Adres `/host/venues/new` (tylko dla gospodarza): formularz według prototypu – kroki po lewej (po wysłaniu „!” przy sekcji z błędem i „✓” przy pozostałych), nazwa, typ ze słownika, adres w osobnych polach (ulica, numer budynku, numer lokalu, kod pocztowy, miasto) i mapa Mapbox z pinezką do przeciągnięcia (współrzędne trafiają do formularza), opis z licznikiem znaków, karty celów ze słownika, pola zdjęć i rolki (zapis w Laboratorium 13), tabela okien dostępności z przyciskami „Dodaj okno” i usuwania, sposób wejścia, pasek z przyciskami; walidacja wykrywa nakładające się okna i pilnuje limitów kolumn (cena większa od zera, najwyżej 1000 miejsc, kod 00-000); „Wyślij do weryfikacji” zapisuje lokal ze statusem „czeka na weryfikację”, a „Zapisz szkic” – szkic z samą nazwą i tym, co już wpisano; lokal, cele, okna i dni okien zapisują się w jednej transakcji |
 | Edycja lokalu | Adres `/host/venues/{id}/edit` (tylko własny lokal gospodarza – cudzy albo nieistniejący daje 404): ten sam formularz co „Dodaj lokal”, wypełniony danymi z bazy (adres, pinezka, opis, cele, okna z dniami i godzinami, sposób wejścia); „Zapisz szkic” zapisuje lokal jako szkic, a „Wyślij do weryfikacji” – jako czekający na akceptację, także gdy był opublikowany: znika wtedy z Odkrywaj, dopóki administrator nie sprawdzi zmian (uwaga nad formularzem); lokal, cele, okna i dni okien zapisują się w jednej transakcji; dzielnica i udogodnienia zostają bez zmian (formularz ich jeszcze nie zbiera) |
-| Panel administratora | Adres `/admin` (link i dostęp tylko dla administratora dojdą z rolami w Laboratorium 9): wnioski o rolę gospodarza z bazy (wnioskodawca z konta, firma po NIP-ie, lokal z typem i adresem, czas oczekiwania), lokale czekające na akceptację, tabela kont bez administratorów z wyszukiwarką (`?q=`) i filtrami grup (`?group=hosts`, `?group=blocked`) w SQL; decyzje zapisują się w bazie: zatwierdzenie wniosku (status wniosku i rola gospodarza w jednej transakcji) albo odrzucenie, opublikowanie albo odrzucenie lokalu, odebranie roli gospodarza (w jednej transakcji jego opublikowane i czekające lokale dostają status „odrzucony”, a prośby czekające na jego decyzję – „odrzucona”), blokada i odblokowanie konta; ponowne wysłanie decyzji daje 404 albo 409 |
-| Konto | Strony z menu konta: „Zmień hasło” (`/account/password`: aktualne hasło, nowe co najmniej 8 znaków i inne niż aktualne, zgodne powtórzenie) i „Usuń konto” (`/account/delete`: hasło i potwierdzenie) z walidacją i komunikatem po przekierowaniu; „Wyloguj się” wysyła `POST /logout` i wraca do logowania. Sprawdzenie hasła, zapis i sesja dojdą w Laboratorium 9 |
+| Panel administratora | Adres `/admin` tylko dla administratora (link w jego menu konta; gość trafia na logowanie, a inne konto dostaje 403 – także przy wysłaniu decyzji): wnioski o rolę gospodarza z bazy (wnioskodawca z konta, firma po NIP-ie, lokal z typem i adresem, czas oczekiwania), lokale czekające na akceptację, tabela kont bez administratorów z wyszukiwarką (`?q=`) i filtrami grup (`?group=hosts`, `?group=blocked`) w SQL; decyzje zapisują się w bazie: zatwierdzenie wniosku (status wniosku i rola gospodarza w jednej transakcji) albo odrzucenie, opublikowanie albo odrzucenie lokalu, odebranie roli gospodarza (w jednej transakcji jego opublikowane i czekające lokale dostają status „odrzucony”, a prośby czekające na jego decyzję – „odrzucona”), blokada i odblokowanie konta; ponowne wysłanie decyzji daje 404 albo 409 |
+| Konto | Strony z menu konta: „Zmień hasło” (`/account/password`: aktualne hasło, nowe co najmniej 8 znaków i inne niż aktualne, zgodne powtórzenie) i „Usuń konto” (`/account/delete`: hasło i potwierdzenie) z walidacją i komunikatem po przekierowaniu, obie tylko dla zalogowanego; sprawdzenie hasła i zapis zmian dojdą w kolejnym kroku Laboratorium 9. „Wyloguj się” wysyła `POST /logout` z tokenem CSRF – dane sesji, jej ciasteczko i sesja na serwerze są usuwane, a przeglądarka wraca do logowania |
 | Regulamin, Kontakt | Strony z linków w stopce i formularzach (`/terms`, `/contact`) z informacją na środku, że są w przygotowaniu |
-| Obsługa błędów | Kontrolowane odpowiedzi 400, 404, 409, 422 i 500 (sekcja „Formularze i obsługa błędów”) |
+| Obsługa błędów | Kontrolowane odpowiedzi 400, 403, 404, 409, 422 i 500 (sekcja „Formularze i obsługa błędów”) |
 
-Widoki to semantyczny HTML. W pełni ostylowane są widoki Logowanie, Rejestracja, Odkrywaj, Lokal i rezerwacja, Moje rezerwacje, Panel gospodarza, Zostań gospodarzem, Dodaj lokal, Panel administratora, Zmień hasło, Usuń konto, Regulamin i Kontakt, a także wspólny nagłówek z nawigacją i menu konta i stopka (opis w sekcji „Style CSS”), pozostałe widoki mają tylko style bazowe (kolory, fonty, linki, fokus). Na każdej stronie działa motyw jasny i ciemny (Laboratorium 5, sekcja „Motyw jasny i ciemny”). Wszystkie dane w widokach pochodzą z PostgreSQL (Laboratorium 7, sekcja „Baza danych”): lokale, okna, konta, rezerwacje, wnioski i nazwy ze słowników. Formularze są sprawdzane po stronie serwera. Zapisywane są rezerwacje, decyzje gospodarza i administratora, nowe lokale, zmiany w lokalach i wnioski o rolę gospodarza; konta i hasła dojdą w Laboratorium 9. Do czasu logowania bieżącym użytkownikiem jest konto demo – domyślnie `piotr.nowak@example.com` (gospodarz), a inne konto z danych demo można ustawić w `.env` jako `DEMO_USER_EMAIL` (np. `marta.zielinska@example.com`, najemca, który może złożyć wniosek), potem `docker compose up -d php`. Prototyp ma jedno pole „Adres” – formularze mają osobne pola adresu, bo tak przechowuje go baza (dane atomowe). Pliki z formularza „Dodaj lokal” nie są jeszcze zapisywane (Laboratorium 13); przesuwanie pinezki po wpisaniu adresu (geokodowanie przez Fetch API) dojdzie w Laboratorium 11. Ochrona CSRF i sprawdzanie hasła dojdą w Laboratorium 9. Regulamin i Kontakt to strony „w trakcie przygotowania”. Przełącznika języka jeszcze nie ma.
+Widoki to semantyczny HTML. W pełni ostylowane są widoki Logowanie, Rejestracja, Odkrywaj, Lokal i rezerwacja, Moje rezerwacje, Panel gospodarza, Zostań gospodarzem, Dodaj lokal, Panel administratora, Zmień hasło, Usuń konto, Regulamin i Kontakt, a także wspólny nagłówek z nawigacją i menu konta i stopka (opis w sekcji „Style CSS”), pozostałe widoki mają tylko style bazowe (kolory, fonty, linki, fokus). Na każdej stronie działa motyw jasny i ciemny (Laboratorium 5, sekcja „Motyw jasny i ciemny”). Wszystkie dane w widokach pochodzą z PostgreSQL (Laboratorium 7, sekcja „Baza danych”): lokale, okna, konta, rezerwacje, wnioski i nazwy ze słowników. Formularze są sprawdzane po stronie serwera. Zapisywane są rezerwacje, decyzje gospodarza i administratora, nowe lokale, zmiany w lokalach i wnioski o rolę gospodarza. Bieżącym użytkownikiem jest konto zalogowane formularzem logowania (Laboratorium 9, sekcja „Logowanie i sesja”); zapis nowych kont, zmiana hasła i usunięcie konta dojdą w kolejnych krokach tego laboratorium. Prototyp ma jedno pole „Adres” – formularze mają osobne pola adresu, bo tak przechowuje go baza (dane atomowe). Pliki z formularza „Dodaj lokal” nie są jeszcze zapisywane (Laboratorium 13); przesuwanie pinezki po wpisaniu adresu (geokodowanie przez Fetch API) dojdzie w Laboratorium 11. Token CSRF mają na razie logowanie i wylogowanie; pozostałe formularze dostaną go w kolejnym kroku Laboratorium 9. Regulamin i Kontakt to strony „w trakcie przygotowania”. Przełącznika języka jeszcze nie ma.
 
 ## Tech stack
 
@@ -111,7 +111,15 @@ Katalog `vendor/` nie jest w repozytorium. Kontener `php` przy każdym starcie w
 
 Bez pliku `.env` zmienne `POSTGRES_*` i `PGADMIN_*` są puste (Docker Compose pokazuje tylko ostrzeżenia), więc baza i pgAdmin nie wystartują.
 
-**Konto demo** – do czasu logowania (Laboratorium 9) aplikacja działa jako konto z `DEMO_USER_EMAIL` w `.env` (puste = `piotr.nowak@example.com`, gospodarz). Po zmianie: `docker compose up -d php`. Konta i ich role są w sekcji „Baza danych”.
+**Konta demo** – każde konto z `database/08-demo-data.sql` ma hasło `Demo1234` (w bazie zapisany jest tylko hash z `password_hash()`). Do pokazania ról wystarczą trzy:
+
+| Rola | E-mail | Co widzi po zalogowaniu |
+|---|---|---|
+| Administrator | `admin@example.com` | Panel administratora (link w menu konta) – wnioski, lokale do akceptacji, konta |
+| Gospodarz | `piotr.nowak@example.com` | Panel gospodarza z prośbami i lokalami, Dodaj lokal, edycja lokalu |
+| Najemca | `marta.zielinska@example.com` | Odkrywaj, prośby o rezerwację, Moje rezerwacje, wniosek „Zostań gospodarzem” |
+
+Konto `adam.nowicki@example.com` jest zablokowane, więc się nie zaloguje. Pozostałe konta są w sekcji „Baza danych”.
 
 **Mapa (Mapbox)** – mapa w Odkrywaj potrzebuje publicznego tokenu Mapbox (`pk.…`). Wpisz go w `.env` jako `MAPBOX_TOKEN`, a w `MAPBOX_STYLE` adres stylu z Mapbox Studio (domyślnie `mapbox://styles/mapbox/light-v11`), potem `docker compose up -d php`. Token jest widoczny w przeglądarce, więc w panelu Mapbox ogranicz go do adresów aplikacji (*URL restrictions*). Bez tokenu w miejscu mapy jest komunikat.
 
@@ -172,9 +180,9 @@ Bardziej szczegółowe reguły (np. `App\Controller\`, `App\Model\`) mają pierw
 
 | Element | Plik | Odpowiedzialność |
 |---|---|---|
-| Front Controller | `public/index.php` | Konfiguracja błędów i strefy czasowej, rejestracja tras, uruchomienie routera, obsługa 404 i 500 |
+| Front Controller | `public/index.php` | Konfiguracja błędów i strefy czasowej, start sesji z bezpiecznym ciasteczkiem (Laboratorium 9), rejestracja tras, uruchomienie routera, obsługa 404 i 500 |
 | Router | `src/Routing.php` | Dopasowanie metody i adresu do kontrolera i akcji |
-| Kontroler bazowy | `src/controllers/AppController.php` | Wspólne renderowanie widoków i stron błędów, `isPost()`, `redirect()`, komunikaty statusu; jedno połączenie z bazą na żądanie (`database()`); każdy widok dostaje `$currentUser` – model `User` wczytany z bazy, do Laboratorium 9 konto demo `piotr.nowak@example.com` (nagłówek, menu konta, powitanie w panelu; `isHost()` decyduje, czy `/host` pokazuje panel, czy przekierowuje do wniosku); strona błędu serwera dostaje `null`, bo nie może zależeć od bazy, która mogła zawieść |
+| Kontroler bazowy | `src/controllers/AppController.php` | Wspólne renderowanie widoków i stron błędów, `isPost()`, `redirect()`, komunikaty statusu; jedno połączenie z bazą na żądanie (`database()`); sesja z Laboratorium 9: `requireLogin()`, `csrfToken()`, `isCsrfTokenValid()`, `currentUser()` (konto z `$_SESSION['user_id']` wczytane z bazy albo `null` dla gościa) i `loggedInUser()` (to samo konto dla stron wymagających logowania – gościa przekierowuje na `/login`); każdy widok dostaje `$currentUser` (nagłówek, menu konta, powitanie w panelu) i `$csrfToken`; strona błędu serwera dostaje `null`, bo nie może zależeć od bazy, która mogła zawieść |
 | Kontrolery | `src/controllers/*Controller.php` | Wybór widoku i danych dla danej trasy, koordynacja formularza i przekierowania |
 | Formularze | `src/forms/*Form.php` | Dane wpisane przez użytkownika i reguły ich walidacji |
 | Połączenie z bazą | `config.php`, `src/Database.php` | Dane połączenia (ze zmiennych środowiskowych) i utworzenie obiektu PDO z wyjątkami, wynikami jako tablice asocjacyjne i natywnymi prepared statements |
@@ -182,7 +190,7 @@ Bardziej szczegółowe reguły (np. `App\Controller\`, `App\Model\`) mają pierw
 | Modele | `src/models/*.php` | Dane jednego rekordu z typami; nie znają PDO ani SQL |
 | Layout | `public/views/layout.html.php` | Wspólny dokument HTML: `<head>`, skrypt motywu, arkusze stylów (opcjonalny arkusz widoku ze zmiennej `$stylesheet`), przełącznik motywu, `theme.js` |
 | Widoki | `public/views/*.html.php` | Semantyczny HTML z danymi od kontrolera |
-| Wspólne fragmenty widoków | `public/views/partials/*.html.php` | Nagłówek z nawigacją i menu konta, lewa kolumna logowania i rejestracji, stopka, lista błędów formularza, komunikat statusu lista celów rezerwacji z etykietami i ikonami (`purposes.php`), typy lokalu (`venue-types.php`, klucze w `Form::VENUE_TYPES`) , skróty dni tygodnia (`day-names.php`) oraz funkcja inicjałów do kółek z osobą (`initials.php`), dołączane do widoków przez `require` |
+| Wspólne fragmenty widoków | `public/views/partials/*.html.php` | Nagłówek z nawigacją i menu konta, lewa kolumna logowania i rejestracji, stopka, lista błędów formularza, ukryte pole tokenu CSRF (`csrf-field.html.php`), komunikat statusu lista celów rezerwacji z etykietami i ikonami (`purposes.php`), typy lokalu (`venue-types.php`, klucze w `Form::VENUE_TYPES`) , skróty dni tygodnia (`day-names.php`) oraz funkcja inicjałów do kółek z osobą (`initials.php`), dołączane do widoków przez `require` |
 | Autoloader | `composer.json`, `vendor/autoload.php` | Wczytywanie plików klas na podstawie namespace |
 
 Nagłówek i stopka są wspólne dla wielu widoków, więc nie są kopiowane do każdego szablonu. Widok dołącza je instrukcją `<?php require __DIR__ . '/partials/header.html.php'; ?>`. Dołączony plik ma dostęp do tych samych zmiennych co widok, dlatego nagłówek korzysta ze zmiennej `$activeNav` przekazanej z kontrolera (albo pustej wartości domyślnej z `render()`) i oznacza bieżącą pozycję menu atrybutem `aria-current="page"`. Przełącznik motywu nie należy do nagłówka – layout dodaje go na każdej stronie jako pływający przycisk `.theme-toggle`.
@@ -408,17 +416,17 @@ Kontroler tworzy repozytoria w konstruktorze ze wspólnym połączeniem z `AppCo
 | GET | `/contact` | `DefaultController::contact` | `in-progress` (Kontakt – w przygotowaniu) |
 | GET, POST | `/account/password` | `AccountController::password` | `account-password` (Zmień hasło) |
 | GET, POST | `/account/delete` | `AccountController::delete` | `account-delete` (Usuń konto) |
-| GET, POST | `/login` | `SecurityController::login` | `login` |
+| GET, POST | `/login` | `SecurityController::login` | `login` albo przekierowanie do `/venues` |
 | GET, POST | `/register` | `SecurityController::register` | `register` |
-| POST | `/logout` | `SecurityController::logout` | przekierowanie do `/login` |
+| POST | `/logout` | `SecurityController::logout` | przekierowanie do `/login` albo 403 (brak tokenu CSRF) |
 | GET | `/venues` | `VenueController::index` | `venues` (Odkrywaj) |
 | GET | `/venues/{id}` (`id` – tylko cyfry) | `VenueController::show` | `venue` (Lokal i rezerwacja) |
 | POST | `/venues/{id}/reservations` | `VenueController::requestReservation` | przekierowanie albo `venue` z błędami |
 | GET | `/reservations` | `ReservationController::index` | `reservations` (Moje rezerwacje) |
-| GET | `/admin` | `AdminController::dashboard` | `admin` (Panel administratora) |
-| POST | `/admin/applications/{id}` | `AdminController::decideApplication` | przekierowanie albo `error` (400, 404) |
-| POST | `/admin/venues/{id}` | `AdminController::decideVenue` | przekierowanie albo `error` (400, 404) |
-| POST | `/admin/users/{id}` | `AdminController::updateUser` | przekierowanie albo `error` (400, 404, 409) |
+| GET | `/admin` | `AdminController::dashboard` | `admin` (Panel administratora) albo `error` (403) |
+| POST | `/admin/applications/{id}` | `AdminController::decideApplication` | przekierowanie albo `error` (400, 403, 404) |
+| POST | `/admin/venues/{id}` | `AdminController::decideVenue` | przekierowanie albo `error` (400, 403, 404) |
+| POST | `/admin/users/{id}` | `AdminController::updateUser` | przekierowanie albo `error` (400, 403, 404, 409) |
 | POST | `/reservations/{id}/cancel` | `ReservationController::cancel` | przekierowanie albo `error` (404, 409) |
 | GET | `/host` | `HostController::dashboard` | `host-dashboard` (Panel gospodarza) |
 | GET, POST | `/host/apply` | `HostController::apply` | `host-application` (Zostań gospodarzem) |
@@ -477,8 +485,9 @@ Przepływ formularza (wzorzec Post/Redirect/Get):
 
 | Status | Kiedy |
 |---|---|
-| 303 | Poprawny formularz – przekierowanie (`redirect()`) |
+| 303 | Poprawny formularz – przekierowanie (`redirect()`); gość na stronie wymagającej logowania – przekierowanie na `/login` |
 | 400 | Nieznana decyzja gospodarza lub administratora, nieznana akcja na koncie użytkownika, niepoprawne filtry w adresie |
+| 403 | Logowanie albo wylogowanie bez poprawnego tokenu CSRF, logowanie na zablokowane konto, panel administratora i jego decyzje wysłane z konta bez tej roli |
 | 404 | Nieznany adres lub metoda, identyfikator niebędący liczbą, nieistniejący albo nieopublikowany lokal, nieistniejąca lub cudza rezerwacja, prośba z cudzego lokalu albo już z decyzją, wniosek nieistniejący albo już z decyzją, lokal, który nie czeka na akceptację, nieistniejący użytkownik albo administrator |
 | 409 | Anulowanie rezerwacji odrzuconej albo już anulowanej; blokada zablokowanego, odblokowanie aktywnego albo odebranie roli komuś, kto nie jest gospodarzem |
 | 422 | Błędne dane w formularzu `POST` |
@@ -489,6 +498,31 @@ Błędy wykonania: `public/index.php` wyłącza `display_errors` i zamienia ostr
 Strony 404 i błędów (`not-found`, `error`) mają wspólny nagłówek z nawigacją i stopkę, więc z każdej z nich można przejść do innej części aplikacji. Kontroler nie musi przekazywać im `$activeNav` – `render()` podaje pustą wartość, gdy jej brakuje, i żadna zakładka nie jest wtedy oznaczona jako bieżąca.
 
 Dane wyświetlane z powrotem w HTML przechodzą przez `htmlspecialchars()`, więc wpisany kod (np. `<script>`) jest pokazywany jako tekst.
+
+## Logowanie i sesja
+
+Przepływ logowania (Laboratorium 9):
+
+```text
+przeglądarka → POST /login → public/index.php (start sesji) → Routing → SecurityController::login()
+  → LoginForm (walidacja) → UserRepository::findByEmail() i findPasswordHash() → password_verify()
+  → session_regenerate_id(true) + $_SESSION → przekierowanie 303 do /venues
+```
+
+- **Sesja** startuje w jednym miejscu – w `public/index.php`, przed routingiem. Ciasteczko `PHPSESSID` jest sesyjne (`lifetime` 0, znika po zamknięciu przeglądarki), ma `HttpOnly` i `SameSite=Lax`, a na HTTPS także `Secure`. Zawiera tylko identyfikator; dane są na serwerze w `$_SESSION`: `user_id`, `user_email`, `user_name`, `logged_in_at` i `csrf_token`.
+- **Uwierzytelnianie** (kim jesteś?): w bazie jest tylko wynik `password_hash()` (kolumna `password_hash`), a logowanie sprawdza hasło przez `password_verify()`. Nieznany e-mail i złe hasło dają ten sam komunikat, więc formularz nie zdradza, czy konto istnieje. Po zalogowaniu identyfikator sesji jest wymieniany (`session_regenerate_id(true)`), co chroni przed przejęciem sesji ustawionej wcześniej (session fixation).
+- **Autoryzacja** (co wolno?): każda chroniona akcja sprawdza sesję i rolę z bazy na serwerze, także przy `POST` – samo ukrycie linku nie wystarcza. Zablokowane konto nie zaloguje się, a jeśli było zalogowane, `currentUser()` przy następnym żądaniu czyści jego sesję.
+- **CSRF**: `csrfToken()` tworzy jeden losowy token na sesję (`random_bytes(32)`), widoki dostają go jako `$csrfToken`, a `partials/csrf-field.html.php` wstawia go jako ukryte pole. Logowanie i wylogowanie bez poprawnego tokenu (`hash_equals()`) dają 403.
+- **Wylogowanie** (`POST /logout` – przycisk w menu konta jest formularzem, a nie linkiem) czyści `$_SESSION`, usuwa ciasteczko i sesję na serwerze (`session_destroy()`). Każda strona z sesją ma nagłówek `Cache-Control: no-store, no-cache, must-revalidate`, który PHP wysyła sam przy `session_start()` (domyślne ustawienie `session.cache_limiter = nocache`), więc „Wstecz” po wylogowaniu nie pokaże strony konta z pamięci przeglądarki – strona jest pobierana od nowa i przekierowuje na logowanie.
+- Przy logowaniu zapisuje się `last_seen_at`, czyli „ostatnia aktywność” w panelu administratora.
+
+| Strony | Gość | Zalogowany najemca | Gospodarz | Administrator |
+|---|---|---|---|---|
+| Odkrywaj, strona lokalu, logowanie, rejestracja, Regulamin, Kontakt | tak | tak | tak | tak |
+| Prośba o rezerwację, Moje rezerwacje, Zmień hasło, Usuń konto | 303 na `/login` | tak | tak | tak |
+| Zostań gospodarzem | 303 na `/login` | tak | 303 na `/host` | tak |
+| Panel gospodarza, Dodaj lokal, edycja lokalu, decyzje o prośbach | 303 na `/login` | 303 na `/host/apply` | tak | 303 na `/host/apply` |
+| Panel administratora i jego decyzje | 303 na `/login` | 403 | 403 | tak |
 
 ## Style CSS
 
@@ -572,7 +606,7 @@ Pliki `docker-compose.yaml`, `docker/php/Dockerfile` i `docker/nginx/*` są zgod
 
 - usługa `php` ma `command: sh -c "composer dump-autoload && exec php-fpm"` – wolumen `.:/app` przykrywa katalog `/app` z obrazu, a `vendor/` nie jest w repozytorium, więc bez tego świeżo sklonowany projekt kończył się błędem o brakującym `vendor/autoload.php`; `exec` sprawia, że `php-fpm` zostaje głównym procesem kontenera (dostaje sygnał zatrzymania od `docker compose stop`); dodatkowo `.dockerignore` nie wpuszcza do obrazów `.env`, `.git` i `vendor/` (instrukcja go nie przewiduje, a `COPY . .` kopiowało hasła z `.env` do obrazu PHP);
 - z usługi `ollama` usunięto `gpus: all`, bo Docker Desktop na macOS zwraca błąd `could not select device driver "" with capabilities: [[gpu]]` i kontener nie startuje;
-- usługa `php` dostaje `MAPBOX_TOKEN`, `MAPBOX_STYLE` i `DEMO_USER_EMAIL` (konto demo do Laboratorium 9) z `.env` (`environment`, jak `db` dostaje `POSTGRES_*`); PHP odczytuje je przez `getenv()`, więc token nie trafia do repozytorium;
+- usługa `php` dostaje `MAPBOX_TOKEN` i `MAPBOX_STYLE` z `.env` (`environment`, jak `db` dostaje `POSTGRES_*`); PHP odczytuje je przez `getenv()`, więc token nie trafia do repozytorium;
 - usługa `ollama` i wolumen `ollama_data` są zakomentowane – uruchamianie modeli językowych w kontenerze (na CPU) wymaga kilku GB pamięci RAM, a Docker ma na tym komputerze do dyspozycji 7,7 GB. Usługa została dodana i uruchomiona zgodnie z zadaniem, a następnie wyłączona.
 
 `docker/db/Dockerfile` (`FROM postgres:17-alpine`) jest wymagany przez `docker-compose.yaml`, ale instrukcja nie podaje jego treści.
@@ -602,7 +636,7 @@ Motyw z Laboratorium 5 korzysta 1:1 z kodu instrukcji: skrypt w `<head>`, znaczn
 Materiały Laboratorium 6 omawiają podstawy PHP i programowanie obiektowe, ale nie zawierają kodu formularzy, więc jego struktura (`src/forms/`, klasa abstrakcyjna `Form`, stałe klas, dziedziczenie) jest własnym rozwiązaniem. Elementy z późniejszych instrukcji użyte wcześniej, żeby nie zmieniać ich potem:
 
 - `isPost()` i `redirect()` w `AppController` oraz wzorzec jednej akcji dla `GET` i `POST` są 1:1 z Laboratorium 9;
-- wylogowanie ma trasę `POST /logout`, akcję `SecurityController::logout()` i przycisk w formularzu jak w Laboratorium 9; token CSRF i czyszczenie sesji dojdą razem z resztą Laboratorium 9, do tego czasu akcja tylko przekierowuje na `/login`;
+- wylogowanie miało trasę `POST /logout`, akcję `SecurityController::logout()` i przycisk w formularzu z Laboratorium 9, zanim powstała sesja; token CSRF i czyszczenie sesji doszły razem z resztą Laboratorium 9 (opis niżej);
 - rejestracja ma pola i reguły z Laboratorium 9 (`name`, `email`, `password`, `passwordConfirmation`, hasło co najmniej 8 znaków), sprawdzane w klasie `RegisterForm` zamiast w kontrolerze; doszła tylko zgoda na regulamin z projektu interfejsu; token CSRF i zapis w bazie dojdą razem z resztą Laboratorium 9;
 - lista błędów w `partials/form-errors.html.php` powstała z bloku z Laboratorium 9, a klasa `auth-form__errors` jest zastąpiona wspólną `form-errors`, bo lista działa w każdym formularzu;
 - błędy walidacji dostają status 422, podczas gdy kod z Laboratorium 9 zwraca wtedy domyślne 200;
@@ -616,13 +650,23 @@ Laboratorium 7 jest wykonane na tabeli `reservations` zamiast `projects`, a pote
 - repozytorium ma dodatkowo `findByStatus()` dla panelu gospodarza, a listę kolumn odczytu trzyma raz w stałej `SELECT` zamiast w każdej metodzie; `update()` zmienia tylko status, bo aplikacja nie edytuje innych pól wysłanej prośby; `delete()` jest zgodnie z zadaniem 5 (CRUD), ale aplikacja go nie wywołuje – anulowanie zmienia status, żeby historia rezerwacji została;
 - model `Reservation` ma obok `setId()` z instrukcji `setStatus()`, bo akceptacja, odrzucenie i anulowanie zmieniają status przed `update()`;
 - tabela ma jeden dodatkowy indeks (`status`, filtr panelu gospodarza) zamiast dwóch – żadne zapytanie nie sortuje po `created_at`;
-- `venue_id` i `purpose` dostają klucze obce dopiero w skrypcie `07` (tabela z instrukcji powstaje przed lokalami i słownikiem celów, a `CHECK` z listą celów zastępuje klucz obcy do słownika), a `user_id` – w skrypcie `10`; do czasu logowania (Laboratorium 9) rezerwuje konto demo Piotra Nowaka, więc jako gospodarz widzi w panelu własne prośby;
+- `venue_id` i `purpose` dostają klucze obce dopiero w skrypcie `07` (tabela z instrukcji powstaje przed lokalami i słownikiem celów, a `CHECK` z listą celów zastępuje klucz obcy do słownika), a `user_id` – w skrypcie `10`, który wcześniejszym rezerwacjom przypisał konto Piotra Nowaka (przed logowaniem aplikacja działała jako to konto);
 - poza `ReservationRepository` z instrukcji ten sam wzorzec (stała `SELECT`, `prepare()` / `execute()`, `mapRowTo…()` z `FETCH_ASSOC`, model z konstruktorem i getterami) mają repozytoria lokali, kont, wniosków i słowników; zapytania odczytu łączą tabele `JOIN`-ami, żeby widok dostał np. nazwę lokalu i imię najemcy w jednym zapytaniu;
 - tabela `users` z Laboratorium 9 ma `first_name` i `last_name` zamiast jednej kolumny `name` (dane atomowe z przepisu); rejestracja dostanie dwa pola razem z resztą Laboratorium 9;
 - skrypt testowy z kroku 11 (`var_dump`) nie trafił do repozytorium – zapis i odczyt sprawdzono formularzami aplikacji i w `psql`;
 - tabela `users` ma kolumny i unikalny indeks e-maila 1:1 z Laboratorium 9 (`BIGSERIAL`, `TIMESTAMP`), a dodane kolumny (`is_host`, `is_admin`, `blocked_at`, `last_seen_at`) używają `TIMESTAMPTZ` jak reszta schematu; tabela powstała wcześniej niż logowanie, bo lokale, rezerwacje i wnioski potrzebują właściciela.
 
 Laboratorium 8 (mapowanie wyników zapytań na obiekty) nie ma listy zadań. Repozytoria mapują wiersze ręcznie, jak pierwszy przykład z instrukcji: `FETCH_ASSOC` daje tablicę, a metoda `mapRowTo…()` tworzy z niej model przez konstruktor; widoki korzystają tylko z getterów. Modele to encje w rozumieniu instrukcji (mają `id`, zmieniają status). `FETCH_CLASS` nie jest używany – omija konstruktor i wymaga publicznych właściwości, a modele mają prywatne, typowane pola. Przykład „obiekt = dane + logika” z instrukcji to w projekcie `Occupancy`: `ReservationRepository::findOccupancy()` zamienia wiersze zapytania o zajęte godziny na obiekt, a jego metody `freeSeats()` i `freeSeatsInHours()` liczą wolne miejsca – z tej samej logiki korzysta walidacja w `ReservationForm` i widok strony lokalu.
+
+Laboratorium 9 (logowanie i sesja) jest przeniesione 1:1 w tych miejscach: blok sesji w `public/index.php`, metody `requireLogin()`, `csrfToken()` i `isCsrfTokenValid()` w `AppController`, ukryte pole tokenu (`partials/csrf-field.html.php`), klucze `$_SESSION` z `session_regenerate_id(true)` oraz akcja `logout()`; tabela `users`, trasy, `isPost()` i `redirect()` były już wcześniej. Rejestracja, zmiana hasła i usunięcie konta dojdą w kolejnych krokach. Świadome różnice:
+
+- logowanie przechodzi przez `LoginForm` (walidacja i 422 jak w pozostałych formularzach) zamiast zmiennych z `$_POST` w kontrolerze; zły e-mail lub hasło dają 422 zamiast 200, a brak tokenu – 403 jak w instrukcji;
+- `findByEmail()` z Laboratorium 7 zwraca model `User` bez hasha, a hash czyta osobna metoda `findPasswordHash()` – model trafia do każdego widoku i do listy kont w panelu administratora, więc nie powinien nieść hasha;
+- po zalogowaniu przekierowanie prowadzi do `/venues` (Odkrywaj) zamiast `/projects`, a `user_name` w sesji to imię i nazwisko z dwóch kolumn;
+- zablokowane konto nie zaloguje się (403 z komunikatem po poprawnym haśle), a `currentUser()` usuwa z sesji konto zablokowane albo usunięte w trakcie sesji – instrukcja nie ma blokady kont;
+- obok `requireLogin()` z instrukcji jest `loggedInUser()`, które po `requireLogin()` zwraca model konta (albo przekierowuje na logowanie, gdy konto straciło sesję); role sprawdzają `requireHost()` w `HostController` (przekierowanie do wniosku) i `requireAdmin()` w `AdminController` (403) – instrukcja zostawia role na kolejne etapy;
+- `$csrfToken` dostaje każdy widok z `render()` (instrukcja pozwala przekazać go do layoutu z kontrolera), bo przycisk wylogowania jest w nagłówku na każdej stronie;
+- zalogowany, który otworzy `/login`, wraca do Odkrywaj, a przy logowaniu zapisuje się `last_seen_at` (ostatnia aktywność w panelu administratora) – instrukcja tego nie ma.
 
 ## Znane ograniczenia
 
@@ -636,6 +680,8 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 | Zdjęcia i rolki nie są zapisywane | Pola plików w formularzu lokalu nic nie zapisują, a edycja nie pokazuje wcześniejszych plików | Upload w Laboratorium 13 |
 | Prośba bez odpowiedzi gospodarza trzyma miejsca także po 24 h | Dopóki gospodarz nie odpowie, a najemca nie anuluje, godziny zostają zajęte | Zadanie CRON (Laboratorium 13) anuluje prośby starsze niż 24 h i zwalnia miejsca |
 | Widoki leżą w katalogu publicznym `public/views/` | Szablon można otworzyć bezpośrednio, np. `/views/venue.html.php` – PHP wyświetla wtedy ostrzeżenia o brakujących zmiennych razem ze ścieżką pliku | Przenieść widoki poza `public/` (np. do `src/views/`) albo zablokować `/views/` w `nginx.conf` |
+| Rejestracja nie zapisuje konta, a „Zmień hasło” i „Usuń konto” niczego nie zmieniają | Nowe konto nie powstaje, a hasło i konto zostają takie jak w bazie | Zapis konta z `password_hash()`, zmiana hasła i usunięcie konta w kolejnych krokach Laboratorium 9 |
+| Token CSRF mają tylko logowanie i wylogowanie | Pozostałe formularze zmieniające dane (rezerwacja, anulowanie, decyzje, lokale, wniosek, konto) da się wysłać z obcej strony w imieniu zalogowanego użytkownika – `SameSite=Lax` blokuje tylko część takich żądań | Token w każdym formularzu `POST` w kolejnym kroku Laboratorium 9 |
 
 ## Struktura projektu
 

@@ -15,6 +15,12 @@ final class LoginForm extends Form
         $this->password = self::text($input, 'password', false);
     }
 
+    /* Hasło czyta tylko kontroler do password_verify(); widok nigdy go nie wypisuje. */
+    public function password(): string
+    {
+        return $this->password;
+    }
+
     protected function validate(): void
     {
         $this->requireEmail('email', $this->email);

@@ -16,6 +16,8 @@ final class AccountController extends AppController
 
     public function password(): void
     {
+        $this->loggedInUser();
+
         $form = new ChangePasswordForm($this->isPost() ? $_POST : []);
 
         if ($this->isPost()) {
@@ -38,6 +40,8 @@ final class AccountController extends AppController
 
     public function delete(): void
     {
+        $this->loggedInUser();
+
         $form = new DeleteAccountForm($this->isPost() ? $_POST : []);
 
         if ($this->isPost()) {
