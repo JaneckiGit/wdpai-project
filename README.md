@@ -513,7 +513,7 @@ przeglądarka → POST /login → public/index.php (start sesji) → Routing →
 - **Uwierzytelnianie** (kim jesteś?): w bazie jest tylko wynik `password_hash()` (kolumna `password_hash`), a logowanie sprawdza hasło przez `password_verify()`. Nieznany e-mail i złe hasło dają ten sam komunikat, więc formularz nie zdradza, czy konto istnieje. Po zalogowaniu identyfikator sesji jest wymieniany (`session_regenerate_id(true)`), co chroni przed przejęciem sesji ustawionej wcześniej (session fixation).
 - **Autoryzacja** (co wolno?): każda chroniona akcja sprawdza sesję i rolę z bazy na serwerze, także przy `POST` – samo ukrycie linku nie wystarcza. Zablokowane konto nie zaloguje się, a jeśli było zalogowane, `currentUser()` przy następnym żądaniu czyści jego sesję.
 - **CSRF**: `csrfToken()` tworzy jeden losowy token na sesję (`random_bytes(32)`), widoki dostają go jako `$csrfToken`, a `partials/csrf-field.html.php` wstawia go jako ukryte pole. Logowanie i wylogowanie bez poprawnego tokenu (`hash_equals()`) dają 403.
-- **Wylogowanie** (`POST /logout` – przycisk w menu konta jest formularzem, a nie linkiem) czyści `$_SESSION`, usuwa ciasteczko i sesję na serwerze (`session_destroy()`). Strony zalogowanego konta mają nagłówek `Cache-Control: no-store`, więc „Wstecz” po wylogowaniu nie pokaże ich z pamięci przeglądarki – strona jest pobierana od nowa i przekierowuje na logowanie.
+- **Wylogowanie** (`POST /logout` – przycisk w menu konta jest formularzem, a nie linkiem) czyści `$_SESSION`, usuwa ciasteczko i sesję na serwerze (`session_destroy()`). Każda strona z sesją ma nagłówek `Cache-Control: no-store, no-cache, must-revalidate`, który PHP wysyła sam przy `session_start()` (domyślne ustawienie `session.cache_limiter = nocache`), więc „Wstecz” po wylogowaniu nie pokaże strony konta z pamięci przeglądarki – strona jest pobierana od nowa i przekierowuje na logowanie.
 - Przy logowaniu zapisuje się `last_seen_at`, czyli „ostatnia aktywność” w panelu administratora.
 
 | Strony | Gość | Zalogowany najemca | Gospodarz | Administrator |
@@ -663,10 +663,10 @@ Laboratorium 9 (logowanie i sesja) jest przeniesione 1:1 w tych miejscach: blok 
 - logowanie przechodzi przez `LoginForm` (walidacja i 422 jak w pozostałych formularzach) zamiast zmiennych z `$_POST` w kontrolerze; zły e-mail lub hasło dają 422 zamiast 200, a brak tokenu – 403 jak w instrukcji;
 - `findByEmail()` z Laboratorium 7 zwraca model `User` bez hasha, a hash czyta osobna metoda `findPasswordHash()` – model trafia do każdego widoku i do listy kont w panelu administratora, więc nie powinien nieść hasha;
 - po zalogowaniu przekierowanie prowadzi do `/venues` (Odkrywaj) zamiast `/projects`, a `user_name` w sesji to imię i nazwisko z dwóch kolumn;
-- zablokowane konto nie zaloguje się, a `currentUser()` usuwa z sesji konto zablokowane albo usunięte w trakcie sesji – instrukcja nie ma blokady kont;
+- zablokowane konto nie zaloguje się (403 z komunikatem po poprawnym haśle), a `currentUser()` usuwa z sesji konto zablokowane albo usunięte w trakcie sesji – instrukcja nie ma blokady kont;
 - obok `requireLogin()` z instrukcji jest `loggedInUser()`, które po `requireLogin()` zwraca model konta (albo przekierowuje na logowanie, gdy konto straciło sesję); role sprawdzają `requireHost()` w `HostController` (przekierowanie do wniosku) i `requireAdmin()` w `AdminController` (403) – instrukcja zostawia role na kolejne etapy;
 - `$csrfToken` dostaje każdy widok z `render()` (instrukcja pozwala przekazać go do layoutu z kontrolera), bo przycisk wylogowania jest w nagłówku na każdej stronie;
-- strony zalogowanego konta wysyłają `Cache-Control: no-store`, żeby „Wstecz” po wylogowaniu nie pokazało ich z pamięci przeglądarki.
+- zalogowany, który otworzy `/login`, wraca do Odkrywaj, a przy logowaniu zapisuje się `last_seen_at` (ostatnia aktywność w panelu administratora) – instrukcja tego nie ma.
 
 ## Znane ograniczenia
 

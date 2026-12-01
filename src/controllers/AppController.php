@@ -29,11 +29,6 @@ abstract class AppController
             $variables['currentUser'] = $this->currentUser();
         }
 
-        // Strona zalogowanego konta nie zostaje w pamięci przeglądarki, więc po wylogowaniu „Wstecz” jej nie pokaże.
-        if ($variables['currentUser'] !== null) {
-            header('Cache-Control: no-store');
-        }
-
         // Pusta aktywna zakładka, gdy kontroler jej nie poda (np. strona 404 albo błędu), i token CSRF sesji
         // dla formularzy, także dla przycisku wylogowania w nagłówku.
         extract($variables + ['activeNav' => '', 'csrfToken' => $this->csrfToken()], EXTR_SKIP);
