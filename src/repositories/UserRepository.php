@@ -75,6 +75,24 @@ final class UserRepository
         return $row === false ? null : $this->mapRowToUser($row);
     }
 
+    /* Nowe konto z rejestracji (najemca); hasło przychodzi już jako wynik password_hash(). */
+    public function create(string $firstName, string $lastName, string $email, string $passwordHash): int
+    {
+        $statement = $this->database->prepare(
+            'INSERT INTO users (first_name, last_name, email, password_hash)
+             VALUES (:first_name, :last_name, :email, :password_hash)
+             RETURNING id'
+        );
+        $statement->execute([
+            'first_name' => $firstName,
+            'last_name' => $lastName,
+            'email' => $email,
+            'password_hash' => $passwordHash,
+        ]);
+
+        return (int) $statement->fetchColumn();
+    }
+
     /* Hash hasła tylko do sprawdzenia przez password_verify() – nie trafia do modelu User, który dostają widoki. */
     public function findPasswordHash(int $id): ?string
     {
