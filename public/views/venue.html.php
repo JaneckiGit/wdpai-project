@@ -113,17 +113,19 @@ foreach ($purposeNames as $value => $label) {
                 <?php endforeach; ?>
             </section>
 
-            <section>
-                <h2>Udogodnienia</h2>
-                <ul class="amenities">
-                    <?php foreach ($venue->getAmenities() as $amenity => $note): ?>
-                        <li>
-                            <span class="icon-tile"><i class="fa-solid <?= $amenityIcons[$amenity] ?? 'fa-circle-check' ?>" aria-hidden="true"></i></span>
-                            <span><strong><?= htmlspecialchars($amenityNames[$amenity]) ?></strong><?= htmlspecialchars((string) $note) ?></span>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </section>
+            <?php if ($venue->getAmenities() !== []): ?>
+                <section>
+                    <h2>Udogodnienia</h2>
+                    <ul class="amenities">
+                        <?php foreach ($venue->getAmenities() as $amenity => $note): ?>
+                            <li>
+                                <span class="icon-tile"><i class="fa-solid <?= $amenityIcons[$amenity] ?? 'fa-circle-check' ?>" aria-hidden="true"></i></span>
+                                <span><strong><?= htmlspecialchars($amenityNames[$amenity]) ?></strong><?= htmlspecialchars((string) $note) ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; ?>
 
             <section class="entry">
                 <span class="icon-tile"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span>
