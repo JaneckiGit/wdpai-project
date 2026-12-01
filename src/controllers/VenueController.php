@@ -73,6 +73,8 @@ final class VenueController extends AppController
      */
     public function requestReservation(int $id): void
     {
+        // Lokale przegląda każdy, ale prośbę o rezerwację wysyła tylko zalogowane konto.
+        $user = $this->loggedInUser();
         $venue = $this->findPublishedVenue($id);
 
         if ($venue === null) {
@@ -94,7 +96,7 @@ final class VenueController extends AppController
                 $this->reservations->save(new Reservation(
                     null,
                     $id,
-                    $this->currentUser()->getId(),
+                    $user->getId(),
                     $form->mode,
                     $form->purpose,
                     new DateTimeImmutable($form->date),

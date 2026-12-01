@@ -11,10 +11,6 @@ use PDO;
 
 abstract class AppController
 {
-    // TODO: Laboratorium 9 – zalogowany użytkownik z sesji zamiast konta demo.
-    // Konto demo można zmienić w .env (DEMO_USER_EMAIL), np. na najemcę, który złoży wniosek o rolę gospodarza.
-    private const DEFAULT_DEMO_USER_EMAIL = 'piotr.nowak@example.com';
-
     private ?PDO $database = null;
     private ?User $currentUser = null;
 
@@ -26,14 +22,21 @@ abstract class AppController
             throw new \RuntimeException('View not found: ' . $template);
         }
 
-        // Każdy widok dostaje zalogowanego użytkownika (nagłówek, menu konta, powitanie w panelu), chyba że kontroler
-        // poda go sam – strona błędu serwera podaje null, bo nie może zależeć od bazy, która mogła właśnie zawieść.
+        // Każdy widok dostaje zalogowanego użytkownika albo null dla gościa (nagłówek, menu konta, powitanie w panelu),
+        // chyba że kontroler poda go sam – strona błędu serwera podaje null, bo nie może zależeć od bazy, która mogła
+        // właśnie zawieść.
         if (!array_key_exists('currentUser', $variables)) {
             $variables['currentUser'] = $this->currentUser();
         }
 
-        // Pusta aktywna zakładka, gdy kontroler jej nie poda (np. strona 404 albo błędu).
-        extract($variables + ['activeNav' => ''], EXTR_SKIP);
+        // Strona zalogowanego konta nie zostaje w pamięci przeglądarki, więc po wylogowaniu „Wstecz” jej nie pokaże.
+        if ($variables['currentUser'] !== null) {
+            header('Cache-Control: no-store');
+        }
+
+        // Pusta aktywna zakładka, gdy kontroler jej nie poda (np. strona 404 albo błędu), i token CSRF sesji
+        // dla formularzy, także dla przycisku wylogowania w nagłówku.
+        extract($variables + ['activeNav' => '', 'csrfToken' => $this->csrfToken()], EXTR_SKIP);
 
         // Widok trafia do bufora, a wspólny layout wstawia go do <body> jako $content.
         ob_start();
@@ -49,13 +52,30 @@ abstract class AppController
         return $this->database ??= (new Database())->connect();
     }
 
-    /* Konto z bazy wczytane raz na żądanie; do Laboratorium 9 zawsze to samo konto demo. */
-    protected function currentUser(): User
+    /* Zalogowane konto z bazy wczytane raz na żądanie albo null dla gościa. Konto zablokowane albo usunięte w trakcie
+       sesji traci ją przy następnym żądaniu, więc blokada działa od razu, a nie dopiero po wylogowaniu. */
+    protected function currentUser(): ?User
     {
-        $email = getenv('DEMO_USER_EMAIL') ?: self::DEFAULT_DEMO_USER_EMAIL;
-        $this->currentUser ??= (new UserRepository($this->database()))->findByEmail($email);
+        if (empty($_SESSION['user_id'])) {
+            return null;
+        }
 
-        return $this->currentUser ?? throw new \RuntimeException('Demo user not found: ' . $email);
+        $this->currentUser ??= (new UserRepository($this->database()))->find((int) $_SESSION['user_id']);
+
+        if ($this->currentUser === null || $this->currentUser->isBlocked()) {
+            $this->currentUser = null;
+            $_SESSION = [];
+        }
+
+        return $this->currentUser;
+    }
+
+    /* Konto dla stron, które wymagają logowania: gość albo konto, które straciło sesję, trafia na logowanie. */
+    protected function loggedInUser(): User
+    {
+        $this->requireLogin();
+
+        return $this->currentUser() ?? $this->redirect('/login');
     }
 
     /* Token i styl mapy z .env – docker-compose przekazuje je usłudze php. */
@@ -95,5 +115,27 @@ abstract class AppController
     {
         header('Location: ' . $path, true, 303);
         exit;
+    }
+
+    protected function requireLogin(): void
+    {
+        if (empty($_SESSION['user_id'])) {
+            $this->redirect('/login');
+        }
+    }
+
+    protected function csrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION['csrf_token'];
+    }
+
+    protected function isCsrfTokenValid(string $token): bool
+    {
+        return isset($_SESSION['csrf_token'])
+            && hash_equals($_SESSION['csrf_token'], $token);
     }
 }

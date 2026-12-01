@@ -10,6 +10,7 @@ use App\Form\VenueForm;
 use App\Model\AvailabilityWindow;
 use App\Model\HostApplication;
 use App\Model\Reservation;
+use App\Model\User;
 use App\Model\Venue;
 use App\Repository\DictionaryRepository;
 use App\Repository\HostApplicationRepository;
@@ -48,13 +49,10 @@ final class HostController extends AppController
 
     public function dashboard(): void
     {
-        // Panel widzi tylko gospodarz – pozostali najpierw wysyłają wniosek o tę rolę.
-        if (!$this->currentUser()->isHost()) {
-            $this->redirect('/host/apply');
-        }
+        $user = $this->requireHost();
 
         $venues = $this->hostVenues();
-        $requests = $this->reservations->findPendingForHost($this->currentUser()->getId());
+        $requests = $this->reservations->findPendingForHost($user->getId());
 
         $this->render('host-dashboard', [
             'pageTitle' => 'Panel gospodarza – PoGodzinach',
@@ -67,11 +65,23 @@ final class HostController extends AppController
         ]);
     }
 
+    /* Panel, lokale i prośby są tylko dla gospodarza: gość trafia na logowanie, a pozostali do wniosku o tę rolę. */
+    private function requireHost(): User
+    {
+        $user = $this->loggedInUser();
+
+        if (!$user->isHost()) {
+            $this->redirect('/host/apply');
+        }
+
+        return $user;
+    }
+
     /** @return array<int, Venue> lokale zalogowanego gospodarza w każdym statusie, kluczem jest id lokalu */
     private function hostVenues(): array
     {
         $venues = [];
-        foreach ($this->venues->findByHost($this->currentUser()->getId()) as $venue) {
+        foreach ($this->venues->findByHost($this->loggedInUser()->getId()) as $venue) {
             $venues[$venue->getId()] = $venue;
         }
 
@@ -111,6 +121,8 @@ final class HostController extends AppController
 
     public function decideRequest(int $id): void
     {
+        $this->requireHost();
+
         $decision = $_POST['decision'] ?? null;
 
         if (!in_array($decision, self::REQUEST_DECISIONS, true)) {
@@ -134,7 +146,7 @@ final class HostController extends AppController
     /* Wniosek o rolę gospodarza; imię, nazwisko i e-mail pochodzą z konta. */
     public function apply(): void
     {
-        $user = $this->currentUser();
+        $user = $this->loggedInUser();
 
         // Gospodarz ma już panel, więc wniosku nie składa.
         if ($user->isHost()) {
@@ -174,7 +186,7 @@ final class HostController extends AppController
     /* Nowy wniosek z poprawnego formularza; pusty numer lokalu zapisujemy jako NULL. */
     private function newApplication(HostApplicationForm $form): HostApplication
     {
-        $user = $this->currentUser();
+        $user = $this->loggedInUser();
         $address = $form->address;
 
         return new HostApplication(
@@ -199,10 +211,7 @@ final class HostController extends AppController
 
     public function addVenue(): void
     {
-        // Lokale dodaje tylko gospodarz – pozostali najpierw wysyłają wniosek o tę rolę.
-        if (!$this->currentUser()->isHost()) {
-            $this->redirect('/host/apply');
-        }
+        $this->requireHost();
 
         $form = new VenueForm($this->isPost() ? $_POST : [], array_keys($this->dictionaries->venueTypes()), array_keys($this->dictionaries->purposes()));
 
@@ -226,13 +235,10 @@ final class HostController extends AppController
      */
     public function editVenue(int $id): void
     {
-        if (!$this->currentUser()->isHost()) {
-            $this->redirect('/host/apply');
-        }
-
+        $user = $this->requireHost();
         $venue = $this->venues->find($id);
 
-        if ($venue === null || $venue->getHostId() !== $this->currentUser()->getId()) {
+        if ($venue === null || $venue->getHostId() !== $user->getId()) {
             $this->renderError(404, 'Nie znaleziono lokalu', 'Taki lokal nie istnieje albo nie należy do Ciebie.');
             return;
         }
@@ -279,7 +285,7 @@ final class HostController extends AppController
      */
     private function venueFromForm(VenueForm $form, ?Venue $edited = null): Venue
     {
-        $user = $this->currentUser();
+        $user = $this->loggedInUser();
         $address = $form->address;
         $orNull = static fn (string $value): ?string => $value === '' ? null : $value;
 
