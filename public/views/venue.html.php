@@ -139,7 +139,7 @@ foreach ($purposeNames as $value => $label) {
                 <p><strong data-price><?= $price($windows[$activeMode]->getPrice()) ?> zł/h</strong> <span data-unit><?= $modes[$activeMode]['unit'] ?></span></p>
             </div>
 
-            <form class="app-form" action="/venues/<?= $venue->getId() ?>/reservations#reservation" method="post">
+            <form class="app-form" action="/venues/<?= $venue->getId() ?>/reservations#reservation" method="post" data-validate>
                 <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
                 <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
@@ -200,7 +200,7 @@ foreach ($purposeNames as $value => $label) {
                                 }
                                 ?>
                                 <label class="day-chip">
-                                    <input type="radio" name="date" value="<?= $date ?>" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" data-free="<?= implode(',', $freeSeats) ?>" data-first-hour="<?= $firstHour ?>" <?= $isOpen && !$isOver && !$isFull ? '' : 'disabled' ?> <?= $isSelected ? 'checked' : '' ?>>
+                                    <input type="radio" name="date" value="<?= $date ?>" data-required-group="Data" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" data-free="<?= implode(',', $freeSeats) ?>" data-first-hour="<?= $firstHour ?>" <?= $isOpen && !$isOver && !$isFull ? '' : 'disabled' ?> <?= $isSelected ? 'checked' : '' ?>>
                                     <?= $dayNames[(int) $day->format('N')] ?>
                                     <strong><?= $day->format('j') ?></strong>
                                     <span><?= match (true) { !$isOpen => '—', $isOver => 'minęło', $isFull => 'zajęte', default => 'wolne' } ?></span>
@@ -219,7 +219,7 @@ foreach ($purposeNames as $value => $label) {
                                 $free = $hasStarted ? 0 : ($selectedFree[$hour - $window->getStartHour()] ?? $window->getCapacity());
                                 ?>
                                 <label class="hour-row">
-                                    <input type="checkbox" name="hours[]" value="<?= $hour ?>" <?= $free === 0 ? 'disabled' : (in_array($hour, $form->hours, true) ? 'checked' : '') ?>>
+                                    <input type="checkbox" name="hours[]" value="<?= $hour ?>" data-required-group="Godziny" data-min-checked="<?= $window->getMinHours() ?>" <?= $free === 0 ? 'disabled' : (in_array($hour, $form->hours, true) ? 'checked' : '') ?>>
                                     <strong><?= $hour ?>:00</strong>
                                     <span class="muted" data-free-label>· <?= $hasStarted ? 'minęła' : $freeLabel($window, $free) ?></span>
                                     <span class="hour-row__bar" aria-hidden="true"></span>
@@ -235,7 +235,7 @@ foreach ($purposeNames as $value => $label) {
                                 </label>
                                 <div class="stepper">
                                     <button type="button" data-step="-1" aria-label="Mniej miejsc"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-                                    <input type="number" id="seats" name="seats" min="1" max="<?= $window->getCapacity() ?>" value="<?= htmlspecialchars($form->seats) ?>" <?= $form->invalidAttributes('seats', 'seats-hint') ?>>
+                                    <input type="number" id="seats" name="seats" data-field-label="Liczba miejsc" min="1" max="<?= $window->getCapacity() ?>" value="<?= htmlspecialchars($form->seats) ?>" <?= $form->invalidAttributes('seats', 'seats-hint') ?>>
                                     <button type="button" data-step="1" aria-label="Więcej miejsc"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
                                 </div>
                             </div>
