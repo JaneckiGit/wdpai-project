@@ -104,7 +104,7 @@ $filterUrl = static fn (string $group): string => '/admin?' . http_build_query(a
             <form class="search" action="/admin#users" method="get" role="search">
                 <label class="visually-hidden" for="user-search">Szukaj po imieniu lub e-mailu</label>
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="search" id="user-search" name="q" value="<?= htmlspecialchars($form->query) ?>" placeholder="Szukaj po imieniu lub e-mailu" <?= $form->invalidAttributes('q') ?>>
+                <input type="search" id="user-search" name="q" value="<?= htmlspecialchars($form->query) ?>" maxlength="100" placeholder="Szukaj po imieniu lub e-mailu" <?= $form->invalidAttributes('q') ?>>
                 <?php if ($form->group !== 'all'): ?>
                     <input type="hidden" name="group" value="<?= htmlspecialchars($form->group) ?>">
                 <?php endif; ?>
