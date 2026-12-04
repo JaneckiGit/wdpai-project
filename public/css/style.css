@@ -747,9 +747,11 @@ input:focus {
     color: var(--color-success-text);
 }
 
+/* Także po najechaniu myszą – reguła :hover pól ma większą szczegółowość i zmieniała ramkę błędu na zwykłą. */
 input[aria-invalid="true"],
 select[aria-invalid="true"],
-textarea[aria-invalid="true"] {
+textarea[aria-invalid="true"],
+:is(input, select, textarea)[aria-invalid="true"]:hover {
     border-color: var(--color-danger-text);
 }
 
