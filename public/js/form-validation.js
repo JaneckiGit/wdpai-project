@@ -2,8 +2,9 @@
  * Walidacja formularzy w przeglądarce (Laboratorium 10) dla formularzy z atrybutem data-validate.
  * Reguły pochodzą z atrybutów pól (required, minlength, maxlength, type="email", pattern, min, max, step) i atrybutów
  * własnych: data-match (pole musi być takie samo jak pole o tym id), data-differs (musi być inne) oraz
- * data-required-group (z pól wyboru o tej samej nazwie trzeba zaznaczyć co najmniej jedno). Wiersz z atrybutem
- * data-item-label (np. okno dostępności) dodaje do komunikatu numer wiersza, np. „Okno 2: …”.
+ * data-required-group (z pól wyboru o tej samej nazwie trzeba zaznaczyć co najmniej data-min-checked, domyślnie jedno).
+ * Wiersz z atrybutem data-item-label (np. okno dostępności) dodaje do komunikatu numer wiersza, np. „Okno 2: …”,
+ * a data-field-label zastępuje etykietę pola, gdy ta zawiera coś więcej niż nazwę (np. licznik miejsc).
  * Błędy trafiają do tej samej listy .form-errors, którą pokazuje serwer, a pola dostają aria-invalid.
  * Serwer nadal sprawdza wszystko sam – walidację w przeglądarce można ominąć.
  */
@@ -12,7 +13,10 @@ const MESSAGES = {
     required: (label) => `Uzupełnij pole „${label}”.`,
     checkbox: (label) => `Zaznacz pole „${label}”.`,
     select: (label) => `Wybierz opcję w polu „${label}”.`,
-    group: (group) => `Zaznacz co najmniej jedną opcję w sekcji „${group}”.`,
+    group: (group, count) => (count === 1
+        ? `Zaznacz co najmniej jedną opcję w sekcji „${group}”.`
+        : `Zaznacz co najmniej ${count} ${optionsWord(count)} w sekcji „${group}”.`),
+    radio: (group) => `Wybierz opcję w sekcji „${group}”.`,
     email: () => 'Podaj poprawny adres e-mail.',
     minLength: (label, field) => `Pole „${label}” musi mieć co najmniej ${field.minLength} znaków.`,
     maxLength: (label, field) => `Pole „${label}” może mieć najwyżej ${field.maxLength} znaków.`,
@@ -25,9 +29,21 @@ const MESSAGES = {
     differs: () => 'Nowe hasło musi być inne niż aktualne.',
 };
 
+/* Odmiana słowa „opcja” po liczebniku: 2 opcje, 5 opcji, 22 opcje, 12 opcji. */
+function optionsWord(count) {
+    const lastDigit = count % 10;
+    const lastTwoDigits = count % 100;
+
+    return lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14) ? 'opcje' : 'opcji';
+}
+
 /* Nazwa pola z jego etykiety (białe znaki z kodu HTML zamienione na jedną spację); pole bez etykiety opisuje
    atrybut aria-label albo name. */
 function fieldLabel(field) {
+    if (field.dataset.fieldLabel) {
+        return field.dataset.fieldLabel;
+    }
+
     const label = field.labels && field.labels[0];
     const text = label ? label.textContent : field.getAttribute('aria-label') || field.name;
 
@@ -49,10 +65,16 @@ function messageFor(field) {
         return field.tagName === 'SELECT' ? MESSAGES.select(label) : MESSAGES.required(label);
     }
 
+    // Liczą się tylko zaznaczone pola, które formularz wyśle – wyłączone (np. w ukrytym trybie rezerwacji) pomijamy.
     const group = field.dataset.requiredGroup;
 
-    if (group && !field.form.querySelector(`input[name="${CSS.escape(field.name)}"]:checked`)) {
-        return MESSAGES.group(group);
+    if (group) {
+        const required = Number(field.dataset.minChecked || 1);
+        const checked = field.form.querySelectorAll(`input[name="${CSS.escape(field.name)}"]:checked:not(:disabled)`).length;
+
+        if (checked < required) {
+            return field.type === 'radio' ? MESSAGES.radio(group) : MESSAGES.group(group, required);
+        }
     }
 
     if (field.type === 'checkbox' || field.type === 'radio') {
@@ -242,11 +264,12 @@ function enableValidation(form) {
         }
     });
 
-    // Po pierwszej próbie wysłania lista błędów zmienia się razem z wpisywanym tekstem i zaznaczeniami.
+    // Po pierwszej próbie wysłania lista błędów zmienia się razem z wpisywanym tekstem i zaznaczeniami. setTimeout
+    // odkłada sprawdzenie, aż swoje zrobią inne skrypty strony (np. reservation.js zaznacza cały zakres godzin).
     ['input', 'change'].forEach((type) => {
         form.addEventListener(type, () => {
             if (form.dataset.submitted === 'true') {
-                validate(form);
+                setTimeout(() => validate(form));
             }
         });
     });
