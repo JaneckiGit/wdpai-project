@@ -20,7 +20,7 @@
                 <p>Administrator sprawdza Twoje dane. Po akceptacji w zakładce „Dla gospodarzy” otworzy się panel gospodarza, w którym dodasz lokal.</p>
             </section>
         <?php else: ?>
-        <form class="stack app-form host-application__form" action="/host/apply" method="post">
+        <form class="stack app-form host-application__form" action="/host/apply" method="post" data-validate>
             <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
             <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
@@ -38,7 +38,7 @@
                     </div>
                     <div class="field">
                         <label for="phone">Telefon</label>
-                        <input type="tel" id="phone" name="phone" value="<?= htmlspecialchars($form->phone) ?>" maxlength="20" autocomplete="tel" required <?= $form->invalidAttributes('phone', 'phone-hint') ?>>
+                        <input type="tel" id="phone" name="phone" value="<?= htmlspecialchars($form->phone) ?>" maxlength="20" pattern="\+?[\d \-]{9,19}" title="Podaj numer telefonu, np. +48 601 234 567." autocomplete="tel" required <?= $form->invalidAttributes('phone', 'phone-hint') ?>>
                         <p class="field__hint" id="phone-hint">Najemcy zobaczą go dopiero po akceptacji rezerwacji.</p>
                     </div>
                 </div>
@@ -54,7 +54,7 @@
                     </div>
                     <div class="field">
                         <label for="nip">NIP</label>
-                        <input type="text" id="nip" name="nip" value="<?= htmlspecialchars($form->nip) ?>" maxlength="13" inputmode="numeric" required <?= $form->invalidAttributes('nip', 'nip-hint') ?>>
+                        <input type="text" id="nip" name="nip" value="<?= htmlspecialchars($form->nip) ?>" maxlength="13" pattern="[ \-]*(\d[ \-]*){10}" title="NIP musi mieć 10 cyfr, np. 676-248-10-35." inputmode="numeric" required <?= $form->invalidAttributes('nip', 'nip-hint') ?>>
                         <p class="field__hint" id="nip-hint">10 cyfr, np. 676-248-10-35.</p>
                     </div>
                 </div>

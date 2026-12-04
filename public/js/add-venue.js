@@ -7,12 +7,15 @@ function windowRows() {
 }
 
 // Serwer czyta okna jako windows[0], windows[1]…, więc po każdej zmianie numerujemy nazwy pól od nowa.
+// Zdarzenie change mówi walidacji (form-validation.js), że lista okien się zmieniła i błędy trzeba przeliczyć.
 function renumberWindows() {
     windowRows().forEach((row, index) => {
         row.querySelectorAll('[name]').forEach((field) => {
             field.name = field.name.replace(/windows\[\d+\]/, `windows[${index}]`);
         });
     });
+
+    form.dispatchEvent(new Event('change'));
 }
 
 // Nowe okno to kopia pierwszego wiersza z pustymi polami (minimum godzin domyślnie 2).

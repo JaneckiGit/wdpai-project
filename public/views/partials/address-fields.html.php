@@ -17,7 +17,7 @@ $address = $form->address;
 </div>
 <div class="field">
     <label for="postal-code">Kod pocztowy</label>
-    <input type="text" id="postal-code" name="postalCode" value="<?= htmlspecialchars($address->postalCode) ?>" maxlength="6" pattern="\d{2}-\d{3}" inputmode="numeric" autocomplete="postal-code" placeholder="00-000" required <?= $form->invalidAttributes('postalCode') ?>>
+    <input type="text" id="postal-code" name="postalCode" value="<?= htmlspecialchars($address->postalCode) ?>" maxlength="6" pattern="\d{2}-\d{3}" title="Podaj kod pocztowy w formacie 00-000." inputmode="numeric" autocomplete="postal-code" placeholder="00-000" required <?= $form->invalidAttributes('postalCode') ?>>
 </div>
 <div class="field">
     <label for="city">Miasto</label>
