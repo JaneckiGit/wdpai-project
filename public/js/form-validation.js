@@ -1,7 +1,9 @@
 /*
  * Walidacja formularzy w przeglądarce (Laboratorium 10) dla formularzy z atrybutem data-validate.
- * Reguły pochodzą z atrybutów pól (required, minlength, maxlength, type="email", pattern, min, max) i dwóch atrybutów
- * własnych: data-match (pole musi być takie samo jak pole o tym id) oraz data-differs (musi być inne).
+ * Reguły pochodzą z atrybutów pól (required, minlength, maxlength, type="email", pattern, min, max, step) i atrybutów
+ * własnych: data-match (pole musi być takie samo jak pole o tym id), data-differs (musi być inne) oraz
+ * data-required-group (z pól wyboru o tej samej nazwie trzeba zaznaczyć co najmniej jedno). Wiersz z atrybutem
+ * data-item-label (np. okno dostępności) dodaje do komunikatu numer wiersza, np. „Okno 2: …”.
  * Błędy trafiają do tej samej listy .form-errors, którą pokazuje serwer, a pola dostają aria-invalid.
  * Serwer nadal sprawdza wszystko sam – walidację w przeglądarce można ominąć.
  */
@@ -9,6 +11,8 @@
 const MESSAGES = {
     required: (label) => `Uzupełnij pole „${label}”.`,
     checkbox: (label) => `Zaznacz pole „${label}”.`,
+    select: (label) => `Wybierz opcję w polu „${label}”.`,
+    group: (group) => `Zaznacz co najmniej jedną opcję w sekcji „${group}”.`,
     email: () => 'Podaj poprawny adres e-mail.',
     minLength: (label, field) => `Pole „${label}” musi mieć co najmniej ${field.minLength} znaków.`,
     maxLength: (label, field) => `Pole „${label}” może mieć najwyżej ${field.maxLength} znaków.`,
@@ -16,6 +20,7 @@ const MESSAGES = {
     number: (label) => `Pole „${label}” musi być liczbą.`,
     min: (label, field) => `Pole „${label}” musi mieć wartość co najmniej ${field.min}.`,
     max: (label, field) => `Pole „${label}” może mieć wartość najwyżej ${field.max}.`,
+    step: (label, field) => field.title || `Pole „${label}” ma niepoprawną wartość.`,
     match: () => 'Hasła nie są takie same.',
     differs: () => 'Nowe hasło musi być inne niż aktualne.',
 };
@@ -37,7 +42,21 @@ function messageFor(field) {
     const validity = field.validity;
 
     if (validity.valueMissing) {
-        return field.type === 'checkbox' ? MESSAGES.checkbox(label) : MESSAGES.required(label);
+        if (field.type === 'checkbox') {
+            return MESSAGES.checkbox(label);
+        }
+
+        return field.tagName === 'SELECT' ? MESSAGES.select(label) : MESSAGES.required(label);
+    }
+
+    const group = field.dataset.requiredGroup;
+
+    if (group && !field.form.querySelector(`input[name="${CSS.escape(field.name)}"]:checked`)) {
+        return MESSAGES.group(group);
+    }
+
+    if (field.type === 'checkbox' || field.type === 'radio') {
+        return null;
     }
 
     if (value === '') {
@@ -72,6 +91,10 @@ function messageFor(field) {
         return MESSAGES.max(label, field);
     }
 
+    if (validity.stepMismatch) {
+        return MESSAGES.step(label, field);
+    }
+
     const matched = field.dataset.match && document.getElementById(field.dataset.match);
 
     if (matched && value !== matched.value) {
@@ -87,19 +110,39 @@ function messageFor(field) {
     return null;
 }
 
-/* Błędy całego formularza w kolejności pól; pola wyłączone i ukryte (np. CSRF) pomijamy. */
+/* „Okno 2: ” dla pola w drugim wierszu z data-item-label="Okno"; numer liczymy przy każdym sprawdzeniu,
+   bo wiersze można dodawać i usuwać. */
+function itemPrefix(field) {
+    const item = field.closest('[data-item-label]');
+
+    if (!item) {
+        return '';
+    }
+
+    const items = [...item.parentElement.children].filter((element) => element.dataset.itemLabel === item.dataset.itemLabel);
+
+    return `${item.dataset.itemLabel} ${items.indexOf(item) + 1}: `;
+}
+
+/* Błędy całego formularza w kolejności pól. Pomijamy pola, których przeglądarka nie sprawdza (ukryte, wyłączone,
+   tylko do odczytu), a błąd grupy pól wyboru pokazujemy raz – przy jej pierwszym polu. */
 function formErrors(form) {
     const errors = [];
+    const reportedGroups = new Set();
 
     form.querySelectorAll('input, select, textarea').forEach((field) => {
-        if (field.disabled || field.type === 'hidden') {
+        if (!field.willValidate || reportedGroups.has(field.name)) {
             return;
         }
 
         const message = messageFor(field);
 
         if (message !== null) {
-            errors.push({ field, message });
+            errors.push({ field, message: itemPrefix(field) + message });
+
+            if (field.dataset.requiredGroup) {
+                reportedGroups.add(field.name);
+            }
         }
     });
 
