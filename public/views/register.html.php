@@ -5,7 +5,7 @@
         <h1>Załóż konto</h1>
         <p class="auth-main__lead">Rezerwuj klimatyczne lokale na godziny – do pracy, spotkań, sesji i kameralnych wydarzeń.</p>
 
-        <form class="auth-form" action="/register" method="post">
+        <form class="auth-form" action="/register" method="post" data-validate>
             <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
             <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
@@ -32,7 +32,7 @@
 
             <div class="field">
                 <label for="password-confirmation">Powtórz hasło</label>
-                <input type="password" id="password-confirmation" name="passwordConfirmation" autocomplete="new-password" required <?= $form->invalidAttributes('passwordConfirmation') ?>>
+                <input type="password" id="password-confirmation" name="passwordConfirmation" autocomplete="new-password" data-match="password" required <?= $form->invalidAttributes('passwordConfirmation') ?>>
             </div>
 
             <label class="checkbox">

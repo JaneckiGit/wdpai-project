@@ -5,7 +5,7 @@
         <h1>Witaj w PoGodzinach</h1>
         <p class="auth-main__lead">Przestrzeń na godziny – do pracy, spotkań, sesji i kameralnych wydarzeń</p>
 
-        <form class="auth-form" action="/login" method="post">
+        <form class="auth-form" action="/login" method="post" data-validate>
             <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
             <?php require __DIR__ . '/partials/status-message.html.php'; ?>
             <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
