@@ -8,7 +8,7 @@
 
     <?php require __DIR__ . '/partials/status-message.html.php'; ?>
 
-    <form class="stack app-form" action="/account/password" method="post">
+    <form class="stack app-form" action="/account/password" method="post" data-validate>
         <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
         <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
@@ -19,12 +19,12 @@
             </div>
             <div class="field">
                 <label for="new-password">Nowe hasło</label>
-                <input type="password" id="new-password" name="newPassword" minlength="8" autocomplete="new-password" required <?= $form->invalidAttributes('newPassword', 'new-password-hint') ?>>
+                <input type="password" id="new-password" name="newPassword" minlength="8" autocomplete="new-password" data-differs="current-password" required <?= $form->invalidAttributes('newPassword', 'new-password-hint') ?>>
                 <p class="field__hint" id="new-password-hint">Co najmniej 8 znaków.</p>
             </div>
             <div class="field">
                 <label for="new-password-confirmation">Powtórz nowe hasło</label>
-                <input type="password" id="new-password-confirmation" name="newPasswordConfirmation" autocomplete="new-password" required <?= $form->invalidAttributes('newPasswordConfirmation') ?>>
+                <input type="password" id="new-password-confirmation" name="newPasswordConfirmation" autocomplete="new-password" data-match="new-password" required <?= $form->invalidAttributes('newPasswordConfirmation') ?>>
             </div>
         </section>
 

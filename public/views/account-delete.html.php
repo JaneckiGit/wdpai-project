@@ -6,7 +6,7 @@
         <p class="muted">Tego nie da się cofnąć. Razem z kontem znikną Twoje rezerwacje i wnioski, a jeśli jesteś gospodarzem – także Twoje lokale razem z prośbami o rezerwację w nich.</p>
     </div>
 
-    <form class="stack app-form" action="/account/delete" method="post">
+    <form class="stack app-form" action="/account/delete" method="post" data-validate>
         <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
         <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 

@@ -68,7 +68,7 @@ Gotowy jest szkielet MVC z laboratoriów oraz szablony HTML pięciu widoków z p
 | Regulamin, Kontakt | Strony z linków w stopce i formularzach (`/terms`, `/contact`) z informacją na środku, że są w przygotowaniu |
 | Obsługa błędów | Kontrolowane odpowiedzi 400, 403, 404, 409, 422 i 500 (sekcja „Formularze i obsługa błędów”) |
 
-Widoki to semantyczny HTML. W pełni ostylowane są widoki Logowanie, Rejestracja, Odkrywaj, Lokal i rezerwacja, Moje rezerwacje, Panel gospodarza, Zostań gospodarzem, Dodaj lokal, Panel administratora, Zmień hasło, Usuń konto, Regulamin i Kontakt, a także wspólny nagłówek z nawigacją i menu konta i stopka (opis w sekcji „Style CSS”), pozostałe widoki mają tylko style bazowe (kolory, fonty, linki, fokus). Na każdej stronie działa motyw jasny i ciemny (Laboratorium 5, sekcja „Motyw jasny i ciemny”). Wszystkie dane w widokach pochodzą z PostgreSQL (Laboratorium 7, sekcja „Baza danych”): lokale, okna, konta, rezerwacje, wnioski i nazwy ze słowników. Formularze są sprawdzane po stronie serwera. Zapisywane są rezerwacje, decyzje gospodarza i administratora, nowe lokale, zmiany w lokalach i wnioski o rolę gospodarza. Bieżącym użytkownikiem jest konto zalogowane formularzem logowania (Laboratorium 9, sekcja „Logowanie i sesja”); nowe konta zapisuje rejestracja, a strony konta zmieniają hasło i usuwają konto. Prototyp ma jedno pole „Adres” i jedno „Imię i nazwisko” – formularze mają osobne pola adresu oraz imienia i nazwiska, bo tak przechowuje je baza (dane atomowe). Pliki z formularza „Dodaj lokal” nie są jeszcze zapisywane (Laboratorium 13); przesuwanie pinezki po wpisaniu adresu (geokodowanie przez Fetch API) dojdzie w Laboratorium 11. Każdy formularz `POST` ma token CSRF (Laboratorium 9). Regulamin i Kontakt to strony „w trakcie przygotowania”. Przełącznika języka jeszcze nie ma.
+Widoki to semantyczny HTML. W pełni ostylowane są widoki Logowanie, Rejestracja, Odkrywaj, Lokal i rezerwacja, Moje rezerwacje, Panel gospodarza, Zostań gospodarzem, Dodaj lokal, Panel administratora, Zmień hasło, Usuń konto, Regulamin i Kontakt, a także wspólny nagłówek z nawigacją i menu konta i stopka (opis w sekcji „Style CSS”), pozostałe widoki mają tylko style bazowe (kolory, fonty, linki, fokus). Na każdej stronie działa motyw jasny i ciemny (Laboratorium 5, sekcja „Motyw jasny i ciemny”). Wszystkie dane w widokach pochodzą z PostgreSQL (Laboratorium 7, sekcja „Baza danych”): lokale, okna, konta, rezerwacje, wnioski i nazwy ze słowników. Formularze są sprawdzane po stronie serwera; logowanie, rejestracja, „Zmień hasło” i „Usuń konto” są sprawdzane także w przeglądarce, zanim zostaną wysłane (Laboratorium 10, sekcja „Formularze i obsługa błędów”), a pozostałe formularze dostaną to w kolejnych krokach. Zapisywane są rezerwacje, decyzje gospodarza i administratora, nowe lokale, zmiany w lokalach i wnioski o rolę gospodarza. Bieżącym użytkownikiem jest konto zalogowane formularzem logowania (Laboratorium 9, sekcja „Logowanie i sesja”); nowe konta zapisuje rejestracja, a strony konta zmieniają hasło i usuwają konto. Prototyp ma jedno pole „Adres” i jedno „Imię i nazwisko” – formularze mają osobne pola adresu oraz imienia i nazwiska, bo tak przechowuje je baza (dane atomowe). Pliki z formularza „Dodaj lokal” nie są jeszcze zapisywane (Laboratorium 13); przesuwanie pinezki po wpisaniu adresu (geokodowanie przez Fetch API) dojdzie w Laboratorium 11. Każdy formularz `POST` ma token CSRF (Laboratorium 9). Regulamin i Kontakt to strony „w trakcie przygotowania”. Przełącznika języka jeszcze nie ma.
 
 ## Tech stack
 
@@ -188,7 +188,7 @@ Bardziej szczegółowe reguły (np. `App\Controller\`, `App\Model\`) mają pierw
 | Połączenie z bazą | `config.php`, `src/Database.php` | Dane połączenia (ze zmiennych środowiskowych) i utworzenie obiektu PDO z wyjątkami, wynikami jako tablice asocjacyjne i natywnymi prepared statements |
 | Repozytoria | `src/repositories/*Repository.php` | Cały SQL danej tabeli i zamiana wierszy na modele |
 | Modele | `src/models/*.php` | Dane jednego rekordu z typami; nie znają PDO ani SQL |
-| Layout | `public/views/layout.html.php` | Wspólny dokument HTML: `<head>`, skrypt motywu, arkusze stylów (opcjonalny arkusz widoku ze zmiennej `$stylesheet`), przełącznik motywu, `theme.js` |
+| Layout | `public/views/layout.html.php` | Wspólny dokument HTML: `<head>`, skrypt motywu, arkusze stylów (opcjonalny arkusz widoku ze zmiennej `$stylesheet`), `form-validation.js` z `defer`, przełącznik motywu, `theme.js` |
 | Widoki | `public/views/*.html.php` | Semantyczny HTML z danymi od kontrolera |
 | Wspólne fragmenty widoków | `public/views/partials/*.html.php` | Nagłówek z nawigacją i menu konta, lewa kolumna logowania i rejestracji, stopka, lista błędów formularza, ukryte pole tokenu CSRF (`csrf-field.html.php`), komunikat statusu lista celów rezerwacji z etykietami i ikonami (`purposes.php`), typy lokalu (`venue-types.php`, klucze w `Form::VENUE_TYPES`) , skróty dni tygodnia (`day-names.php`) oraz funkcja inicjałów do kółek z osobą (`initials.php`), dołączane do widoków przez `require` |
 | Autoloader | `composer.json`, `vendor/autoload.php` | Wczytywanie plików klas na podstawie namespace |
@@ -468,6 +468,15 @@ Przepływ formularza (wzorzec Post/Redirect/Get):
 3. Dane poprawne: `redirect()` odsyła status 303 na inny adres, więc odświeżenie strony nie wyśle formularza drugi raz. Komunikat pokazuje parametr `status`.
 4. Dane błędne: status 422 i ten sam widok z listą błędów, czerwonymi ramkami pól (`aria-invalid`) i zachowanymi wartościami. Hasło nigdy nie wraca do formularza.
 
+**Walidacja w przeglądarce (Laboratorium 10).** Formularz z atrybutem `data-validate` sprawdza `public/js/form-validation.js`, zanim trafi do serwera – na razie logowanie, rejestracja, „Zmień hasło” i „Usuń konto”:
+
+- reguły pochodzą z atrybutów pól, które i tak opisują formularz (`required`, `minlength`, `maxlength`, `type="email"`, `pattern`, `min`, `max`), odczytywanych przez Constraint Validation API (`field.validity`); dwie reguły bez odpowiednika w HTML mają własne atrybuty: `data-match` (powtórzenie hasła musi być takie samo jak pole o tym `id`) i `data-differs` (nowe hasło musi być inne niż aktualne);
+- zdarzenie `submit`: przy błędach skrypt zatrzymuje wysłanie (`preventDefault()`), pokazuje listę `.form-errors` w tym samym miejscu i stylu co lista z serwera, oznacza pola `aria-invalid` i przenosi kursor do pierwszego błędnego pola;
+- zdarzenia `input` i `change`: po pierwszej próbie wysłania lista zmienia się razem z wpisywanym tekstem – poprawione pole traci czerwoną ramkę, a jego komunikat znika;
+- komunikat z serwera, którego przeglądarka nie zna (np. zajęty e-mail, złe hasło, „Formularz wygasł…”), zostaje widoczny do następnej próby wysłania;
+- „Zapisz szkic” (`formnovalidate`) omija walidację tak samo jak bez JavaScriptu;
+- skrypt wyłącza dymki przeglądarki dopiero przy starcie (`form.noValidate = true`), więc bez JavaScriptu działa zwykła walidacja HTML, a serwer zawsze sprawdza wszystko sam – walidację w przeglądarce da się ominąć.
+
 | Klasa | Formularz | Najważniejsze reguły |
 |---|---|---|
 | `Form` | Klasa abstrakcyjna | Wspólne reguły: poprawny e-mail, nowe hasło (co najmniej 8 znaków i zgodne powtórzenie – rejestracja i zmiana hasła), wybór z listy, długość tekstu, dodatnia liczba, zakres pełnych godzin, poprawna data; odporność na tablice zamiast tekstu (`email[]=x`) |
@@ -541,6 +550,7 @@ przeglądarka → POST /login → public/index.php (start sesji) → Routing →
 | `public/css/admin.css` | Panel administratora: szare pole z danymi wniosku, kafelki lokali do akceptacji, nagłówek tabeli z wyszukiwarką i filtrami, tabela użytkowników przewijana w poziomie na telefonie |
 | `public/css/host-application.css` | Zostań gospodarzem: formularz w kartach sekcji obok karty „Jak to działa” (od 1024 px przyklejonej przy przewijaniu), pole e-maila tylko do odczytu |
 | `public/js/theme.js` | Przełączanie i zapamiętywanie motywu |
+| `public/js/form-validation.js` | Walidacja formularzy z `data-validate` w przeglądarce (opis w sekcji „Formularze i obsługa błędów”): funkcje `messageFor()` (komunikat jednego pola), `formErrors()`, `markFields()` (`aria-invalid`), `renderErrors()` (lista przez `textContent`) i `enableValidation()` (zdarzenia `submit`, `input`, `change`) |
 | `public/js/map.js` | Mapa Mapbox: pinezki z ceną z atrybutu `data-venues`, wbudowane przyciski przybliżania i lokalizacji, wyróżnienie pinezki lokalu z karty widocznej w kolumnie (`IntersectionObserver`), przeliczenie rozmiaru po pokazaniu mapy na telefonie (`ResizeObserver`) |
 | `public/js/reservation.js` | Panel rezerwacji: przy zmianie trybu pokazuje jego dni i godziny, a pola drugiego trybu wyłącza (`disabled`), więc formularz ich nie wysyła; po wyborze dnia pokazuje przy godzinach wolne miejsca z atrybutu `data-free` dnia (serwer wpisuje je przy renderowaniu) i wyłącza zajęte godziny oraz – dziś – te przed `data-first-hour`, które już się zaczęły; zaznacza godziny między pierwszą a ostatnią wybraną, chyba że po drodze jest zajęta; ogranicza liczbę miejsc do wolnych w wybranych godzinach, obsługuje −/+ i liczy kwotę. Serwer i tak sprawdza dane w `ReservationForm` |
 | `public/js/add-venue.js` | Dodaj lokal: „Dodaj okno” (kopia pierwszego wiersza) i usuwanie okien z numerowaniem pól `windows[0]`, `windows[1]`…, mapa Mapbox z pinezką do przeciągnięcia, która zapisuje współrzędne w ukrytych polach |
@@ -676,6 +686,12 @@ Laboratorium 9 (logowanie i sesja) jest przeniesione 1:1 w tych miejscach: blok 
 - `$csrfToken` dostaje każdy widok z `render()` (instrukcja pozwala przekazać go do layoutu z kontrolera), bo przycisk wylogowania jest w nagłówku na każdej stronie;
 - zalogowany, który otworzy `/login` albo `/register`, wraca do Odkrywaj, a przy logowaniu zapisuje się `last_seen_at` (ostatnia aktywność w panelu administratora) – instrukcja tego nie ma.
 
+Laboratorium 10 (JavaScript – podstawy) nie zawiera kodu do przeniesienia ani listy zadań – omawia dołączanie skryptów, `querySelector`, `getElementById`, zdarzenia (`submit`, `change`, `focus`, `blur` …) i atrybut `defer`. Zgodnie z instrukcją `form-validation.js` leży w `public/js` i jest dołączany w `<head>` z `defer`, więc działa dopiero po wczytaniu całego HTML. Różnice:
+
+- skrypty stron dodane wcześniej (`reservation.js`, `add-venue.js`, `char-count.js`, `map.js`) zostają na końcu swoich widoków z `defer` – działają tak samo, a są wczytywane tylko na stronach, które ich potrzebują; `theme.js` zostaje na końcu `<body>` jak w Laboratorium 5;
+- zamiast `innerHTML` z instrukcji lista błędów powstaje z `createElement()` i `textContent`, żeby tekst nigdy nie stał się kodem HTML;
+- reguła `:hover` pól miała większą szczegółowość niż `[aria-invalid="true"]`, więc błędne pole po najechaniu myszą traciło czerwoną ramkę – reguła błędu obejmuje teraz także `:hover`.
+
 ## Znane ograniczenia
 
 Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
@@ -688,6 +704,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 | Zdjęcia i rolki nie są zapisywane | Pola plików w formularzu lokalu nic nie zapisują, a edycja nie pokazuje wcześniejszych plików | Upload w Laboratorium 13 |
 | Prośba bez odpowiedzi gospodarza trzyma miejsca także po 24 h | Dopóki gospodarz nie odpowie, a najemca nie anuluje, godziny zostają zajęte | Zadanie CRON (Laboratorium 13) anuluje prośby starsze niż 24 h i zwalnia miejsca |
 | Widoki leżą w katalogu publicznym `public/views/` | Szablon można otworzyć bezpośrednio, np. `/views/venue.html.php` – PHP wyświetla wtedy ostrzeżenia o brakujących zmiennych razem ze ścieżką pliku | Przenieść widoki poza `public/` (np. do `src/views/`) albo zablokować `/views/` w `nginx.conf` |
+| Walidację w przeglądarce mają na razie tylko logowanie, rejestracja, „Zmień hasło” i „Usuń konto” | Błędy w pozostałych formularzach (wniosek o rolę, Dodaj lokal, edycja lokalu, rezerwacja, filtry) widać dopiero po odpowiedzi serwera | `data-validate` i atrybuty reguł w tych formularzach w kolejnych krokach Laboratorium 10 |
 
 ## Struktura projektu
 
@@ -707,7 +724,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 ├── public/               # katalog publiczny (document root Nginx)
 │   ├── index.php         # Front Controller – jedyny punkt wejścia
 │   ├── css/              # arkusze stylów (style.css – wspólny, login.css – logowanie i rejestracja, venues.css – Odkrywaj, venue.css – Lokal, add-venue.css – Dodaj lokal, reservations.css – Moje rezerwacje, host.css – Panel gospodarza, admin.css – Panel administratora, host-application.css – Zostań gospodarzem)
-│   ├── js/               # skrypty (theme.js – motyw, map.js – mapa w Odkrywaj, reservation.js – panel rezerwacji, add-venue.js – Dodaj lokal, char-count.js – licznik znaków)
+│   ├── js/               # skrypty (theme.js – motyw, form-validation.js – walidacja formularzy, map.js – mapa w Odkrywaj, reservation.js – panel rezerwacji, add-venue.js – Dodaj lokal, char-count.js – licznik znaków)
 │   ├── images/           # obrazy używane w stylach
 │   └── views/            # layout.html.php i szablony widoków (*.html.php)
 │       └── partials/     # wspólny nagłówek i stopka

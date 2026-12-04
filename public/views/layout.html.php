@@ -37,6 +37,8 @@
     <?php if (isset($stylesheet)): ?>
         <link rel="stylesheet" href="<?= htmlspecialchars($asset('/css/' . $stylesheet . '.css')) ?>">
     <?php endif; ?>
+    <!-- Walidacja formularzy z data-validate (Laboratorium 10): plik z public/js w <head> z defer, więc działa po wczytaniu HTML. -->
+    <script src="<?= $asset('/js/form-validation.js') ?>" defer></script>
 </head>
 <body>
     <button
