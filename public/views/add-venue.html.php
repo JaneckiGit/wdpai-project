@@ -60,7 +60,7 @@ $failedSteps = array_filter($steps, static fn (array $step): bool => array_inter
             </p>
         </aside>
 
-        <form class="stack add-venue__form app-form" action="<?= $formAction ?>" method="post" enctype="multipart/form-data">
+        <form class="stack add-venue__form app-form" action="<?= $formAction ?>" method="post" enctype="multipart/form-data" data-validate>
             <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
             <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
@@ -108,7 +108,7 @@ $failedSteps = array_filter($steps, static fn (array $step): bool => array_inter
                 <div class="form-grid">
                     <?php foreach ($purposeNames as $value => $label): ?>
                         <label class="option-card">
-                            <input type="checkbox" name="purposes[]" value="<?= $value ?>" <?= in_array($value, $form->purposes, true) ? 'checked' : '' ?>>
+                            <input type="checkbox" name="purposes[]" value="<?= $value ?>" data-required-group="Dozwolone cele" <?= in_array($value, $form->purposes, true) ? 'checked' : '' ?>>
                             <span class="icon-tile"><i class="fa-solid <?= $purposeIcons[$value][0] ?? 'fa-circle' ?>" aria-hidden="true"></i></span>
                             <span><strong><?= htmlspecialchars($label) ?></strong><?= $purposeIcons[$value][1] ?? '' ?></span>
                         </label>
@@ -150,23 +150,23 @@ $failedSteps = array_filter($steps, static fn (array $step): bool => array_inter
 
                     <!-- add-venue.js kopiuje pierwszy wiersz przy „Dodaj okno” i numeruje nazwy pól windows[0], windows[1]… -->
                     <?php foreach ($form->windows as $index => $window): ?>
-                        <div class="window-row">
+                        <div class="window-row" data-item-label="Okno">
                             <label><span class="visually-hidden">Dni</span><select name="windows[<?= $index ?>][days]" <?= $window->invalidAttributes('days') ?>>
                                 <?php foreach ($daySets as $value => $label): ?>
                                     <option value="<?= $value ?>" <?= $window->days === $value ? 'selected' : '' ?>><?= $label ?></option>
                                 <?php endforeach; ?>
                             </select></label>
                             <div class="window-row__hours">
-                                <label><span class="visually-hidden">Od</span><input type="time" name="windows[<?= $index ?>][from]" value="<?= htmlspecialchars($window->from) ?>" step="3600" required <?= $window->invalidAttributes('from') ?>></label>
+                                <label><span class="visually-hidden">Od</span><input type="time" name="windows[<?= $index ?>][from]" value="<?= htmlspecialchars($window->from) ?>" step="3600" title="Podaj pełną godzinę, np. 18:00." required <?= $window->invalidAttributes('from') ?>></label>
                                 <span aria-hidden="true">–</span>
-                                <label><span class="visually-hidden">Do</span><input type="time" name="windows[<?= $index ?>][to]" value="<?= htmlspecialchars($window->to) ?>" step="3600" required <?= $window->invalidAttributes('to') ?>></label>
+                                <label><span class="visually-hidden">Do</span><input type="time" name="windows[<?= $index ?>][to]" value="<?= htmlspecialchars($window->to) ?>" step="3600" title="Podaj pełną godzinę, np. 22:00." required <?= $window->invalidAttributes('to') ?>></label>
                             </div>
                             <label class="window-row__mode"><span class="visually-hidden">Tryb</span><select name="windows[<?= $index ?>][mode]" <?= $window->invalidAttributes('mode') ?>>
                                 <option value="seats" <?= $window->mode === 'seats' ? 'selected' : '' ?>>Miejsca do pracy</option>
                                 <option value="exclusive" <?= $window->mode === 'exclusive' ? 'selected' : '' ?>>Na wyłączność</option>
                             </select></label>
                             <label class="unit unit--capacity"><span class="visually-hidden">Liczba miejsc / maks. osób</span><input type="number" name="windows[<?= $index ?>][capacity]" value="<?= htmlspecialchars($window->capacity) ?>" min="1" max="1000" required <?= $window->invalidAttributes('capacity') ?>></label>
-                            <label class="unit" data-unit="zł/h"><span class="visually-hidden">Cena za godzinę</span><input type="number" name="windows[<?= $index ?>][price]" value="<?= htmlspecialchars($window->price) ?>" min="0.01" step="0.01" required <?= $window->invalidAttributes('price') ?>></label>
+                            <label class="unit" data-unit="zł/h"><span class="visually-hidden">Cena za godzinę</span><input type="number" name="windows[<?= $index ?>][price]" value="<?= htmlspecialchars($window->price) ?>" min="0.01" max="99999" step="0.01" title="Podaj cenę z najwyżej dwoma miejscami po przecinku, np. 15,50." required <?= $window->invalidAttributes('price') ?>></label>
                             <label class="unit" data-unit="h"><span class="visually-hidden">Minimum godzin</span><input type="number" name="windows[<?= $index ?>][minHours]" value="<?= htmlspecialchars($window->minHours) ?>" min="1" required <?= $window->invalidAttributes('minHours') ?>></label>
                             <button class="window-row__remove" type="button" aria-label="Usuń okno"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
                         </div>
