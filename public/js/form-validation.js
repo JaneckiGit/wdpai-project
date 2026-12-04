@@ -1,0 +1,212 @@
+/*
+ * Walidacja formularzy w przeglądarce (Laboratorium 10) dla formularzy z atrybutem data-validate.
+ * Reguły pochodzą z atrybutów pól (required, minlength, maxlength, type="email", pattern, min, max) i dwóch atrybutów
+ * własnych: data-match (pole musi być takie samo jak pole o tym id) oraz data-differs (musi być inne).
+ * Błędy trafiają do tej samej listy .form-errors, którą pokazuje serwer, a pola dostają aria-invalid.
+ * Serwer nadal sprawdza wszystko sam – walidację w przeglądarce można ominąć.
+ */
+
+const MESSAGES = {
+    required: (label) => `Uzupełnij pole „${label}”.`,
+    checkbox: (label) => `Zaznacz pole „${label}”.`,
+    email: () => 'Podaj poprawny adres e-mail.',
+    minLength: (label, field) => `Pole „${label}” musi mieć co najmniej ${field.minLength} znaków.`,
+    maxLength: (label, field) => `Pole „${label}” może mieć najwyżej ${field.maxLength} znaków.`,
+    pattern: (label, field) => field.title || `Pole „${label}” ma niepoprawny format.`,
+    number: (label) => `Pole „${label}” musi być liczbą.`,
+    min: (label, field) => `Pole „${label}” musi mieć wartość co najmniej ${field.min}.`,
+    max: (label, field) => `Pole „${label}” może mieć wartość najwyżej ${field.max}.`,
+    match: () => 'Hasła nie są takie same.',
+    differs: () => 'Nowe hasło musi być inne niż aktualne.',
+};
+
+/* Nazwa pola z jego etykiety (białe znaki z kodu HTML zamienione na jedną spację); pole bez etykiety opisuje
+   atrybut aria-label albo name. */
+function fieldLabel(field) {
+    const label = field.labels && field.labels[0];
+    const text = label ? label.textContent : field.getAttribute('aria-label') || field.name;
+
+    return text.replace(/\s+/g, ' ').trim();
+}
+
+/* Komunikat dla jednego pola albo null, gdy pole jest poprawne. Długość sprawdzamy sami, bo przeglądarka zgłasza
+   tooShort i tooLong tylko po wpisaniu tekstu z klawiatury, a nie dla wartości wstawionej przez serwer. */
+function messageFor(field) {
+    const label = fieldLabel(field);
+    const value = field.value;
+    const validity = field.validity;
+
+    if (validity.valueMissing) {
+        return field.type === 'checkbox' ? MESSAGES.checkbox(label) : MESSAGES.required(label);
+    }
+
+    if (value === '') {
+        return null;
+    }
+
+    if (validity.typeMismatch && field.type === 'email') {
+        return MESSAGES.email();
+    }
+
+    if (field.minLength > 0 && value.length < field.minLength) {
+        return MESSAGES.minLength(label, field);
+    }
+
+    if (field.maxLength > 0 && value.length > field.maxLength) {
+        return MESSAGES.maxLength(label, field);
+    }
+
+    if (validity.patternMismatch) {
+        return MESSAGES.pattern(label, field);
+    }
+
+    if (validity.badInput) {
+        return MESSAGES.number(label);
+    }
+
+    if (validity.rangeUnderflow) {
+        return MESSAGES.min(label, field);
+    }
+
+    if (validity.rangeOverflow) {
+        return MESSAGES.max(label, field);
+    }
+
+    const matched = field.dataset.match && document.getElementById(field.dataset.match);
+
+    if (matched && value !== matched.value) {
+        return MESSAGES.match();
+    }
+
+    const differed = field.dataset.differs && document.getElementById(field.dataset.differs);
+
+    if (differed && value === differed.value) {
+        return MESSAGES.differs();
+    }
+
+    return null;
+}
+
+/* Błędy całego formularza w kolejności pól; pola wyłączone i ukryte (np. CSRF) pomijamy. */
+function formErrors(form) {
+    const errors = [];
+
+    form.querySelectorAll('input, select, textarea').forEach((field) => {
+        if (field.disabled || field.type === 'hidden') {
+            return;
+        }
+
+        const message = messageFor(field);
+
+        if (message !== null) {
+            errors.push({ field, message });
+        }
+    });
+
+    return errors;
+}
+
+/* Czerwona ramka (aria-invalid) i powiązanie pola z listą błędów dla czytników ekranu. */
+function markFields(form, errors) {
+    const invalid = new Set(errors.map((error) => error.field));
+
+    form.querySelectorAll('input, select, textarea').forEach((field) => {
+        const describedBy = (field.getAttribute('aria-describedby') || '').split(' ').filter((id) => id !== '' && id !== 'form-errors');
+
+        if (invalid.has(field)) {
+            field.setAttribute('aria-invalid', 'true');
+            describedBy.push('form-errors');
+        } else {
+            field.removeAttribute('aria-invalid');
+        }
+
+        if (describedBy.length > 0) {
+            field.setAttribute('aria-describedby', describedBy.join(' '));
+        } else {
+            field.removeAttribute('aria-describedby');
+        }
+    });
+}
+
+/* Lista błędów w miejscu listy z serwera (pod komunikatem statusu albo na początku formularza). Tekst wstawiamy
+   przez textContent, więc nawet treść z pól nie stanie się kodem HTML. */
+function renderErrors(form, errors) {
+    let box = form.querySelector('.form-errors');
+    const text = errors.map((error) => error.message).join('\n');
+
+    if (errors.length === 0) {
+        if (box) {
+            box.remove();
+        }
+        return;
+    }
+
+    // Ta sama lista nie jest rysowana ponownie, żeby czytnik ekranu nie czytał jej po każdym znaku.
+    if (box && box.dataset.text === text) {
+        return;
+    }
+
+    if (!box) {
+        box = document.createElement('div');
+        box.className = 'form-errors';
+        box.id = 'form-errors';
+        box.setAttribute('role', 'alert');
+
+        const status = form.querySelector('.status-message');
+        if (status) {
+            status.after(box);
+        } else {
+            form.prepend(box);
+        }
+    }
+
+    const list = document.createElement('ul');
+    errors.forEach((error) => {
+        const item = document.createElement('li');
+        item.textContent = error.message;
+        list.append(item);
+    });
+
+    box.replaceChildren(list);
+    box.dataset.text = text;
+}
+
+function validate(form) {
+    const errors = formErrors(form);
+
+    markFields(form, errors);
+    renderErrors(form, errors);
+
+    return errors;
+}
+
+function enableValidation(form) {
+    // Własne komunikaty zamiast dymków przeglądarki; bez JavaScriptu formularz nadal ma walidację HTML.
+    form.noValidate = true;
+
+    form.addEventListener('submit', (event) => {
+        // „Zapisz szkic” (formnovalidate) wysyła formularz bez sprawdzania – tak jak bez JavaScriptu.
+        if (event.submitter && event.submitter.formNoValidate) {
+            return;
+        }
+
+        form.dataset.submitted = 'true';
+        const errors = validate(form);
+
+        if (errors.length > 0) {
+            event.preventDefault();
+            errors[0].field.focus();
+        }
+    });
+
+    // Po pierwszej próbie wysłania lista błędów zmienia się razem z wpisywanym tekstem i zaznaczeniami.
+    ['input', 'change'].forEach((type) => {
+        form.addEventListener(type, () => {
+            if (form.dataset.submitted === 'true') {
+                validate(form);
+            }
+        });
+    });
+}
+
+document.querySelectorAll('form[data-validate]').forEach(enableValidation);
