@@ -48,6 +48,13 @@
     // (SyntaxError) mają angielskie komunikaty przeglądarki, np. „Failed to fetch”, więc dla nich pokazujemy tekst zastępczy.
     const messageFor = (error, fallback) => (error.name === 'Error' ? error.message : fallback);
 
+    // Wyłączony na czas żądania przycisk traci fokus – oddajemy go, żeby obsługa klawiaturą została w tym samym miejscu.
+    const restoreFocus = (button, hadFocus) => {
+        if (hadFocus) {
+            button.focus();
+        }
+    };
+
     const createIcon = (name) => {
         const icon = document.createElement('i');
         icon.className = `fa-solid ${name}`;
@@ -190,6 +197,7 @@
 
     const loadUsers = async () => {
         const request = ++latestRequest;
+        const hadFocus = document.activeElement === refreshButton;
         setStatus('Pobieranie użytkowników…');
         refreshButton.disabled = true;
 
@@ -214,6 +222,7 @@
             }
         } finally {
             refreshButton.disabled = false;
+            restoreFocus(refreshButton, hadFocus);
         }
     };
 
@@ -229,6 +238,7 @@
             return;
         }
 
+        const hadFocus = document.activeElement === button;
         button.disabled = true;
         setStatus('Usuwanie użytkownika…');
 
@@ -259,6 +269,7 @@
             );
         } catch (error) {
             button.disabled = false;
+            restoreFocus(button, hadFocus);
             setStatus(messageFor(error, 'Nie udało się usunąć użytkownika.'), true);
         }
     };
@@ -267,6 +278,7 @@
         const userId = row.dataset.userId;
         const isBlocked = row.dataset.blocked !== 'true';
 
+        const hadFocus = document.activeElement === button;
         button.disabled = true;
         setStatus(isBlocked ? 'Blokowanie użytkownika…' : 'Odblokowywanie…');
 
@@ -306,6 +318,7 @@
             setStatus(messageFor(error, 'Nie udało się zmienić blokady.'), true);
         } finally {
             button.disabled = false;
+            restoreFocus(button, hadFocus);
         }
     };
 

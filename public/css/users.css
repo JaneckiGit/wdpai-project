@@ -71,6 +71,17 @@
     align-items: center;
 }
 
+/* Na telefonie „Odbierz rolę gospodarza” zajmuje całą linię, a blokada i kosz zostają obok siebie pod nim. */
+.user-row__actions form {
+    flex-basis: 100%;
+}
+
+@media (min-width: 48rem) {
+    .user-row__actions form {
+        flex-basis: auto;
+    }
+}
+
 .user-action {
     inline-size: 2.75rem;
     block-size: 2.75rem;
