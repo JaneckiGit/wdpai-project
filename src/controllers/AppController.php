@@ -112,6 +112,26 @@ abstract class AppController
         exit;
     }
 
+    /* Odpowiedź endpointu API (Laboratorium 11): kod i typ treści przed wysłaniem body, bez widoku PHP. */
+    protected function json(array $payload, int $status = 200): never
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+
+        echo json_encode(
+            $payload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+        );
+        exit;
+    }
+
+    /* 204 No Content – celowo bez JSON i bez tekstu. */
+    protected function noContent(): never
+    {
+        http_response_code(204);
+        exit;
+    }
+
     protected function requireLogin(): void
     {
         if (empty($_SESSION['user_id'])) {
