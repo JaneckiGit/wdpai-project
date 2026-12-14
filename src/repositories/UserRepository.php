@@ -50,6 +50,61 @@ final class UserRepository
         return $users;
     }
 
+    /**
+     * Lista kont dla API panelu użytkowników (Laboratorium 11) – dane gotowe do JSON, bez hasła i hasha.
+     * Baza nie ma kolumn name, role i is_blocked z instrukcji: SELECT składa je z imienia i nazwiska,
+     * is_host i blocked_at. Administratorów nie ma na liście, bo nie blokuje się ich ani nie usuwa z panelu.
+     *
+     * @return list<array<string, int|string|bool>>
+     */
+    public function findAllForAdmin(): array
+    {
+        $statement = $this->database->query(
+            "SELECT id,
+                    first_name || ' ' || last_name AS name,
+                    email,
+                    CASE WHEN is_host THEN 'host' ELSE 'user' END AS role,
+                    blocked_at IS NOT NULL AS is_blocked
+             FROM users
+             WHERE NOT is_admin
+             ORDER BY id ASC"
+        );
+
+        $users = [];
+        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $users[] = [
+                'id' => (int) $row['id'],
+                'name' => (string) $row['name'],
+                'email' => (string) $row['email'],
+                'role' => (string) $row['role'],
+                'isBlocked' => $row['is_blocked'] === true
+                    || $row['is_blocked'] === 't'
+                    || $row['is_blocked'] === '1',
+            ];
+        }
+
+        return $users;
+    }
+
+    /*
+     * Blokada z API (Laboratorium 11). Zamiast is_blocked z instrukcji zapisujemy czas blokady w blocked_at;
+     * COALESCE zostawia czas pierwszej blokady, gdy konto już jest zablokowane. False – brak takiego konta
+     * (albo to administrator), więc kontroler odpowie 404.
+     */
+    public function setBlocked(int $id, bool $isBlocked): bool
+    {
+        $statement = $this->database->prepare(
+            'UPDATE users
+             SET blocked_at = CASE WHEN :is_blocked THEN COALESCE(blocked_at, CURRENT_TIMESTAMP) ELSE NULL END
+             WHERE id = :id AND NOT is_admin'
+        );
+        $statement->bindValue('id', $id, PDO::PARAM_INT);
+        $statement->bindValue('is_blocked', $isBlocked, PDO::PARAM_BOOL);
+        $statement->execute();
+
+        return $statement->rowCount() === 1;
+    }
+
     public function find(int $id): ?User
     {
         $statement = $this->database->prepare(
@@ -115,14 +170,17 @@ final class UserRepository
         $statement->execute(['password_hash' => $passwordHash, 'id' => $id]);
     }
 
-    /* Usunięcie konta; ON DELETE CASCADE w bazie usuwa razem z nim jego wnioski, rezerwacje i lokale
-       (a z lokalami ich cele, udogodnienia, okna i prośby o rezerwację). */
-    public function delete(int $id): void
+    /* Usunięcie konta („Usuń konto” i API administratora); ON DELETE CASCADE w bazie usuwa razem z nim jego wnioski,
+       rezerwacje i lokale (a z lokalami ich cele, udogodnienia, okna i prośby o rezerwację). Konta administratora
+       nie da się usunąć. False – nie ma takiego konta, więc API odpowie 404 (Laboratorium 11). */
+    public function delete(int $id): bool
     {
         $statement = $this->database->prepare(
-            'DELETE FROM users WHERE id = :id'
+            'DELETE FROM users WHERE id = :id AND NOT is_admin'
         );
         $statement->execute(['id' => $id]);
+
+        return $statement->rowCount() === 1;
     }
 
     /* Ostatnia aktywność konta w panelu administratora – zapisywana przy logowaniu. */
