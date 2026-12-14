@@ -1,5 +1,5 @@
-/* Panel administratora: wnioski o rolę gospodarza, lokale do akceptacji i tabela użytkowników.
-   Karty, listy, plakietki, przyciski i wyszukiwarka pochodzą ze style.css; tu jest tylko układ tej strony. */
+/* Panel administratora: wnioski o rolę gospodarza i lokale do akceptacji (konta są na /admin/users, users.css).
+   Karty, listy, plakietki i przyciski pochodzą ze style.css; tu jest tylko układ tej strony. */
 .admin .admin__section {
     gap: var(--space-2);
 }
@@ -15,8 +15,7 @@
     background: var(--color-surface-muted);
 }
 
-.application dt,
-.admin__table th {
+.application dt {
     color: var(--color-muted);
     font-size: 0.75rem;
     font-weight: 700;
@@ -28,9 +27,7 @@
     margin: 0.25rem 0 0;
 }
 
-.application .muted,
-.admin__user .muted,
-.admin__table td > .muted {
+.application .muted {
     display: block;
     font-size: 0.8125rem;
 }
@@ -89,77 +86,6 @@
 
 .pending-venue .actions {
     justify-content: flex-end;
-}
-
-.admin__users-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0 1.25rem var(--space-2);
-}
-
-.admin .admin__users-header h2 {
-    margin-right: auto;
-    padding: 0;
-}
-
-.admin__filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.panel > .form-errors {
-    margin: 0 1.25rem var(--space-2);
-}
-
-/* Tabela użytkowników; na wąskim ekranie przewija się w poziomie.
-   position: relative trzyma ukryty nagłówek „Akcje” (visually-hidden) wewnątrz przewijanego pola. */
-.admin__table {
-    position: relative;
-    overflow-x: auto;
-}
-
-.admin__table table {
-    width: 100%;
-    min-width: 50rem;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-}
-
-.admin__table th,
-.admin__table td {
-    padding: 0.75rem 1.25rem;
-    text-align: left;
-}
-
-.admin__table th {
-    background: var(--color-surface-muted);
-}
-
-.admin__table td {
-    border-top: 1px solid var(--color-border-subtle);
-}
-
-.admin__user {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.admin__user strong {
-    display: block;
-}
-
-.actions .admin__block,
-.actions .admin__unblock {
-    border-color: var(--color-border);
-    color: var(--color-danger-text);
-}
-
-.actions .admin__unblock {
-    color: var(--color-success-text);
 }
 
 @media (min-width: 64rem) {

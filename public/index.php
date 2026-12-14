@@ -71,7 +71,6 @@ $routing->post('/host/requests/{id}', HostController::class, 'decideRequest');
 $routing->get('/admin', AdminController::class, 'dashboard');
 $routing->post('/admin/applications/{id}', AdminController::class, 'decideApplication');
 $routing->post('/admin/venues/{id}', AdminController::class, 'decideVenue');
-$routing->post('/admin/users/{id}', AdminController::class, 'updateUser');
 $routing->get('/admin/users', AdminController::class, 'users');
 $routing->post('/admin/users/{id}/revoke-host', AdminController::class, 'revokeHost');
 $routing->get('/api/users', UserApiController::class, 'index');
