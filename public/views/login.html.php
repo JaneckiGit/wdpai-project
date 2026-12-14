@@ -16,10 +16,7 @@
             </div>
 
             <div class="field">
-                <div class="field__row">
-                    <label for="password">Hasło</label>
-                    <a href="/password-reset">Nie pamiętasz hasła?</a>
-                </div>
+                <label for="password">Hasło</label>
                 <input type="password" id="password" name="password" autocomplete="current-password" required <?= $form->invalidAttributes('password') ?>>
             </div>
 

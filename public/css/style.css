@@ -237,19 +237,6 @@ input:focus-visible {
     font-weight: 600;
 }
 
-.field__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    font-size: 0.875rem;
-}
-
-.field__row a {
-    font-weight: 500;
-}
-
 /* Licznik znaków pod polem, np. „169 / 600” (char-count.js). */
 .field__count {
     text-align: right;
