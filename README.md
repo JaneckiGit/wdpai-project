@@ -14,9 +14,9 @@ PoGodzinach łączy obie strony: gospodarz udostępnia lokal w wybranych godzina
 |---|---|
 | Najemca | Przegląda lokale w formie rolek i na mapie, filtruje je po celu, terminie i cenie, wysyła prośbę o rezerwację, po wizycie dodaje rolkę „Nagrane tutaj” |
 | Gospodarz | Dodaje lokale, ustala okna dostępności, tryby i ceny, minimalny czas rezerwacji i sposób wejścia, akceptuje lub odrzuca prośby o rezerwację |
-| Administrator | Moderuje rolki dodane przez gospodarzy i najemców |
+| Administrator | Zatwierdza wnioski o rolę gospodarza i lokale przed publikacją, odbiera rolę gospodarza, blokuje konta, moderuje rolki dodane przez gospodarzy i najemców |
 
-Typ konta (najemca albo gospodarz) wybiera się przy rejestracji i jest zapisany w bazie. Przy logowaniu uprawnienia zawsze wynikają z roli zapisanej w bazie.
+Każde nowe konto jest kontem najemcy. Rolę gospodarza konto dostaje, gdy administrator zatwierdzi jego wniosek „Zostań gospodarzem”, a konto administratora pochodzi z danych demonstracyjnych. Role są zapisane w bazie i sprawdzane przy każdym żądaniu, więc odebranie roli albo blokada konta działa od razu.
 
 ## Planowane funkcje
 
@@ -36,20 +36,21 @@ Płatności są symulowane – aplikacja wylicza kwotę rezerwacji, ale nie obs�
 
 Klikalny prototyp w Figmie: [PoGodzinach – prototyp](https://www.figma.com/design/6hGVw8Jx7AhhGAp2oGK4uL) (podgląd interakcji: przycisk *Present*).
 
-Pięć widoków, każdy w wersji na komputer (1440 px) i na telefon (390 px):
+Siedem widoków, każdy w wersji na komputer (1440 px) i na telefon (390 px):
 
 | Widok | Zawartość |
 |---|---|
 | Logowanie | E-mail i hasło, formularz z komunikatem błędu |
 | Rejestracja | Imię i nazwisko, e-mail, hasło z powtórzeniem, zgoda na regulamin; konto startuje jako „Szukam przestrzeni”, rolę gospodarza nadaje administrator po wniosku |
-| Odkrywaj | Rolki lokali i mapa z cenami, filtry celu, terminu, liczby osób i ceny |
-| Lokal i rezerwacja | Opis lokalu, dozwolone cele, oferta, opinie i formularz prośby o rezerwację z podsumowaniem kwoty |
-| Panel gospodarza | Statystyki, prośby o rezerwację do akceptacji, kalendarz tygodnia |
+| Odkrywaj | Rolki lokali i mapa z cenami, filtry celu, trybu, terminu, liczby osób i ceny |
+| Lokal i rezerwacja | Opis lokalu, dozwolone cele, oferta, udogodnienia, sposób wejścia i formularz prośby o rezerwację z podsumowaniem kwoty |
+| Panel gospodarza | Prośby o rezerwację do akceptacji, lokale gospodarza i przycisk „Dodaj lokal” |
 | Dodaj lokal | Formularz w krokach: dane, cele, zdjęcia, rolka, okna dostępności z walidacją nakładania się, wejście do lokalu |
+| Panel administratora | Wnioski o rolę gospodarza, lokale do akceptacji, tabela kont z blokadą i odebraniem roli gospodarza |
 
 ## Stan implementacji
 
-Gotowy jest szkielet MVC z laboratoriów oraz szablony HTML pięciu widoków z prototypu:
+Aplikacja działa na danych z PostgreSQL, z logowaniem, rolami i walidacją formularzy (Laboratoria 1–10). Co robi każda strona:
 
 | Obszar | Co robi |
 |---|---|
@@ -190,7 +191,7 @@ Bardziej szczegółowe reguły (np. `App\Controller\`, `App\Model\`) mają pierw
 | Modele | `src/models/*.php` | Dane jednego rekordu z typami; nie znają PDO ani SQL |
 | Layout | `public/views/layout.html.php` | Wspólny dokument HTML: `<head>`, skrypt motywu, arkusze stylów (opcjonalny arkusz widoku ze zmiennej `$stylesheet`), `form-validation.js` z `defer`, przełącznik motywu, `theme.js` |
 | Widoki | `public/views/*.html.php` | Semantyczny HTML z danymi od kontrolera |
-| Wspólne fragmenty widoków | `public/views/partials/*.html.php` | Nagłówek z nawigacją i menu konta, lewa kolumna logowania i rejestracji, stopka, lista błędów formularza, ukryte pole tokenu CSRF (`csrf-field.html.php`), komunikat statusu lista celów rezerwacji z etykietami i ikonami (`purposes.php`), typy lokalu (`venue-types.php`, klucze w `Form::VENUE_TYPES`) , skróty dni tygodnia (`day-names.php`) oraz funkcja inicjałów do kółek z osobą (`initials.php`), dołączane do widoków przez `require` |
+| Wspólne fragmenty widoków | `public/views/partials/` | Dołączane do widoków przez `require`. Fragmenty HTML (`*.html.php`): nagłówek z nawigacją i menu konta (`header`), lewa kolumna logowania i rejestracji (`auth-hero`), stopka (`footer`), lista błędów formularza (`form-errors`), ukryte pole tokenu CSRF (`csrf-field`), komunikat statusu (`status-message`), pola adresu w „Dodaj lokal” i „Zostań gospodarzem” (`address-fields`) oraz plakietki trybów z ceną (`offer-badges`). Pliki `*.php` zwracają dane albo funkcję: ikony i przykłady celów (`purposes.php` – nazwy celów są w bazie), ikony udogodnień (`amenities.php`), skróty dni tygodnia (`day-names.php`), dni okna jako tekst (`day-range.php`), cena bez zbędnych zer (`price.php`), czas zdarzenia, np. „dziś 9:40” (`relative-time.php`), i inicjały do kółek z osobą (`initials.php`) |
 | Autoloader | `composer.json`, `vendor/autoload.php` | Wczytywanie plików klas na podstawie namespace |
 
 Nagłówek i stopka są wspólne dla wielu widoków, więc nie są kopiowane do każdego szablonu. Widok dołącza je instrukcją `<?php require __DIR__ . '/partials/header.html.php'; ?>`. Dołączony plik ma dostęp do tych samych zmiennych co widok, dlatego nagłówek korzysta ze zmiennej `$activeNav` przekazanej z kontrolera (albo pustej wartości domyślnej z `render()`) i oznacza bieżącą pozycję menu atrybutem `aria-current="page"`. Przełącznik motywu nie należy do nagłówka – layout dodaje go na każdej stronie jako pływający przycisk `.theme-toggle`.
@@ -730,7 +731,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 │   ├── js/               # skrypty (theme.js – motyw, form-validation.js – walidacja formularzy, map.js – mapa w Odkrywaj, reservation.js – panel rezerwacji, add-venue.js – Dodaj lokal, char-count.js – licznik znaków)
 │   ├── images/           # obrazy używane w stylach
 │   └── views/            # layout.html.php i szablony widoków (*.html.php)
-│       └── partials/     # wspólny nagłówek i stopka
+│       └── partials/     # wspólne fragmenty widoków (nagłówek, stopka, pola formularzy) i funkcje pomocnicze
 ├── src/
 │   ├── Routing.php       # router: trasy i dopasowanie adresów (App\Routing)
 │   ├── Database.php      # połączenie PDO z PostgreSQL (App\Database)
