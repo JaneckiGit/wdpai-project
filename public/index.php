@@ -8,6 +8,7 @@ use App\Controller\DefaultController;
 use App\Controller\HostController;
 use App\Controller\ReservationController;
 use App\Controller\SecurityController;
+use App\Controller\UserApiController;
 use App\Controller\VenueController;
 use App\Routing;
 
@@ -71,6 +72,9 @@ $routing->get('/admin', AdminController::class, 'dashboard');
 $routing->post('/admin/applications/{id}', AdminController::class, 'decideApplication');
 $routing->post('/admin/venues/{id}', AdminController::class, 'decideVenue');
 $routing->post('/admin/users/{id}', AdminController::class, 'updateUser');
+$routing->get('/api/users', UserApiController::class, 'index');
+$routing->patch('/api/users/{id}/block', UserApiController::class, 'block');
+$routing->delete('/api/users/{id}', UserApiController::class, 'delete');
 
 try {
     $routeFound = $routing->dispatch(
