@@ -14,9 +14,9 @@ PoGodzinach łączy obie strony: gospodarz udostępnia lokal w wybranych godzina
 |---|---|
 | Najemca | Przegląda lokale w formie rolek i na mapie, filtruje je po celu, terminie i cenie, wysyła prośbę o rezerwację, po wizycie dodaje rolkę „Nagrane tutaj” |
 | Gospodarz | Dodaje lokale, ustala okna dostępności, tryby i ceny, minimalny czas rezerwacji i sposób wejścia, akceptuje lub odrzuca prośby o rezerwację |
-| Administrator | Moderuje rolki dodane przez gospodarzy i najemców |
+| Administrator | Zatwierdza wnioski o rolę gospodarza i lokale przed publikacją, odbiera rolę gospodarza, blokuje konta, moderuje rolki dodane przez gospodarzy i najemców |
 
-Typ konta (najemca albo gospodarz) wybiera się przy rejestracji i jest zapisany w bazie. Przy logowaniu uprawnienia zawsze wynikają z roli zapisanej w bazie.
+Każde nowe konto jest kontem najemcy. Rolę gospodarza konto dostaje, gdy administrator zatwierdzi jego wniosek „Zostań gospodarzem”, a konto administratora pochodzi z danych demonstracyjnych. Role są zapisane w bazie i sprawdzane przy każdym żądaniu, więc odebranie roli albo blokada konta działa od razu.
 
 ## Planowane funkcje
 
