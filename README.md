@@ -354,7 +354,7 @@ erDiagram
 
 **Wyzwalacz.** `set_updated_at()` ustawia `updated_at` przy każdym `UPDATE` tabel `reservations` i `venues`, także wtedy, gdy wiersz zmienia ktoś poza aplikacją (np. w pgAdmin albo `psql`) albo zapytanie zapomni o tej kolumnie. `ReservationRepository::update()` nadal ustawia `updated_at = CURRENT_TIMESTAMP` jak `ProjectRepository` z instrukcji Laboratorium 7 – wyzwalacz daje ten sam wynik, więc te dwa mechanizmy się nie gryzą.
 
-**Dane demonstracyjne.** `08-demo-data.sql` tworzy fikcyjne konta, trzy opublikowane lokale (id 1–3, te same co w dotychczasowych adresach), dwa lokale czekające na akceptację, ich okna dostępności, trzy firmy i trzy wnioski o rolę gospodarza. Wartości słowników są w `04-create-dictionaries.sql`, bo aplikacja potrzebuje ich także bez danych demo. Wszystkie konta demo mają hasło `Demo1234` (w bazie tylko hash z `password_hash()`; logowanie dojdzie w Laboratorium 9):
+**Dane demonstracyjne.** `08-demo-data.sql` tworzy fikcyjne konta, trzy opublikowane lokale (id 1–3, te same co w dotychczasowych adresach), dwa lokale czekające na akceptację, ich okna dostępności, trzy firmy i trzy wnioski o rolę gospodarza. Wartości słowników są w `04-create-dictionaries.sql`, bo aplikacja potrzebuje ich także bez danych demo. Wszystkie konta demo mają hasło `Demo1234` (w bazie tylko hash z `password_hash()`; logowanie opisuje sekcja „Logowanie i sesja”):
 
 | Konto | Rola |
 |---|---|

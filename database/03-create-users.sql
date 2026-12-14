@@ -1,4 +1,4 @@
--- Konta użytkowników. Kolumny i unikalny indeks e-maila pochodzą z Laboratorium 9 (logowanie dojdzie tam) z jedną zmianą:
+-- Konta użytkowników. Kolumny i unikalny indeks e-maila pochodzą z Laboratorium 9 z jedną zmianą:
 -- name z instrukcji jest rozbite na first_name i last_name, bo każda kolumna ma przechowywać daną atomową.
 -- Dalsze kolumny opisują role i stan konta w PoGodzinach.
 CREATE TABLE users (
