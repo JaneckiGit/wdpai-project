@@ -36,16 +36,17 @@ Płatności są symulowane – aplikacja wylicza kwotę rezerwacji, ale nie obs�
 
 Klikalny prototyp w Figmie: [PoGodzinach – prototyp](https://www.figma.com/design/6hGVw8Jx7AhhGAp2oGK4uL) (podgląd interakcji: przycisk *Present*).
 
-Pięć widoków, każdy w wersji na komputer (1440 px) i na telefon (390 px):
+Siedem widoków, każdy w wersji na komputer (1440 px) i na telefon (390 px):
 
 | Widok | Zawartość |
 |---|---|
 | Logowanie | E-mail i hasło, formularz z komunikatem błędu |
 | Rejestracja | Imię i nazwisko, e-mail, hasło z powtórzeniem, zgoda na regulamin; konto startuje jako „Szukam przestrzeni”, rolę gospodarza nadaje administrator po wniosku |
-| Odkrywaj | Rolki lokali i mapa z cenami, filtry celu, terminu, liczby osób i ceny |
-| Lokal i rezerwacja | Opis lokalu, dozwolone cele, oferta, opinie i formularz prośby o rezerwację z podsumowaniem kwoty |
-| Panel gospodarza | Statystyki, prośby o rezerwację do akceptacji, kalendarz tygodnia |
+| Odkrywaj | Rolki lokali i mapa z cenami, filtry celu, trybu, terminu, liczby osób i ceny |
+| Lokal i rezerwacja | Opis lokalu, dozwolone cele, oferta, udogodnienia, sposób wejścia i formularz prośby o rezerwację z podsumowaniem kwoty |
+| Panel gospodarza | Prośby o rezerwację do akceptacji, lokale gospodarza i przycisk „Dodaj lokal” |
 | Dodaj lokal | Formularz w krokach: dane, cele, zdjęcia, rolka, okna dostępności z walidacją nakładania się, wejście do lokalu |
+| Panel administratora | Wnioski o rolę gospodarza, lokale do akceptacji, tabela kont z blokadą i odebraniem roli gospodarza |
 
 ## Stan implementacji
 
