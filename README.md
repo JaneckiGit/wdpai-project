@@ -181,9 +181,9 @@ Bardziej szczegółowe reguły (np. `App\Controller\`, `App\Model\`) mają pierw
 | Element | Plik | Odpowiedzialność |
 |---|---|---|
 | Front Controller | `public/index.php` | Konfiguracja błędów i strefy czasowej, start sesji z bezpiecznym ciasteczkiem (Laboratorium 9), rejestracja tras, uruchomienie routera, obsługa 404 i 500 |
-| Router | `src/Routing.php` | Dopasowanie metody i adresu do kontrolera i akcji |
-| Kontroler bazowy | `src/controllers/AppController.php` | Wspólne renderowanie widoków i stron błędów, `isPost()`, `redirect()`, komunikaty statusu; jedno połączenie z bazą na żądanie (`database()`); sesja z Laboratorium 9: `requireLogin()`, `csrfToken()`, `isCsrfTokenValid()`, `requireCsrfToken()` (strona 403 dla `POST` bez poprawnego tokenu), `postedCsrfToken()`, `denyAccess()` (strona 403 i koniec żądania), `endSession()` (koniec sesji przy wylogowaniu i usunięciu konta), `currentUser()` (konto z `$_SESSION['user_id']` wczytane z bazy albo `null` dla gościa) i `loggedInUser()` (to samo konto dla stron wymagających logowania – gościa przekierowuje na `/login`); każdy widok dostaje `$currentUser` (nagłówek, menu konta, powitanie w panelu) i `$csrfToken`; strona błędu serwera dostaje `null`, bo nie może zależeć od bazy, która mogła zawieść |
-| Kontrolery | `src/controllers/*Controller.php` | Wybór widoku i danych dla danej trasy, koordynacja formularza i przekierowania |
+| Router | `src/Routing.php` | Dopasowanie metody (`get()`, `post()`, a od Laboratorium 11 także `patch()` i `delete()`) i adresu do kontrolera i akcji |
+| Kontroler bazowy | `src/controllers/AppController.php` | Wspólne renderowanie widoków i stron błędów, `isPost()`, `redirect()`, komunikaty statusu; odpowiedzi API z Laboratorium 11: `json()` (kod, nagłówek `Content-Type: application/json` i treść) i `noContent()` (204 bez treści); jedno połączenie z bazą na żądanie (`database()`); sesja z Laboratorium 9: `requireLogin()`, `csrfToken()`, `isCsrfTokenValid()`, `requireCsrfToken()` (strona 403 dla `POST` bez poprawnego tokenu), `postedCsrfToken()`, `denyAccess()` (strona 403 i koniec żądania), `endSession()` (koniec sesji przy wylogowaniu i usunięciu konta), `currentUser()` (konto z `$_SESSION['user_id']` wczytane z bazy albo `null` dla gościa) i `loggedInUser()` (to samo konto dla stron wymagających logowania – gościa przekierowuje na `/login`); każdy widok dostaje `$currentUser` (nagłówek, menu konta, powitanie w panelu) i `$csrfToken`; strona błędu serwera dostaje `null`, bo nie może zależeć od bazy, która mogła zawieść |
+| Kontrolery | `src/controllers/*Controller.php` | Wybór widoku i danych dla danej trasy, koordynacja formularza i przekierowania; `UserApiController` nie renderuje widoku, tylko odpowiada JSON-em (endpointy `/api/users`) |
 | Formularze | `src/forms/*Form.php` | Dane wpisane przez użytkownika i reguły ich walidacji |
 | Połączenie z bazą | `config.php`, `src/Database.php` | Dane połączenia (ze zmiennych środowiskowych) i utworzenie obiektu PDO z wyjątkami, wynikami jako tablice asocjacyjne i natywnymi prepared statements |
 | Repozytoria | `src/repositories/*Repository.php` | Cały SQL danej tabeli i zamiana wierszy na modele |
@@ -433,6 +433,9 @@ Kontroler tworzy repozytoria w konstruktorze ze wspólnym połączeniem z `AppCo
 | GET, POST | `/host/venues/new` | `HostController::addVenue` | `add-venue` (Dodaj lokal) |
 | GET, POST | `/host/venues/{id}/edit` | `HostController::editVenue` | `add-venue` (Edytuj lokal) albo `error` (404) |
 | POST | `/host/requests/{id}` | `HostController::decideRequest` | przekierowanie albo `error` (400, 404) |
+| GET | `/api/users` | `UserApiController::index` | JSON: lista kont bez administratorów (200) albo `{"error": …}` (403) |
+| PATCH | `/api/users/{id}/block` | `UserApiController::block` | JSON z nowym stanem blokady (200) albo błąd (400, 403, 404, 422) |
+| DELETE | `/api/users/{id}` | `UserApiController::delete` | 204 bez treści albo JSON z błędem (403, 404, 422) |
 | – | każdy inny adres lub metoda | `DefaultController::notFound` (status 404) | `not-found` |
 
 Parametry zapytania (query parameters):
@@ -458,6 +461,16 @@ curl -i "http://localhost:8080/venues?purpose=zzz"
 ```
 
 Drugi adres zwraca 404, bo `{id}` przyjmuje tylko cyfry. Pierwszy wyświetla widok lokalu, a formularz rezerwacji wysyła dane na `/venues/2/reservations`. Trzeci zwraca 400, bo cel spoza listy jest błędem. Lokal o id, którego nie ma w bazie (np. `/venues/99`), albo lokal jeszcze nieopublikowany (np. `/venues/4` z danych demo – czeka na akceptację) też zwraca 404.
+
+Endpointy `/api/users` (Laboratorium 11) zwracają JSON zamiast widoku: tylko dla administratora (gość i inne konto dostają 403 w JSON, a nie przekierowanie), a `PATCH` i `DELETE` wymagają tokenu CSRF w nagłówku `X-CSRF-Token`. Ciało `PATCH` to `{"isBlocked": true}` albo `false`; własnego konta nie da się zablokować ani usunąć (422), a konto administratora i nieistniejące dają 404. Sprawdzenie z terminala (identyfikator sesji z ciasteczka `PHPSESSID` zalogowanego administratora, token z ukrytego pola `csrfToken` dowolnej strony – obu nie zapisuj w repozytorium):
+
+```bash
+curl -i -H 'Accept: application/json' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' http://localhost:8080/api/users
+```
+
+```bash
+curl -i -X PATCH -H 'Content-Type: application/json' -H 'X-CSRF-Token: TOKEN_Z_WIDOKU' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' -d '{"isBlocked": true}' http://localhost:8080/api/users/9/block
+```
 
 ## Formularze i obsługa błędów
 
@@ -694,6 +707,14 @@ Laboratorium 10 (JavaScript – podstawy) nie zawiera kodu do przeniesienia ani 
 - skrypty stron dodane wcześniej (`reservation.js`, `add-venue.js`, `char-count.js`, `map.js`) zostają na końcu swoich widoków z `defer` – działają tak samo, a są wczytywane tylko na stronach, które ich potrzebują; `theme.js` zostaje na końcu `<body>` jak w Laboratorium 5;
 - zamiast `innerHTML` z instrukcji lista błędów powstaje z `createElement()` i `textContent`, żeby tekst nigdy nie stał się kodem HTML;
 - reguła `:hover` pól miała większą szczegółowość niż `[aria-invalid="true"]`, więc błędne pole po najechaniu myszą traciło czerwoną ramkę – reguła błędu obejmuje teraz także `:hover`.
+
+Laboratorium 11 (Fetch API) – część backendowa jest przeniesiona 1:1: metody `patch()` i `delete()` w `Routing`, `json()` i `noContent()` w `AppController`, trzy trasy `/api/users` oraz `UserApiController` z instrukcji (kody odpowiedzi, zakaz zablokowania i usunięcia własnego konta, odczyt JSON z `php://input`, token CSRF z nagłówka `X-CSRF-Token`). Strona panelu i `users.js` dochodzą w kolejnym kroku. Różnice wynikają ze schematu bazy z wcześniejszych laboratoriów:
+
+- krok 3 (kolumny `role` i `is_blocked`, `$_SESSION['user_role']`) nie został wykonany – tabela `users` ma już `is_admin`, `is_host` i `blocked_at`, a druga kopia tych samych informacji groziłaby niezgodnością danych; pola `name`, `role` (`user` albo `host`) i `isBlocked` z kontraktu JSON składa `SELECT` w `UserRepository::findAllForAdmin()` z `first_name`, `last_name`, `is_host` i `blocked_at`, a reszta metody jest z instrukcji;
+- `setBlocked()` zapisuje czas blokady w `blocked_at` zamiast `is_blocked` (`COALESCE` zostawia czas pierwszej blokady), a `delete()` to istniejąca metoda z usuwania konta, która zwraca teraz `bool` jak w instrukcji; obie pomijają konta administratorów (`AND NOT is_admin`), więc – jak w dotychczasowym panelu – administratora nie ma na liście, a próba jego blokady lub usunięcia daje 404;
+- `requireAdminApi()` sprawdza rolę konta wczytanego z bazy przy każdym żądaniu (`currentUser()`), a nie rolę zapisaną w sesji przy logowaniu – odebranie roli albo blokada działa od razu, a gość dostaje 403 w JSON zamiast przekierowania na logowanie;
+- kontroler bierze połączenie z `$this->database()` jak pozostałe kontrolery projektu (instrukcja dopuszcza to w kroku 7), a nie z `(new Database())->connect()`;
+- blokadę przy logowaniu z kroku 3 projekt miał już od Laboratorium 9 (403 po poprawnym haśle).
 
 ## Znane ograniczenia
 
