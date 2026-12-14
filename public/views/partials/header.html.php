@@ -51,6 +51,7 @@
             </div>
             <?php if ($currentUser->isAdmin()): ?>
                 <a href="/admin"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Panel administratora</a>
+                <a href="/admin/users"><i class="fa-solid fa-users" aria-hidden="true"></i> Użytkownicy</a>
             <?php endif; ?>
             <a href="/account/password"><i class="fa-solid fa-lock" aria-hidden="true"></i> Zmień hasło</a>
             <?php if (!$currentUser->isAdmin()): ?>

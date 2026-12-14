@@ -75,6 +75,45 @@ final class AdminController extends AppController
         ]);
     }
 
+    /* Panel użytkowników (Laboratorium 11): sam szkielet strony – listę pobiera users.js z GET /api/users. */
+    public function users(): void
+    {
+        $this->requireAdmin();
+
+        $this->render('admin-users', [
+            'pageTitle' => 'Użytkownicy – PoGodzinach',
+            'csrfToken' => $this->csrfToken(),
+            'stylesheet' => 'users',
+            'scripts' => ['/js/users.js'],
+            'groups' => UserFilterForm::GROUPS,
+            'statusMessage' => $this->statusMessage(self::USER_STATUS_MESSAGES),
+        ]);
+    }
+
+    /* Odebranie roli gospodarza – formularz POST z wiersza panelu użytkowników; po zmianie strona się przeładowuje. */
+    public function revokeHost(int $id): void
+    {
+        $this->requireAdmin();
+        $this->requireCsrfToken();
+
+        $user = $this->users->find($id);
+
+        // Konta administratorów nie ma na liście, więc akcja na nim wygląda jak na nieistniejącym.
+        if ($user === null || $user->isAdmin()) {
+            $this->renderError(404, 'Nie znaleziono użytkownika', 'Użytkownik o podanym numerze nie istnieje.');
+            return;
+        }
+
+        if (!$user->isHost()) {
+            $this->renderError(409, 'Nie można wykonać tej akcji', 'To konto nie ma roli gospodarza.');
+            return;
+        }
+
+        $user->revokeHostRole();
+        $this->saveRevokedHost($user);
+        $this->redirect('/admin/users?status=user-revoke-host');
+    }
+
     public function decideApplication(int $id): void
     {
         $this->requireAdmin();
