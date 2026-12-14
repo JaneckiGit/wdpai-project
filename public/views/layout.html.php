@@ -39,6 +39,14 @@
     <?php endif; ?>
     <!-- Walidacja formularzy z data-validate (Laboratorium 10): plik z public/js w <head> z defer, więc działa po wczytaniu HTML. -->
     <script src="<?= $asset('/js/form-validation.js') ?>" defer></script>
+    <!-- Skrypty strony z kontrolera (Laboratorium 11), np. 'scripts' => ['/js/users.js'] – inne strony ich nie pobierają.
+         Tylko pliki z public/js: $asset() czyta czas zmiany pliku z dysku. -->
+    <?php foreach ($scripts ?? [] as $script): ?>
+        <script
+            src="<?= htmlspecialchars($asset($script), ENT_QUOTES, 'UTF-8') ?>"
+            defer
+        ></script>
+    <?php endforeach; ?>
 </head>
 <body>
     <button
