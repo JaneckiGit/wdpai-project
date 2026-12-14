@@ -174,12 +174,6 @@ final class AdminController extends AppController
         $this->redirect('/admin?status=user-' . $action . '#users');
     }
 
-    /*
-     * Odebranie roli gospodarza zmienia trzy tabele: konto traci rolę (users), jego opublikowane i czekające lokale
-     * dostają status „odrzucony” (venues), a prośby czekające na jego decyzję – „odrzucona” (reservations).
-     * Jedna transakcja: gdy któryś UPDATE się nie uda, rollBack() cofa pozostałe, więc nie zostanie konto bez roli
-     * z lokalami, które dalej są w Odkrywaj i przyjmują prośby.
-     */
     /* Panel i jego decyzje są tylko dla administratora: gość trafia na logowanie, a zalogowany bez tej roli dostaje 403. */
     private function requireAdmin(): void
     {
@@ -188,6 +182,12 @@ final class AdminController extends AppController
         }
     }
 
+    /*
+     * Odebranie roli gospodarza zmienia trzy tabele: konto traci rolę (users), jego opublikowane i czekające lokale
+     * dostają status „odrzucony” (venues), a prośby czekające na jego decyzję – „odrzucona” (reservations).
+     * Jedna transakcja: gdy któryś UPDATE się nie uda, rollBack() cofa pozostałe, więc nie zostanie konto bez roli
+     * z lokalami, które dalej są w Odkrywaj i przyjmują prośby.
+     */
     private function saveRevokedHost(User $user): void
     {
         $database = $this->database();
