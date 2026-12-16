@@ -592,6 +592,11 @@ input:focus {
     padding: 0 1.25rem;
 }
 
+/* Komunikat fetch() nad listą odsunięty od linii pierwszej pozycji – tylko gdy ma tekst. */
+.panel > .fetch-status:not(:empty) {
+    padding-bottom: var(--space-2);
+}
+
 .panel ul {
     padding: 0;
     list-style: none;
