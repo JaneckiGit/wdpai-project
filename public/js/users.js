@@ -49,8 +49,9 @@
     const messageFor = (error, fallback) => (error.name === 'Error' ? error.message : fallback);
 
     // Wyłączony na czas żądania przycisk traci fokus – oddajemy go, żeby obsługa klawiaturą została w tym samym miejscu.
+    // Nie zabieramy fokusu, gdy w czasie żądania użytkownik przeszedł do innego elementu.
     const restoreFocus = (button, hadFocus) => {
-        if (hadFocus) {
+        if (hadFocus && (document.activeElement === document.body || document.activeElement === button)) {
             button.focus();
         }
     };
@@ -255,12 +256,22 @@
                 throw new Error(await readError(response));
             }
 
+            // W czasie żądania lista została pobrana na nowo, więc tego wiersza nie ma już na stronie – pobieramy ją jeszcze raz.
+            if (!row.isConnected) {
+                loadUsers();
+                return;
+            }
+
             // Fokus przechodzi na kosz sąsiedniego wiersza (albo „Odśwież”), żeby nie zniknął razem z wierszem.
             const neighbour = row.nextElementSibling ?? row.previousElementSibling;
             const nextFocus = neighbour?.querySelector('[data-action="delete"]') ?? refreshButton;
 
             row.remove();
-            nextFocus.focus();
+
+            if (hadFocus && document.activeElement === document.body) {
+                nextFocus.focus();
+            }
+
             const remaining = list.querySelectorAll('[data-user-id]').length;
             setStatus(
                 remaining === 0
@@ -295,6 +306,11 @@
 
             if (!response.ok) {
                 throw new Error(await readError(response));
+            }
+
+            if (!row.isConnected) {
+                loadUsers();
+                return;
             }
 
             const payload = await response.json();
