@@ -6,6 +6,7 @@ use App\Controller\AccountController;
 use App\Controller\AdminController;
 use App\Controller\DefaultController;
 use App\Controller\HostController;
+use App\Controller\HostRequestApiController;
 use App\Controller\ReservationController;
 use App\Controller\SecurityController;
 use App\Controller\UserApiController;
@@ -76,6 +77,7 @@ $routing->post('/admin/users/{id}/revoke-host', AdminController::class, 'revokeH
 $routing->get('/api/users', UserApiController::class, 'index');
 $routing->patch('/api/users/{id}/block', UserApiController::class, 'block');
 $routing->delete('/api/users/{id}', UserApiController::class, 'delete');
+$routing->post('/api/host/requests/{id}', HostRequestApiController::class, 'decide');
 
 try {
     $routeFound = $routing->dispatch(
