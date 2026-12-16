@@ -36,7 +36,7 @@
             <p class="form-errors">Lista użytkowników wymaga włączonego JavaScriptu.</p>
         </noscript>
 
-        <p data-users-status role="status" aria-live="polite">
+        <p class="fetch-status" data-users-status role="status" aria-live="polite">
             Pobieranie użytkowników…
         </p>
 
