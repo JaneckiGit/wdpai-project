@@ -162,6 +162,30 @@ final class ReservationRepository
     }
 
     /*
+     * Decyzja gospodarza o prośbie (POST /api/host/requests/{id}): jedno zapytanie zmienia status tylko oczekującej
+     * prośby w lokalu tego gospodarza. Zero zmienionych wierszy (false) to prośba cudza, nieistniejąca albo już
+     * rozstrzygnięta – także gdy ten sam gospodarz kliknął w dwóch kartach naraz.
+     */
+    public function decidePendingForHost(int $id, int $hostId, string $status): bool
+    {
+        $statement = $this->database->prepare(
+            "UPDATE reservations
+             SET status = :status,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id
+               AND status = 'pending'
+               AND venue_id IN (SELECT id FROM venues WHERE host_id = :host_id)"
+        );
+        $statement->execute([
+            'id' => $id,
+            'host_id' => $hostId,
+            'status' => $status,
+        ]);
+
+        return $statement->rowCount() > 0;
+    }
+
+    /*
      * Prośby czekające na decyzję gospodarza, któremu odebrano rolę, są odrzucane – bez roli nie ma panelu,
      * więc nikt by na nie nie odpowiedział. Potwierdzone rezerwacje zostają bez zmian.
      */
