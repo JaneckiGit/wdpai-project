@@ -173,7 +173,7 @@ final class UserRepository
         return $statement->rowCount() === 1;
     }
 
-    /* Ostatnia aktywność konta w panelu administratora – zapisywana przy logowaniu. */
+    /* Ostatnie logowanie konta (lastSeenAt w GET /api/users, lista w panelu użytkowników) – zapisywane przy logowaniu. */
     public function markSeen(int $id): void
     {
         $statement = $this->database->prepare(

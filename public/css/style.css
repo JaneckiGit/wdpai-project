@@ -568,7 +568,7 @@ input:focus {
     color: var(--color-muted);
 }
 
-/* Karta z listą (prośby, wnioski, użytkownicy): tytuł z licznikiem i pozycje oddzielone linią. */
+/* Karta z listą (prośby, wnioski, lokale gospodarza): tytuł z licznikiem i pozycje oddzielone linią. */
 .panel {
     padding: 1.25rem 0;
     border-radius: 1.25rem;
