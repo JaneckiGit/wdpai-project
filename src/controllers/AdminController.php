@@ -16,7 +16,6 @@ final class AdminController extends AppController
 {
     private const APPLICATION_DECISIONS = ['approve', 'reject'];
     private const VENUE_DECISIONS = ['publish', 'reject'];
-    private const USER_ACTIONS = ['block', 'unblock', 'revoke-host'];
 
     private const STATUS_MESSAGES = [
         'application-approve' => 'Wniosek zatwierdzony – użytkownik ma teraz panel gospodarza.',
@@ -25,10 +24,8 @@ final class AdminController extends AppController
         'venue-reject' => 'Lokal odrzucony.',
     ];
 
-    // Akcje na kontach przekierowują do tabeli użytkowników (#users), więc ich komunikat pokazuje się przy tabeli.
+    // Komunikat panelu użytkowników po odebraniu roli gospodarza (blokadę i usunięcie ogłasza users.js bez przeładowania).
     private const USER_STATUS_MESSAGES = [
-        'user-block' => 'Użytkownik zablokowany.',
-        'user-unblock' => 'Użytkownik odblokowany.',
         'user-revoke-host' => 'Rola gospodarza odebrana. Lokale tego konta zniknęły z Odkrywaj, a prośby czekające na jego decyzję zostały odrzucone.',
     ];
 
@@ -51,13 +48,6 @@ final class AdminController extends AppController
     {
         $this->requireAdmin();
 
-        $form = new UserFilterForm($_GET);
-        $isValid = $form->isValid();
-
-        if (!$isValid) {
-            http_response_code(400);
-        }
-
         $this->render('admin', [
             'pageTitle' => 'Panel administratora – PoGodzinach',
             'stylesheet' => 'admin',
@@ -66,13 +56,47 @@ final class AdminController extends AppController
             'pendingVenues' => $this->venues->findByStatus('pending'),
             'purposeNames' => $this->dictionaries->purposes(),
             'venueTypes' => $this->dictionaries->venueTypes(),
-            'users' => $isValid ? $this->users->findForAdmin($form->group === 'hosts', $form->group === 'blocked', $form->query) : [],
-            'groups' => UserFilterForm::GROUPS,
-            'form' => $form,
-            'errors' => $form->errors(),
             'statusMessage' => $this->statusMessage(self::STATUS_MESSAGES),
-            'userStatusMessage' => $this->statusMessage(self::USER_STATUS_MESSAGES),
         ]);
+    }
+
+    /* Panel użytkowników (Laboratorium 11): sam szkielet strony – listę pobiera users.js z GET /api/users. */
+    public function users(): void
+    {
+        $this->requireAdmin();
+
+        $this->render('admin-users', [
+            'pageTitle' => 'Użytkownicy – PoGodzinach',
+            'csrfToken' => $this->csrfToken(),
+            'stylesheet' => 'users',
+            'scripts' => ['/js/users.js'],
+            'groups' => UserFilterForm::GROUPS,
+            'statusMessage' => $this->statusMessage(self::USER_STATUS_MESSAGES),
+        ]);
+    }
+
+    /* Odebranie roli gospodarza – formularz POST z wiersza panelu użytkowników; po zmianie strona się przeładowuje. */
+    public function revokeHost(int $id): void
+    {
+        $this->requireAdmin();
+        $this->requireCsrfToken();
+
+        $user = $this->users->find($id);
+
+        // Konta administratorów nie ma na liście, więc akcja na nim wygląda jak na nieistniejącym.
+        if ($user === null || $user->isAdmin()) {
+            $this->renderError(404, 'Nie znaleziono użytkownika', 'Użytkownik o podanym numerze nie istnieje.');
+            return;
+        }
+
+        if (!$user->isHost()) {
+            $this->renderError(409, 'Nie można wykonać tej akcji', 'To konto nie ma roli gospodarza.');
+            return;
+        }
+
+        $user->revokeHostRole();
+        $this->saveRevokedHost($user);
+        $this->redirect('/admin/users?status=user-revoke-host');
     }
 
     public function decideApplication(int $id): void
@@ -125,53 +149,6 @@ final class AdminController extends AppController
         $venue->setStatus($decision === 'publish' ? 'published' : 'rejected');
         $this->venues->update($venue);
         $this->redirect('/admin?status=venue-' . $decision);
-    }
-
-    /* Blokada, odblokowanie albo odebranie roli gospodarza; akcja musi pasować do obecnego stanu konta. */
-    public function updateUser(int $id): void
-    {
-        $this->requireAdmin();
-        $this->requireCsrfToken();
-
-        $action = $_POST['action'] ?? null;
-
-        if (!in_array($action, self::USER_ACTIONS, true)) {
-            $this->renderError(400, 'Nieprawidłowe żądanie', 'Nie rozpoznano akcji dla tego użytkownika.');
-            return;
-        }
-
-        $user = $this->users->find($id);
-
-        // Konta administratorów nie ma w tabeli panelu, więc akcja na nim wygląda jak na nieistniejącym.
-        if ($user === null || $user->isAdmin()) {
-            $this->renderError(404, 'Nie znaleziono użytkownika', 'Użytkownik o podanym numerze nie istnieje.');
-            return;
-        }
-
-        $isAllowed = match ($action) {
-            'block' => !$user->isBlocked(),
-            'unblock' => $user->isBlocked(),
-            'revoke-host' => $user->isHost(),
-        };
-
-        if (!$isAllowed) {
-            $this->renderError(409, 'Nie można wykonać tej akcji', 'Konto jest już w tym stanie albo nie ma roli gospodarza.');
-            return;
-        }
-
-        match ($action) {
-            'block' => $user->block(),
-            'unblock' => $user->unblock(),
-            'revoke-host' => $user->revokeHostRole(),
-        };
-
-        if ($action === 'revoke-host') {
-            $this->saveRevokedHost($user);
-        } else {
-            $this->users->update($user);
-        }
-
-        $this->redirect('/admin?status=user-' . $action . '#users');
     }
 
     /* Panel i jego decyzje są tylko dla administratora: gość trafia na logowanie, a zalogowany bez tej roli dostaje 403. */

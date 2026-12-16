@@ -532,8 +532,10 @@ input:focus {
     font-weight: 700;
 }
 
-/* Wybrany filtr (cel w Odkrywaj, grupa użytkowników) ma odwrócone kolory – w obu motywach tło w kolorze tekstu. */
-.chip[aria-current] {
+/* Wybrany filtr ma odwrócone kolory – w obu motywach tło w kolorze tekstu. Cel w Odkrywaj jest linkiem (aria-current),
+   a grupa w panelu użytkowników przyciskiem przełącznikiem (aria-pressed). */
+.chip[aria-current],
+.chip[aria-pressed="true"] {
     border-color: var(--color-text);
     background: var(--color-text);
     color: var(--color-bg);
@@ -566,7 +568,7 @@ input:focus {
     color: var(--color-muted);
 }
 
-/* Karta z listą (prośby, wnioski, użytkownicy): tytuł z licznikiem i pozycje oddzielone linią. */
+/* Karta z listą (prośby, wnioski, lokale gospodarza): tytuł z licznikiem i pozycje oddzielone linią. */
 .panel {
     padding: 1.25rem 0;
     border-radius: 1.25rem;

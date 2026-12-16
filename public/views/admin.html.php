@@ -3,13 +3,6 @@ $purposeIcons = require __DIR__ . '/partials/purposes.php';
 $initials = require __DIR__ . '/partials/initials.php';
 $relativeTime = require __DIR__ . '/partials/relative-time.php';
 $price = require __DIR__ . '/partials/price.php';
-$statuses = [
-    'application' => ['Wniosek w toku', 'warning', 'fa-regular fa-clock'],
-    'active' => ['Aktywne', 'success', 'fa-regular fa-circle-check'],
-    'blocked' => ['Zablokowane', 'danger', 'fa-solid fa-ban'],
-];
-// Link filtra zmienia grupę i zachowuje szukaną frazę; grupa „Wszyscy” nie trafia do adresu.
-$filterUrl = static fn (string $group): string => '/admin?' . http_build_query(array_filter(['q' => $form->query, 'group' => $group === 'all' ? '' : $group])) . '#users';
 ?>
 <?php require __DIR__ . '/partials/header.html.php'; ?>
 
@@ -96,77 +89,6 @@ $filterUrl = static fn (string $group): string => '/admin?' . http_build_query(a
                 </li>
             <?php endforeach; ?>
         </ul>
-    </section>
-
-    <section class="card panel" id="users" aria-labelledby="users-heading">
-        <div class="admin__users-header">
-            <h2 id="users-heading">Użytkownicy</h2>
-            <form class="search" action="/admin#users" method="get" role="search">
-                <label class="visually-hidden" for="user-search">Szukaj po imieniu lub e-mailu</label>
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="search" id="user-search" name="q" value="<?= htmlspecialchars($form->query) ?>" maxlength="100" placeholder="Szukaj po imieniu lub e-mailu" <?= $form->invalidAttributes('q') ?>>
-                <?php if ($form->group !== 'all'): ?>
-                    <input type="hidden" name="group" value="<?= htmlspecialchars($form->group) ?>">
-                <?php endif; ?>
-            </form>
-            <nav class="admin__filters" aria-label="Grupy użytkowników">
-                <?php foreach ($groups as $group => $label): ?>
-                    <a class="chip" href="<?= htmlspecialchars($filterUrl($group)) ?>"<?= $form->group === $group ? ' aria-current="true"' : '' ?>><?= $label ?></a>
-                <?php endforeach; ?>
-            </nav>
-        </div>
-
-        <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
-        <?php if (isset($userStatusMessage)): ?>
-            <p class="status-message" role="status"><?= htmlspecialchars($userStatusMessage) ?></p>
-        <?php endif; ?>
-
-        <div class="admin__table">
-            <table>
-                <thead>
-                    <tr><th scope="col">Użytkownik</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Ostatnio</th><th scope="col"><span class="visually-hidden">Akcje</span></th></tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($users as $user): ?>
-                        <?php $status = $user->isBlocked() ? 'blocked' : ($user->hasPendingApplication() ? 'application' : 'active'); ?>
-                        <tr>
-                            <td>
-                                <span class="admin__user">
-                                    <span class="initials" aria-hidden="true"><?= htmlspecialchars($initials($user->getFullName())) ?></span>
-                                    <span><strong><?= htmlspecialchars($user->getFullName()) ?></strong> <span class="muted"><?= htmlspecialchars($user->getEmail()) ?></span></span>
-                                </span>
-                            </td>
-                            <td>
-                                <span class="badge badge--muted">Najemca</span>
-                                <?php if ($user->isHost()): ?>
-                                    <span class="badge badge--exclusive"><i class="fa-solid fa-key" aria-hidden="true"></i> Gospodarz</span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <span class="badge badge--<?= $statuses[$status][1] ?>"><i class="<?= $statuses[$status][2] ?>" aria-hidden="true"></i> <?= $statuses[$status][0] ?></span>
-                            </td>
-                            <td><?= $user->getLastSeenAt() === null ? '—' : $relativeTime($user->getLastSeenAt()) ?></td>
-                            <td>
-                                <form class="actions actions--end" action="/admin/users/<?= $user->getId() ?>" method="post">
-                                    <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
-                                    <?php if ($user->isHost()): ?>
-                                        <button class="button button--outline" type="submit" name="action" value="revoke-host">Odbierz rolę gospodarza</button>
-                                    <?php endif; ?>
-                                    <?php if ($user->isBlocked()): ?>
-                                        <button class="button button--outline admin__unblock" type="submit" name="action" value="unblock">Odblokuj</button>
-                                    <?php else: ?>
-                                        <button class="button button--outline admin__block" type="submit" name="action" value="block">Zablokuj</button>
-                                    <?php endif; ?>
-                                </form>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    <?php if ($users === []): ?>
-                        <tr><td colspan="5" class="muted">Brak użytkowników dla wybranych filtrów.</td></tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
     </section>
 </main>
 

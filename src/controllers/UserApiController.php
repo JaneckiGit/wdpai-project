@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Form\UserFilterForm;
 use App\Repository\UserRepository;
 use JsonException;
 
-/* Endpointy JSON panelu użytkowników (Laboratorium 11): lista, blokada i usunięcie konta – bez widoku PHP. */
+/* Endpointy JSON panelu użytkowników (Laboratorium 11): lista z filtrami, blokada i usunięcie konta – bez widoku PHP. */
 final class UserApiController extends AppController
 {
     private UserRepository $users;
@@ -21,7 +22,18 @@ final class UserApiController extends AppController
     {
         $this->requireAdminApi();
 
-        $this->json(['data' => $this->users->findAllForAdmin()]);
+        // Wyszukiwanie i grupa z adresu (?q=…&group=…) – te same reguły co w UserFilterForm; błędny filtr daje 400.
+        $form = new UserFilterForm($_GET);
+
+        if (!$form->isValid()) {
+            $this->json(['error' => implode(' ', $form->errors())], 400);
+        }
+
+        $this->json(['data' => $this->users->findAllForAdmin(
+            $form->group === 'hosts',
+            $form->group === 'blocked',
+            $form->query,
+        )]);
     }
 
     public function delete(int $id): never

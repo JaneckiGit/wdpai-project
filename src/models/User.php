@@ -17,7 +17,6 @@ final class User
         private bool $isHost,
         private bool $isAdmin,
         private ?DateTimeImmutable $blockedAt,
-        private ?DateTimeImmutable $lastSeenAt,
         private bool $hasPendingApplication,
     ) {
     }
@@ -67,26 +66,10 @@ final class User
         return $this->blockedAt;
     }
 
-    /* NULL, gdy konto jeszcze nigdy nie było używane. */
-    public function getLastSeenAt(): ?DateTimeImmutable
-    {
-        return $this->lastSeenAt;
-    }
-
     /* Czy konto ma wniosek o rolę gospodarza, który czeka na decyzję administratora. */
     public function hasPendingApplication(): bool
     {
         return $this->hasPendingApplication;
-    }
-
-    public function block(): void
-    {
-        $this->blockedAt = new DateTimeImmutable();
-    }
-
-    public function unblock(): void
-    {
-        $this->blockedAt = null;
     }
 
     public function revokeHostRole(): void

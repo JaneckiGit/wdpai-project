@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form;
 
-/* Filtry listy użytkowników w panelu administratora (GET): fraza (imię lub e-mail) i grupa. */
+/* Filtry listy użytkowników w panelu administratora (GET /api/users): fraza (imię lub e-mail) i grupa. */
 final class UserFilterForm extends Form
 {
     public const GROUPS = ['all' => 'Wszyscy', 'hosts' => 'Gospodarze', 'blocked' => 'Zablokowani'];
