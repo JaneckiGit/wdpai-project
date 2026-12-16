@@ -587,7 +587,8 @@ input:focus {
     padding: 0 1.25rem var(--space-2);
 }
 
-.panel > .muted {
+.panel > .muted,
+.panel > noscript > .muted {
     padding: 0 1.25rem;
 }
 
@@ -734,6 +735,11 @@ input:focus {
 .status-message {
     background: var(--color-success-bg);
     color: var(--color-success-text);
+}
+
+/* Komunikat żądania fetch() (Laboratorium 11) w panelu użytkowników i w prośbach gospodarza – błąd na czerwono. */
+.fetch-status.is-error {
+    color: var(--color-danger-text);
 }
 
 /* Także po najechaniu myszą – reguła :hover pól ma większą szczegółowość i zmieniała ramkę błędu na zwykłą. */
