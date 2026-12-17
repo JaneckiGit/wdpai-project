@@ -52,6 +52,8 @@ final class SecurityController extends AppController
         $form = new LoginForm($this->isPost() ? $_POST : []);
         $errors = $this->isPost() ? $this->attemptLogin($form) : [];
 
+        $form->forgetPasswords();
+
         $this->render('login', [
             'pageTitle' => 'Logowanie – PoGodzinach',
             'stylesheet' => 'login',
@@ -73,6 +75,8 @@ final class SecurityController extends AppController
 
         $form = new RegisterForm($this->isPost() ? $_POST : []);
         $errors = $this->isPost() ? $this->attemptRegistration($form) : [];
+
+        $form->forgetPasswords();
 
         $this->render('register', [
             'pageTitle' => 'Rejestracja – PoGodzinach',

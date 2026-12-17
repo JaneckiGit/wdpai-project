@@ -18,8 +18,8 @@ final class RegisterForm extends Form
     public readonly string $lastName;
     public readonly string $email;
     public readonly bool $termsAccepted;
-    private readonly string $password;
-    private readonly string $passwordConfirmation;
+    private string $password;
+    private string $passwordConfirmation;
 
     public function __construct(array $input = [])
     {
@@ -35,6 +35,12 @@ final class RegisterForm extends Form
     public function password(): string
     {
         return $this->password;
+    }
+
+    public function forgetPasswords(): void
+    {
+        $this->password = '';
+        $this->passwordConfirmation = '';
     }
 
     protected function validate(): void

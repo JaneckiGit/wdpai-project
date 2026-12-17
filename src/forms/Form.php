@@ -48,6 +48,13 @@ abstract class Form
         return 'aria-invalid="true" aria-describedby="' . trim($hintId . ' form-errors') . '"';
     }
 
+    /* Security Bingo B5 (Laboratorium 12): hasła z formularza są potrzebne tylko kontrolerowi (password_verify(),
+       password_hash()), więc przed render() kontroler je czyści i obiekt formularza trafia do widoku bez nich.
+       Formularze z hasłami nadpisują tę metodę; pozostałe nie mają czego czyścić. */
+    public function forgetPasswords(): void
+    {
+    }
+
     abstract protected function validate(): void;
 
     protected function addError(string $field, string $message): void

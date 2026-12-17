@@ -45,6 +45,8 @@ final class AccountController extends AppController
             http_response_code(422);
         }
 
+        $form->forgetPasswords();
+
         $this->render('account-password', [
             'pageTitle' => 'Zmień hasło – PoGodzinach',
             'activeNav' => '',
@@ -80,6 +82,8 @@ final class AccountController extends AppController
 
             http_response_code(422);
         }
+
+        $form->forgetPasswords();
 
         $this->render('account-delete', [
             'pageTitle' => 'Usuń konto – PoGodzinach',

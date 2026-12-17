@@ -7,9 +7,9 @@ namespace App\Form;
 /* Zmiana hasła: aktualne hasło i dwa razy nowe. Hasła nigdy nie wracają do formularza. */
 final class ChangePasswordForm extends Form
 {
-    private readonly string $currentPassword;
-    private readonly string $newPassword;
-    private readonly string $newPasswordConfirmation;
+    private string $currentPassword;
+    private string $newPassword;
+    private string $newPasswordConfirmation;
 
     public function __construct(array $input = [])
     {
@@ -33,6 +33,13 @@ final class ChangePasswordForm extends Form
     public function rejectCurrentPassword(): void
     {
         $this->addError('currentPassword', 'Aktualne hasło jest nieprawidłowe.');
+    }
+
+    public function forgetPasswords(): void
+    {
+        $this->currentPassword = '';
+        $this->newPassword = '';
+        $this->newPasswordConfirmation = '';
     }
 
     protected function validate(): void

@@ -7,7 +7,7 @@ namespace App\Form;
 final class LoginForm extends Form
 {
     public readonly string $email;
-    private readonly string $password;
+    private string $password;
 
     public function __construct(array $input = [])
     {
@@ -19,6 +19,11 @@ final class LoginForm extends Form
     public function password(): string
     {
         return $this->password;
+    }
+
+    public function forgetPasswords(): void
+    {
+        $this->password = '';
     }
 
     protected function validate(): void

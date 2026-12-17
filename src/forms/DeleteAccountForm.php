@@ -8,7 +8,7 @@ namespace App\Form;
 final class DeleteAccountForm extends Form
 {
     public readonly bool $confirmed;
-    private readonly string $password;
+    private string $password;
 
     public function __construct(array $input = [])
     {
@@ -26,6 +26,11 @@ final class DeleteAccountForm extends Form
     public function rejectPassword(): void
     {
         $this->addError('password', 'Hasło jest nieprawidłowe.');
+    }
+
+    public function forgetPasswords(): void
+    {
+        $this->password = '';
     }
 
     protected function validate(): void
