@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App;
 
 use App\Controller\AppController;
+use ReflectionMethod;
 
 final class Routing
 {
     private array $routes = [];
+
+    /** @var list<string> metody, którymi można wywołać znaleziony adres, gdy metoda żądania do niego nie pasuje */
+    private array $allowedMethods = [];
 
     public function get(string $path, string $controller, string $action): void
     {
@@ -70,14 +74,26 @@ final class Routing
     public function dispatch(string $method, string $uri): bool
     {
         $path = parse_url($uri, PHP_URL_PATH) ?: '/';
+        $this->allowedMethods = [];
 
         foreach ($this->routes as $route) {
-            if ($route['method'] !== $method) {
+            if (!preg_match($route['pattern'], $path, $matches)) {
                 continue;
             }
 
-            if (!preg_match($route['pattern'], $path, $matches)) {
+            // Adres istnieje, ale dla innej metody: index.php odpowie 405 z listą dozwolonych metod zamiast 404.
+            if ($route['method'] !== $method) {
+                $this->allowedMethods[] = $route['method'];
                 continue;
+            }
+
+            // Adnotacja #[AllowMethods] jest sprawdzana przed utworzeniem kontrolera, który otwiera połączenie z bazą.
+            $declaredMethods = $this->declaredMethods($route['controller'], $route['action']);
+
+            if ($declaredMethods !== null && !in_array($method, $declaredMethods, true)) {
+                $this->allowedMethods = $declaredMethods;
+
+                return false;
             }
 
             $parameters = array_filter(
@@ -105,5 +121,19 @@ final class Routing
         }
 
         return false;
+    }
+
+    /** @return list<string> metody dozwolone dla adresu z ostatniego dispatch(); pusta lista – adresu nie ma (404) */
+    public function allowedMethods(): array
+    {
+        return array_values(array_unique($this->allowedMethods));
+    }
+
+    /** @return list<string>|null metody z adnotacji #[AllowMethods] nad akcją albo null, gdy akcja jej nie ma */
+    private function declaredMethods(string $controllerClass, string $action): ?array
+    {
+        $attributes = (new ReflectionMethod($controllerClass, $action))->getAttributes(AllowMethods::class);
+
+        return $attributes === [] ? null : $attributes[0]->newInstance()->methods;
     }
 }

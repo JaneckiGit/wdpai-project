@@ -39,6 +39,14 @@ final class DefaultController extends AppController
         ]);
     }
 
+    /* Znany adres wywołany inną metodą HTTP, np. GET /logout albo PUT /login (Security Bingo A2): 405 i nagłówek Allow
+       z metodami, które ten adres obsługuje. */
+    public function methodNotAllowed(array $allowedMethods): void
+    {
+        header('Allow: ' . implode(', ', $allowedMethods));
+        $this->renderError(405, 'Niedozwolona metoda', 'Ten adres nie obsługuje takiego żądania.');
+    }
+
     public function serverError(): void
     {
         // Bez konta w nagłówku: błąd mógł wynikać z awarii bazy, więc ta strona nie może jej odpytywać.

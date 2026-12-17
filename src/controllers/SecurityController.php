@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\AllowMethods;
 use App\Form\LoginForm;
 use App\Form\RegisterForm;
 use App\Repository\UserRepository;
@@ -28,6 +29,8 @@ final class SecurityController extends AppController
         $this->users = UserRepository::getInstance($this->database());
     }
 
+    // Security Bingo A2: GET tylko wyświetla formularz, a dane logowania przyjmuje wyłącznie POST.
+    #[AllowMethods(['GET', 'POST'])]
     public function login(): void
     {
         $this->requireHttps();
@@ -49,6 +52,7 @@ final class SecurityController extends AppController
         ]);
     }
 
+    #[AllowMethods(['GET', 'POST'])]
     public function register(): void
     {
         $this->requireHttps();
@@ -69,6 +73,7 @@ final class SecurityController extends AppController
         ]);
     }
 
+    #[AllowMethods(['POST'])]
     public function logout(): void
     {
         $token = $this->postedCsrfToken();

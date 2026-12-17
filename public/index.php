@@ -86,7 +86,9 @@ try {
         $_SERVER['REQUEST_URI'],
     );
 
-    if (!$routeFound) {
+    if (!$routeFound && $routing->allowedMethods() !== []) {
+        (new DefaultController())->methodNotAllowed($routing->allowedMethods());
+    } elseif (!$routeFound) {
         http_response_code(404);
         (new DefaultController())->notFound();
     }
