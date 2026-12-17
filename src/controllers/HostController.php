@@ -19,15 +19,12 @@ use App\Repository\VenueRepository;
 
 final class HostController extends AppController
 {
-    private const REQUEST_DECISIONS = ['accept', 'reject'];
     // Prośba bez decyzji gospodarza wygasa po tylu godzinach od wysłania.
     private const REQUEST_HOURS_TO_DECIDE = 24;
 
     private const DASHBOARD_STATUS_MESSAGES = [
         'venue-submitted' => 'Lokal wysłany do weryfikacji – pojawi się w Odkrywaj po akceptacji administratora.',
         'venue-draft' => 'Szkic lokalu zapisany – znajdziesz go w „Twoich lokalach”.',
-        'request-accept' => 'Rezerwacja zaakceptowana – najemca zobaczy ją jako potwierdzoną.',
-        'request-reject' => 'Prośba o rezerwację odrzucona.',
     ];
 
     private const APPLICATION_STATUS_MESSAGES = [
@@ -57,6 +54,7 @@ final class HostController extends AppController
         $this->render('host-dashboard', [
             'pageTitle' => 'Panel gospodarza – PoGodzinach',
             'stylesheet' => 'host',
+            'scripts' => ['/js/host-requests.js'],
             'activeNav' => 'host',
             'requests' => array_map(fn (Reservation $reservation): array => $this->requestDetails($reservation, $venues[$reservation->getVenueId()]), $requests),
             'venues' => $venues,
@@ -117,31 +115,6 @@ final class HostController extends AppController
             'count' => $count,
             'total' => $count * $hours * $price,
         ];
-    }
-
-    public function decideRequest(int $id): void
-    {
-        $this->requireHost();
-        $this->requireCsrfToken();
-
-        $decision = $_POST['decision'] ?? null;
-
-        if (!in_array($decision, self::REQUEST_DECISIONS, true)) {
-            $this->renderError(400, 'Nieprawidłowe żądanie', 'Nie rozpoznano decyzji dla tej prośby o rezerwację.');
-            return;
-        }
-
-        $reservation = $this->reservations->find($id);
-
-        // Gospodarz decyduje tylko o oczekujących prośbach w swoich lokalach.
-        if ($reservation === null || $reservation->getStatus() !== 'pending' || !isset($this->hostVenues()[$reservation->getVenueId()])) {
-            $this->renderError(404, 'Nie znaleziono prośby', 'Prośba o rezerwację nie istnieje albo ma już decyzję.');
-            return;
-        }
-
-        $reservation->setStatus($decision === 'accept' ? 'accepted' : 'rejected');
-        $this->reservations->update($reservation);
-        $this->redirect('/host?status=request-' . $decision);
     }
 
     /* Wniosek o rolę gospodarza; imię, nazwisko i e-mail pochodzą z konta. */

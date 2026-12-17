@@ -6,6 +6,7 @@ use App\Controller\AccountController;
 use App\Controller\AdminController;
 use App\Controller\DefaultController;
 use App\Controller\HostController;
+use App\Controller\HostRequestApiController;
 use App\Controller\ReservationController;
 use App\Controller\SecurityController;
 use App\Controller\UserApiController;
@@ -67,7 +68,6 @@ $routing->get('/host/venues/new', HostController::class, 'addVenue');
 $routing->post('/host/venues/new', HostController::class, 'addVenue');
 $routing->get('/host/venues/{id}/edit', HostController::class, 'editVenue');
 $routing->post('/host/venues/{id}/edit', HostController::class, 'editVenue');
-$routing->post('/host/requests/{id}', HostController::class, 'decideRequest');
 $routing->get('/admin', AdminController::class, 'dashboard');
 $routing->post('/admin/applications/{id}', AdminController::class, 'decideApplication');
 $routing->post('/admin/venues/{id}', AdminController::class, 'decideVenue');
@@ -76,6 +76,7 @@ $routing->post('/admin/users/{id}/revoke-host', AdminController::class, 'revokeH
 $routing->get('/api/users', UserApiController::class, 'index');
 $routing->patch('/api/users/{id}/block', UserApiController::class, 'block');
 $routing->delete('/api/users/{id}', UserApiController::class, 'delete');
+$routing->post('/api/host/requests/{id}', HostRequestApiController::class, 'decide');
 
 try {
     $routeFound = $routing->dispatch(

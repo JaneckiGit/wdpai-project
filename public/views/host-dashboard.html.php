@@ -24,16 +24,29 @@ $venueStatuses = [
     </div>
 
     <div class="host__columns">
-        <section class="card panel" aria-labelledby="requests-heading">
-            <h2 id="requests-heading">Prośby o rezerwację <span class="count"><?= count($requests) ?></span></h2>
+        <!-- Akceptuj i Odrzuć wysyła public/js/host-requests.js: POST /api/host/requests/{id} przez fetch() (Laboratorium 11). -->
+        <section
+            class="card panel"
+            aria-labelledby="requests-heading"
+            data-host-requests
+            data-endpoint="/api/host/requests"
+            data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+        >
+            <h2 id="requests-heading" tabindex="-1">Prośby o rezerwację <span class="count" data-requests-count><?= count($requests) ?></span></h2>
 
-            <?php if ($requests === []): ?>
-                <p class="muted">Brak próśb do decyzji.</p>
+            <p class="muted fetch-status" data-requests-status role="status" aria-live="polite"></p>
+
+            <p class="muted" data-requests-empty<?= $requests === [] ? '' : ' hidden' ?>>Brak próśb do decyzji.</p>
+
+            <?php if ($requests !== []): ?>
+                <noscript>
+                    <p class="muted">Akceptowanie i odrzucanie próśb wymaga włączonego JavaScriptu.</p>
+                </noscript>
             <?php endif; ?>
 
-            <ul class="request-list">
+            <ul class="request-list" data-requests-list>
                 <?php foreach ($requests as $request): ?>
-                    <li class="list-item">
+                    <li class="list-item" data-request-id="<?= $request['id'] ?>">
                         <span class="initials" aria-hidden="true"><?= htmlspecialchars($initials($request['guest'])) ?></span>
                         <div>
                             <h3><?= htmlspecialchars($request['guest']) ?></h3>
@@ -56,11 +69,10 @@ $venueStatuses = [
                                 <strong><?= $money($request['total']) ?></strong>
                                 <span class="muted"><?= $request['mode'] === 'seats' ? $request['count'] . ' × ' : '' ?><?= $request['hours'] ?> h × <?= $price($request['price']) ?> zł</span>
                             </p>
-                            <form class="actions" action="/host/requests/<?= $request['id'] ?>" method="post">
-                                <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
-                                <button class="button button--outline" type="submit" name="decision" value="reject">Odrzuć</button>
-                                <button class="button" type="submit" name="decision" value="accept"><i class="fa-solid fa-check" aria-hidden="true"></i> Akceptuj</button>
-                            </form>
+                            <div class="actions">
+                                <button class="button button--outline" type="button" data-decision="reject">Odrzuć</button>
+                                <button class="button" type="button" data-decision="accept"><i class="fa-solid fa-check" aria-hidden="true"></i> Akceptuj</button>
+                            </div>
                         </div>
                     </li>
                 <?php endforeach; ?>

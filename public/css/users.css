@@ -102,7 +102,3 @@
     cursor: wait;
     opacity: 0.55;
 }
-
-[data-users-status].is-error {
-    color: var(--color-danger-text);
-}

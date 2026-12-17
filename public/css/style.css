@@ -202,6 +202,13 @@ input:focus-visible {
     color: var(--color-on-brand);
 }
 
+/* Przycisk wyłączony na czas żądania fetch() (Akceptuj i Odrzuć, „Odśwież” w panelu użytkowników) – przygaszony
+   jak .user-action:disabled w users.css, żeby stan zapisywania było widać przy samym przycisku. */
+.button:disabled {
+    cursor: wait;
+    opacity: 0.55;
+}
+
 /* Przycisk drugorzędny, np. „Zapisz szkic” obok „Wyślij do weryfikacji”. */
 .button--secondary,
 .button--secondary:hover {
@@ -587,8 +594,14 @@ input:focus {
     padding: 0 1.25rem var(--space-2);
 }
 
-.panel > .muted {
+.panel > .muted,
+.panel > noscript > .muted {
     padding: 0 1.25rem;
+}
+
+/* Komunikat fetch() nad listą odsunięty od linii pierwszej pozycji – tylko gdy ma tekst. */
+.panel > .fetch-status:not(:empty) {
+    padding-bottom: var(--space-2);
 }
 
 .panel ul {
@@ -734,6 +747,11 @@ input:focus {
 .status-message {
     background: var(--color-success-bg);
     color: var(--color-success-text);
+}
+
+/* Komunikat żądania fetch() (Laboratorium 11) w panelu użytkowników i w prośbach gospodarza – błąd na czerwono. */
+.fetch-status.is-error {
+    color: var(--color-danger-text);
 }
 
 /* Także po najechaniu myszą – reguła :hover pól ma większą szczegółowość i zmieniała ramkę błędu na zwykłą. */

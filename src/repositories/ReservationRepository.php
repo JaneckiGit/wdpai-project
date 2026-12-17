@@ -142,7 +142,7 @@ final class ReservationRepository
         $reservation->setId((int) $statement->fetchColumn());
     }
 
-    /* Po złożeniu prośby aplikacja zmienia już tylko jej status (akceptacja, odrzucenie, anulowanie). */
+    /* Po złożeniu prośby aplikacja zmienia już tylko jej status: anulowanie zapisuje go tutaj, a decyzję gospodarza decidePendingForHost(). */
     public function update(Reservation $reservation): void
     {
         if ($reservation->getId() === null) {
@@ -159,6 +159,30 @@ final class ReservationRepository
             'id' => $reservation->getId(),
             'status' => $reservation->getStatus(),
         ]);
+    }
+
+    /*
+     * Decyzja gospodarza o prośbie (POST /api/host/requests/{id}): jedno zapytanie zmienia status tylko oczekującej
+     * prośby w lokalu tego gospodarza. Zero zmienionych wierszy (false) to prośba cudza, nieistniejąca albo już
+     * rozstrzygnięta – także gdy ten sam gospodarz kliknął w dwóch kartach naraz.
+     */
+    public function decidePendingForHost(int $id, int $hostId, string $status): bool
+    {
+        $statement = $this->database->prepare(
+            "UPDATE reservations
+             SET status = :status,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id
+               AND status = 'pending'
+               AND venue_id IN (SELECT id FROM venues WHERE host_id = :host_id)"
+        );
+        $statement->execute([
+            'id' => $id,
+            'host_id' => $hostId,
+            'status' => $status,
+        ]);
+
+        return $statement->rowCount() > 0;
     }
 
     /*
