@@ -7,7 +7,11 @@
 
         <form class="auth-form" action="/login" method="post" data-validate>
             <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
-            <?php require __DIR__ . '/partials/status-message.html.php'; ?>
+            <?php if ($mailFailed): ?>
+                <p class="status-message status-message--warning" role="status">Konto mogło zostać założone, ale nie udało się wysłać wiadomości e-mail. Zaloguj się e-mailem i hasłem.</p>
+            <?php else: ?>
+                <?php require __DIR__ . '/partials/status-message.html.php'; ?>
+            <?php endif; ?>
             <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
             <div class="field">

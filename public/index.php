@@ -14,6 +14,7 @@ use App\Controller\SecurityController;
 use App\Controller\UserApiController;
 use App\Controller\VenueController;
 use App\Routing;
+use App\Service\MailService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -45,6 +46,13 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 $routing = new Routing();
+
+// Laboratorium 13: konfiguracja obiektów na brzegu aplikacji – kontroler logowania dostaje gotowy serwis pocztowy,
+// a nie tworzy go w register(). Repozytoria kontroler bierze dalej z jednego połączenia z bazą na żądanie (AppController).
+$routing->controllerFactory(
+    SecurityController::class,
+    static fn (): SecurityController => new SecurityController(new MailService()),
+);
 
 $routing->get('/', DefaultController::class, 'index');
 $routing->get('/terms', DefaultController::class, 'terms');
