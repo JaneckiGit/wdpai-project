@@ -104,6 +104,17 @@ abstract class Form
         }
     }
 
+    /* Tekst bez śmieci: poprawne UTF-8 i bez znaków sterujących (np. bajtu NUL). Takiego tekstu przeglądarka nie wyśle,
+       ale ręcznie złożone żądanie może – i wtedy baza odrzuca zapis błędem. Przy rejestracji strona 500 tylko dla
+       wolnego adresu zdradzałaby, czy konto istnieje (Security Bingo C4), więc to błąd formularza, zanim kontroler
+       zajrzy do bazy. */
+    protected function requirePlainText(string $field, string $value, string $message): void
+    {
+        if (!mb_check_encoding($value, 'UTF-8') || preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
+            $this->addError($field, $message);
+        }
+    }
+
     protected function requireMaxBytes(string $field, string $value, int $max, string $message): void
     {
         if (strlen($value) > $max) {

@@ -53,6 +53,8 @@ final class RegisterForm extends Form
             $this->addError('lastName', 'Podaj nazwisko.');
         }
 
+        $this->requirePlainText('firstName', $this->firstName, 'Imię zawiera niedozwolone znaki.');
+        $this->requirePlainText('lastName', $this->lastName, 'Nazwisko zawiera niedozwolone znaki.');
         $this->requireMaxLength('firstName', $this->firstName, self::MAX_NAME_LENGTH, 'Imię może mieć najwyżej ' . self::MAX_NAME_LENGTH . ' znaków.');
         $this->requireMaxLength('lastName', $this->lastName, self::MAX_NAME_LENGTH, 'Nazwisko może mieć najwyżej ' . self::MAX_NAME_LENGTH . ' znaków.');
         $this->requireEmail('email', $this->email);
