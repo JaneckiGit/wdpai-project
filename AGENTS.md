@@ -38,7 +38,7 @@ Pełny opis architektury, tras i stylów jest w `README.md`.
 - Nowy skrypt w istniejącej bazie: `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/NN-nazwa.sql` (pusta baza wykonuje wszystkie skrypty sama przy starcie).
 - SQL tylko w repozytoriach i tylko przez `prepare()` / `execute()` z parametrami – bez sklejania wartości z zapytaniem.
 - Składnia: `docker compose exec -T php php -l ścieżka/do/pliku.php`
-- Po zmianie trasy sprawdź poprawny adres i odpowiedź 404, np. `curl -i http://localhost:8080/venues/abc`.
+- Po zmianie trasy sprawdź poprawny adres i odpowiedź 404, np. `curl -ik https://localhost:8443/venues/abc` (`-k` przyjmuje samopodpisany certyfikat).
 - Po zmianie stylów sprawdź szerokości 360, 768 i 1440 px oraz oba motywy.
 - Przed zakończeniem pokaż `git diff` i podsumuj zmienione pliki.
 
