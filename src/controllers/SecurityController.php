@@ -25,7 +25,7 @@ final class SecurityController extends AppController
     private const FAILED_LOGIN_WINDOW_MINUTES = 15;
 
     private const LOGIN_STATUS_MESSAGES = [
-        'registered' => 'Konto założone. Zaloguj się e-mailem i hasłem.',
+        'registered' => 'Jeśli ten adres nie miał jeszcze konta, zostało założone. Zaloguj się e-mailem i hasłem.',
         'account-deleted' => 'Konto zostało usunięte.',
     ];
 
@@ -159,8 +159,8 @@ final class SecurityController extends AppController
         $this->redirect('/venues');
     }
 
-    /* Sprawdza token i formularz, zapisuje konto najemcy i przekierowuje na logowanie; inaczej ustawia status
-       odpowiedzi i zwraca komunikaty do wyświetlenia nad formularzem. */
+    /* Sprawdza token i formularz, zapisuje konto najemcy, jeśli adres jest wolny, i przekierowuje na logowanie; inaczej
+       ustawia status odpowiedzi i zwraca komunikaty do wyświetlenia nad formularzem. */
     private function attemptRegistration(RegisterForm $form): array
     {
         if (!$this->isCsrfTokenValid($this->postedCsrfToken())) {
@@ -173,34 +173,28 @@ final class SecurityController extends AppController
             return $form->errors();
         }
 
-        if ($this->users->findByEmail($form->email) !== null || !$this->createAccount($form)) {
-            $form->rejectTakenEmail();
-            http_response_code(422);
-            return $form->errors();
+        // Hash liczony zawsze, także dla zajętego adresu, więc ta odpowiedź nie przychodzi wyraźnie szybciej.
+        $passwordHash = password_hash($form->password(), PASSWORD_DEFAULT);
+
+        // Security Bingo C4 (Laboratorium 12): sprawdzamy, czy e-mail jest już w bazie, ale zajęty adres kończy się
+        // tym samym przekierowaniem i komunikatem co nowe konto, więc odpowiedź nie zdradza, czy konto istnieje.
+        if ($this->users->findByEmail($form->email) === null) {
+            $this->createAccount($form, $passwordHash);
         }
 
         $this->redirect('/login?status=registered');
     }
 
-    /* Zapis konta; false, gdy ten adres zajęło w tej samej chwili inne żądanie. Oba mogły przejść sprawdzenie
-       findByEmail(), więc ostatnią linią obrony jest unikalny indeks users_email_unique w bazie. */
-    private function createAccount(RegisterForm $form): bool
+    /* Zapis konta. Gdy ten adres zajęło w tej samej chwili inne żądanie (oba przeszły sprawdzenie findByEmail()),
+       unikalny indeks users_email_unique odrzuca drugi zapis, a odpowiedź jest taka sama jak dla zajętego adresu. */
+    private function createAccount(RegisterForm $form, #[\SensitiveParameter] string $passwordHash): void
     {
         try {
-            $this->users->create(
-                $form->firstName,
-                $form->lastName,
-                $form->email,
-                password_hash($form->password(), PASSWORD_DEFAULT),
-            );
+            $this->users->create($form->firstName, $form->lastName, $form->email, $passwordHash);
         } catch (PDOException $exception) {
             if ($exception->getCode() !== self::UNIQUE_VIOLATION) {
                 throw $exception;
             }
-
-            return false;
         }
-
-        return true;
     }
 }

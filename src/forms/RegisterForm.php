@@ -37,12 +37,6 @@ final class RegisterForm extends Form
         return $this->password;
     }
 
-    /* Zajęty adres sprawdza kontroler w bazie, a formularz pokazuje błąd przy polu e-mail jak każdy inny. */
-    public function rejectTakenEmail(): void
-    {
-        $this->addError('email', 'Konto dla tego adresu już istnieje.');
-    }
-
     protected function validate(): void
     {
         if ($this->firstName === '') {
