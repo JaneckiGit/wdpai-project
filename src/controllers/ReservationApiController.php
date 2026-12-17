@@ -117,7 +117,7 @@ final class ReservationApiController extends AppController
         }
 
         if (!$reservation->isCancellable()) {
-            $this->json(['error' => 'Ta rezerwacja jest już odrzucona albo anulowana.'], 409);
+            $this->json(['error' => 'Ta rezerwacja jest już odrzucona, anulowana albo wygasła.'], 409);
         }
 
         // Rezerwacja zostaje w bazie ze statusem „anulowana”, żeby obie strony widziały historię.

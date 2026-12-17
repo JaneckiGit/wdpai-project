@@ -6,6 +6,8 @@ $statusLabels = [
     'accepted' => ['Potwierdzona', 'success'],
     'rejected' => ['Odrzucona', 'danger'],
     'cancelled' => ['Anulowana', 'muted'],
+    // Laboratorium 13: prośbę bez odpowiedzi gospodarza po 24 h zamyka zadanie CRON.
+    'expired' => ['Wygasła', 'muted'],
 ];
 $hasCancellable = array_filter($reservations, static fn (App\Model\Reservation $reservation): bool => $reservation->isCancellable()) !== [];
 ?>

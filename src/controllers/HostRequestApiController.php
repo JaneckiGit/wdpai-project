@@ -56,7 +56,7 @@ final class HostRequestApiController extends AppController
 
         if (!$this->reservations->decidePendingForHost($id, $host->getId(), $status)) {
             $this->json(
-                ['error' => 'Prośba o rezerwację nie istnieje albo ma już decyzję.'],
+                ['error' => 'Prośba o rezerwację nie istnieje, ma już decyzję albo wygasła.'],
                 404,
             );
         }
