@@ -202,6 +202,13 @@ input:focus-visible {
     color: var(--color-on-brand);
 }
 
+/* Przycisk wyłączony na czas żądania fetch() (Akceptuj i Odrzuć, „Odśwież” w panelu użytkowników) – przygaszony
+   jak .user-action:disabled w users.css, żeby stan zapisywania było widać przy samym przycisku. */
+.button:disabled {
+    cursor: wait;
+    opacity: 0.55;
+}
+
 /* Przycisk drugorzędny, np. „Zapisz szkic” obok „Wyślij do weryfikacji”. */
 .button--secondary,
 .button--secondary:hover {

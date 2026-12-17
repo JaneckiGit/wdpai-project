@@ -73,15 +73,12 @@
 
             const payload = await response.json();
 
-            // Fokus przechodzi na ten sam przycisk sąsiedniej prośby (albo na nagłówek, gdy była ostatnia),
-            // żeby nie zniknął razem z wierszem.
-            const neighbour = row.nextElementSibling ?? row.previousElementSibling;
-            const nextFocus = neighbour?.querySelector(`[data-decision="${decision}"]`) ?? heading;
-
             row.remove();
 
+            // Fokus przechodzi na nagłówek karty, żeby nie zniknął razem z wierszem. Nie na przycisk sąsiedniej prośby:
+            // przytrzymany albo powtórzony Enter od razu zdecydowałby o niej bez sprawdzenia.
             if (hadFocus && canMoveFocus(button)) {
-                nextFocus.focus();
+                heading.focus();
             }
 
             const remaining = list.querySelectorAll('[data-request-id]').length;
@@ -102,11 +99,13 @@
         }
     };
 
-    // Jeden nasłuch na całej liście zamiast osobnego na każdym przycisku.
+    // Jeden nasłuch na całej liście zamiast osobnego na każdym przycisku. Drugie kliknięcie podwójnego kliknięcia
+    // (event.detail = 2) pomijamy: po usunięciu wiersza na jego miejsce wsuwa się następna prośba i kliknięcie trafiłoby
+    // w jej przycisk. Klawiatura daje detail = 0, więc Enter i spacja działają.
     list.addEventListener('click', (event) => {
         const button = event.target.closest('[data-decision]');
 
-        if (button) {
+        if (button && event.detail < 2) {
             decide(button);
         }
     });
