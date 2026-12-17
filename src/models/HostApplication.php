@@ -130,11 +130,6 @@ final class HostApplication
         return $this->status;
     }
 
-    public function isPending(): bool
-    {
-        return $this->status === 'pending';
-    }
-
     public function getCreatedAt(): ?DateTimeImmutable
     {
         return $this->createdAt;

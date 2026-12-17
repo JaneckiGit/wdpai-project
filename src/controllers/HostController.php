@@ -54,7 +54,7 @@ final class HostController extends AppController
         $this->render('host-dashboard', [
             'pageTitle' => 'Panel gospodarza – PoGodzinach',
             'stylesheet' => 'host',
-            'scripts' => ['/js/host-requests.js'],
+            'scripts' => ['/js/decisions.js'],
             'activeNav' => 'host',
             'requests' => array_map(fn (Reservation $reservation): array => $this->requestDetails($reservation, $venues[$reservation->getVenueId()]), $requests),
             'venues' => $venues,
