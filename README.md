@@ -57,12 +57,12 @@ Aplikacja działa na danych z PostgreSQL, z logowaniem, rolami i walidacją form
 | Strona główna | Adres `/` przekierowuje do Odkrywaj |
 | Logowanie | E-mail i hasło z tokenem CSRF; konto z bazy, hasło sprawdzane przez `password_verify()`, jeden komunikat „Nieprawidłowy e-mail lub hasło.” bez względu na to, czy konto istnieje; zablokowane konto się nie zaloguje (komunikat dopiero po poprawnym haśle); po 3 nieudanych próbach dla tego samego e-maila i adresu IP formularz przez 5 minut odpowiada 429 (także przy wielu żądaniach wysłanych naraz), a każda nieudana i zablokowana próba trafia do logu z e-mailem i IP (bez hasła); po zalogowaniu nowy identyfikator sesji i przekierowanie do Odkrywaj, a zalogowany, który otworzy `/login`, wraca do Odkrywaj (sekcja „Logowanie i sesja”) |
 | Rejestracja | Imię, nazwisko, e-mail, hasło z powtórzeniem i zgoda na regulamin, z tokenem CSRF i walidacją po stronie serwera jak w Laboratorium 9; konto zapisuje się w bazie jako najemca z hasłem z `password_hash()`; zajęty adres (bez względu na wielkość liter) nie tworzy drugiego konta, ale kończy się tym samym przekierowaniem i komunikatem co nowe konto, więc formularz nie zdradza, czy konto istnieje (Laboratorium 12) – także gdy dwa żądania przyjdą w tej samej chwili (unikalny indeks w bazie); po wysłaniu nowe konto dostaje e-mail powitalny, a zajęty adres – e-mail, że konto już istnieje (Laboratorium 13, sekcja „E-mail (Mailpit)”), i przekierowanie na logowanie z komunikatem „Jeśli ten adres nie miał jeszcze konta, zostało założone. Wysłaliśmy wiadomość…”, a gdy wysyłka się nie uda – z ostrzeżeniem bez szczegółów błędu; zalogowany, który otworzy `/register`, wraca do Odkrywaj |
-| Odkrywaj | Opublikowane lokale z bazy na mapie Mapbox (pinezki z ceną w wybranym trybie) obok kolumny kart; filtry celu (ze słownika celów) i trybu jako linki (`?purpose=…&mode=…`) oraz fraza z wyszukiwarki w nagłówku (nazwa, dzielnica, ulica, miasto) – filtrowanie robi zapytanie SQL; na telefonie przełącznik „Rolki / Mapa” |
+| Odkrywaj | Opublikowane lokale z bazy na mapie Mapbox (pinezki z ceną w wybranym trybie) obok kolumny kart; filtry celu (ze słownika celów) i trybu jako linki (`?purpose=…&mode=…`) oraz fraza z wyszukiwarki w nagłówku (nazwa, dzielnica, ulica, miasto) – filtrowanie robi zapytanie SQL; na telefonie przełącznik „Rolki / Mapa”; od Laboratorium 13 lokale z rolką są pierwsze, a ich karta zamiast okładki pokazuje rolkę, która gra bez dźwięku, gdy karta jest na ekranie (`reels.js`) |
 | Moje rezerwacje | Tylko dla zalogowanego (gość trafia na logowanie): rezerwacje tego konta z bazy (nazwa lokalu z JOIN-a, termin, status: oczekuje, potwierdzona, odrzucona, anulowana, wygasła); „Anuluj rezerwację” przy oczekującej lub potwierdzonej wysyła `POST /api/reservations/{id}/cancel` przez Fetch API (`reservations.js`, Laboratorium 11) i bez przeładowania strony zmienia plakietkę na „Anulowana”; cudzej rezerwacji nie da się anulować (404) |
-| Lokal i rezerwacja | Opublikowany lokal z bazy: ścieżka, adres, zdjęcia gospodarza (okładka i miniatury pozostałych, od Laboratorium 13; bez zdjęć – ilustracja), gospodarz, opis, cele, oferta (wszystkie okna dostępności z dniami, godzinami i ceną), udogodnienia z dopiskiem gospodarza (sekcji nie ma, gdy lokal nie ma udogodnień), sposób wejścia; panel rezerwacji jak w prototypie: tryb, cel, 7 kafelków dni i lista godzin z okna gospodarza, liczba miejsc z przyciskami −/+ i podsumowanie kwoty (`reservation.js`); po wyborze dnia przy każdej godzinie widać wolne miejsca liczone z zapisanych próśb (oczekujących i potwierdzonych – odrzucone i anulowane zwalniają miejsca), zajęte godziny i w pełni zajęte dni są wyłączone, dziś także godziny, które już się zaczęły („minęła”, a dzień po końcu okna – „minęło”), zaznaczony zakres godzin nie przechodzi przez zajętą, a liczba miejsc nie przekroczy wolnych w wybranych godzinach; serwer sprawdza to samo (zajęte godziny albo za dużo miejsc dają 422) w jednej transakcji z blokadą lokalu, więc dwie prośby wysłane w tej samej chwili nie zajmą tych samych miejsc; prośbę wysyła `reservation.js` przez Fetch API (`POST /api/venues/{id}/reservations`, Laboratorium 11): błędy z serwera (422) pojawiają się na tej samej liście co błędy walidacji w przeglądarce, gość dostaje komunikat, że musi się zalogować, a po zapisie panel pokazuje potwierdzenie z linkiem do Moich rezerwacji; poprawna prośba zapisuje się w bazie jako oczekująca na koncie bieżącego użytkownika; nieznane id albo lokal nieopublikowany dają 404 |
+| Lokal i rezerwacja | Opublikowany lokal z bazy: ścieżka, adres, rolka albo okładka i miniatury zdjęć gospodarza (od Laboratorium 13; bez rolki i zdjęć – ilustracja), gospodarz, opis, cele, oferta (wszystkie okna dostępności z dniami, godzinami i ceną), udogodnienia z dopiskiem gospodarza (sekcji nie ma, gdy lokal nie ma udogodnień), sposób wejścia; panel rezerwacji jak w prototypie: tryb, cel, 7 kafelków dni i lista godzin z okna gospodarza, liczba miejsc z przyciskami −/+ i podsumowanie kwoty (`reservation.js`); po wyborze dnia przy każdej godzinie widać wolne miejsca liczone z zapisanych próśb (oczekujących i potwierdzonych – odrzucone i anulowane zwalniają miejsca), zajęte godziny i w pełni zajęte dni są wyłączone, dziś także godziny, które już się zaczęły („minęła”, a dzień po końcu okna – „minęło”), zaznaczony zakres godzin nie przechodzi przez zajętą, a liczba miejsc nie przekroczy wolnych w wybranych godzinach; serwer sprawdza to samo (zajęte godziny albo za dużo miejsc dają 422) w jednej transakcji z blokadą lokalu, więc dwie prośby wysłane w tej samej chwili nie zajmą tych samych miejsc; prośbę wysyła `reservation.js` przez Fetch API (`POST /api/venues/{id}/reservations`, Laboratorium 11): błędy z serwera (422) pojawiają się na tej samej liście co błędy walidacji w przeglądarce, gość dostaje komunikat, że musi się zalogować, a po zapisie panel pokazuje potwierdzenie z linkiem do Moich rezerwacji; poprawna prośba zapisuje się w bazie jako oczekująca na koncie bieżącego użytkownika; nieznane id albo lokal nieopublikowany dają 404 |
 | Panel gospodarza | Tylko dla zalogowanego gospodarza – gość trafia na logowanie, a pozostali do wniosku o rolę (rola z konta w bazie, sprawdzana przy każdym żądaniu, także przy decyzji o prośbie – wtedy gość i inne konto dostają 403 w JSON). Powitanie gospodarza i przycisk „Dodaj lokal”; oczekujące prośby w lokalach gospodarza (lista przewijana w karcie) z imieniem i nazwiskiem najemcy, terminem, czasem do wygaśnięcia (24 h od wysłania), celem, trybem i kwotą liczoną z ceny okna; Akceptuj / Odrzuć wysyłają decyzję przez Fetch API (`POST /api/host/requests/{id}`, `decisions.js`) bez przeładowania strony: na czas żądania przyciski są wyłączone, a komunikat pokazuje „Zapisywanie decyzji…”, po sukcesie prośba znika z listy, licznik maleje i pojawia się komunikat, a po błędzie (np. prośba ma już decyzję albo brak sieci) wiersz zostaje i komunikat jest czerwony; bez JavaScriptu karta pokazuje notkę, że decyzje go wymagają; kafelki wszystkich lokali gospodarza ze statusem (szkic, czeka na weryfikację, opublikowany, odrzucony) i cenami trybów – do strony lokalu prowadzi nazwa tylko opublikowanych, a „Edytuj” przy każdym kafelku otwiera edycję lokalu |
 | Zostań gospodarzem | Adres `/host/apply` (tylko dla zalogowanego konta, które nie jest gospodarzem): wniosek w czterech kartach – dane kontaktowe (imię, nazwisko i e-mail z konta tylko do odczytu, telefon), firma z NIP-em, pierwszy lokal (nazwa, typ ze słownika, adres w osobnych polach: ulica, numer budynku, numer lokalu, kod pocztowy, miasto), opis z licznikiem znaków – zgoda na regulamin i karta „Jak to działa”; poprawny wniosek zapisuje się w bazie razem z firmą (jedna transakcja) i trafia do panelu administratora; konto z oczekującym wnioskiem widzi „Wniosek czeka na decyzję”, a ponowne wysłanie daje 409 |
-| Dodaj lokal | Adres `/host/venues/new` (tylko dla gospodarza): formularz według prototypu – kroki po lewej (po wysłaniu „!” przy sekcji z błędem i „✓” przy pozostałych), nazwa, typ ze słownika, adres w osobnych polach (ulica, numer budynku, numer lokalu, kod pocztowy, miasto) i mapa Mapbox, która po wpisaniu adresu przesuwa się na niego (geokodowanie Mapbox przez Fetch API, z komunikatem pod mapą), z pinezką do przeciągnięcia albo ustawienia kliknięciem (współrzędne trafiają do formularza), opis z licznikiem znaków, karty celów ze słownika, zdjęcia (od Laboratorium 13: do 5 plików JPG/PNG po 5 MB zapisywanych na serwerze, przy edycji miniatury z polem „Usuń”; „Wyślij do weryfikacji” wymaga co najmniej jednego zdjęcia), pole rolki (zapis w kolejnym etapie), tabela okien dostępności z przyciskami „Dodaj okno” i usuwania, sposób wejścia, pasek z przyciskami; walidacja wykrywa nakładające się okna i pilnuje limitów kolumn (cena większa od zera, najwyżej 1000 miejsc, kod 00-000); „Wyślij do weryfikacji” zapisuje lokal ze statusem „czeka na weryfikację”, a „Zapisz szkic” – szkic z samą nazwą i tym, co już wpisano; lokal, cele, okna i dni okien zapisują się w jednej transakcji |
+| Dodaj lokal | Adres `/host/venues/new` (tylko dla gospodarza): formularz według prototypu – kroki po lewej (po wysłaniu „!” przy sekcji z błędem i „✓” przy pozostałych), nazwa, typ ze słownika, adres w osobnych polach (ulica, numer budynku, numer lokalu, kod pocztowy, miasto) i mapa Mapbox, która po wpisaniu adresu przesuwa się na niego (geokodowanie Mapbox przez Fetch API, z komunikatem pod mapą), z pinezką do przeciągnięcia albo ustawienia kliknięciem (współrzędne trafiają do formularza), opis z licznikiem znaków, karty celów ze słownika, zdjęcia (od Laboratorium 13: do 5 plików JPG/PNG po 5 MB zapisywanych na serwerze, przy edycji miniatury z polem „Usuń”; „Wyślij do weryfikacji” wymaga co najmniej jednego zdjęcia), rolka (od Laboratorium 13, opcjonalna: pionowy film MP4 do 60 s i 50 MB; przy edycji odtwarzacz z polem „Usuń rolkę”, a nowy plik zastępuje starą rolkę), tabela okien dostępności z przyciskami „Dodaj okno” i usuwania, sposób wejścia, pasek z przyciskami; walidacja wykrywa nakładające się okna i pilnuje limitów kolumn (cena większa od zera, najwyżej 1000 miejsc, kod 00-000); „Wyślij do weryfikacji” zapisuje lokal ze statusem „czeka na weryfikację”, a „Zapisz szkic” – szkic z samą nazwą i tym, co już wpisano; lokal, cele, okna i dni okien zapisują się w jednej transakcji |
 | Edycja lokalu | Adres `/host/venues/{id}/edit` (tylko własny lokal gospodarza – cudzy albo nieistniejący daje 404): ten sam formularz co „Dodaj lokal”, wypełniony danymi z bazy (adres, pinezka, opis, cele, okna z dniami i godzinami, sposób wejścia); „Zapisz szkic” zapisuje lokal jako szkic, a „Wyślij do weryfikacji” – jako czekający na akceptację, także gdy był opublikowany: znika wtedy z Odkrywaj, dopóki administrator nie sprawdzi zmian (uwaga nad formularzem); lokal, cele, okna i dni okien zapisują się w jednej transakcji; dzielnica i udogodnienia zostają bez zmian (formularz ich jeszcze nie zbiera) |
 | Panel administratora | Adres `/admin` tylko dla administratora (link w jego menu konta; gość trafia na logowanie, a inne konto dostaje 403 – przy wysłaniu decyzji w JSON): wnioski o rolę gospodarza z bazy (wnioskodawca z konta, firma po NIP-ie, lokal z typem i adresem, czas oczekiwania) i lokale czekające na akceptację; Zatwierdź / Odrzuć przy wniosku i Opublikuj / Odrzuć przy lokalu wysyłają decyzję przez Fetch API (`POST /api/admin/applications/{id}`, `POST /api/admin/venues/{id}`, `decisions.js`) bez przeładowania strony, ze stanem zapisywania, sukcesu i błędu jak w Panelu gospodarza; zatwierdzenie wniosku zapisuje status wniosku i rolę gospodarza w jednej transakcji, a decyzja o wniosku lub lokalu, który ma już decyzję (np. z drugiej karty), kończy się czerwonym komunikatem z błędem 404; bez JavaScriptu karty pokazują notkę, że decyzje go wymagają |
 | Użytkownicy | Adres `/admin/users` tylko dla administratora (link „Użytkownicy” w jego menu konta; gość trafia na logowanie, a inne konto dostaje 403): lista kont bez administratorów pobierana przez Fetch API z `GET /api/users` (`users.js`, Laboratorium 11) – imię i nazwisko, e-mail, plakietki roli (Najemca, Gospodarz) i statusu (Zablokowane, Wniosek w toku, Aktywne) oraz data ostatniego logowania; wyszukiwarka (po Enter) i przyciski grup (Wszyscy, Gospodarze, Zablokowani) pobierają listę na nowo z parametrami `q` i `group` bez przeładowania strony, a „Odśwież” – z tymi samymi filtrami; kłódka blokuje albo odblokowuje konto (`PATCH /api/users/{id}/block`, zmienia się tylko ten wiersz), a kosz po potwierdzeniu usuwa konto (`DELETE /api/users/{id}`) razem z jego rezerwacjami, wnioskami i lokalami, także z rezerwacjami innych osób w tych lokalach; „Odbierz rolę gospodarza” to zwykły formularz `POST` – w jednej transakcji opublikowane i czekające lokale gospodarza dostają status „odrzucony”, a prośby czekające na jego decyzję – „odrzucona”; wynik i błąd (np. brak połączenia z serwerem) pokazuje komunikat nad listą, a wiersze zostają na miejscu |
@@ -123,6 +123,12 @@ Baza sprzed zdjęć lokali (Laboratorium 13) potrzebuje tabeli `venue_photos` �
 
 ```bash
 docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/13-create-venue-photos.sql
+```
+
+Baza sprzed rolek wideo (Laboratorium 13) potrzebuje kolumny `venues.reel_path` – bez niej strony z lokalami kończą się błędem 500:
+
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/14-add-venue-reel.sql
 ```
 
 Jeśli wolumen `pg-data` powstał wcześniej z innym hasłem, PostgreSQL pomija inicjalizację, a strony z rezerwacjami kończą się błędem 500 (`password authentication failed` w `docker compose logs php`) – wtedy `docker compose down -v` (usuwa dane bazy) i ponowny start, który wykona wszystkie skrypty od nowa.
@@ -195,7 +201,7 @@ Klasy nie są ładowane ręcznie przez `require_once`. `index.php` wczytuje tylk
 | `App\Form\` | `src/forms/` | `App\Form\LoginForm` → `src/forms/LoginForm.php` |
 | `App\Model\` | `src/models/` | `App\Model\Reservation` → `src/models/Reservation.php` |
 | `App\Repository\` | `src/repositories/` | `App\Repository\ReservationRepository` → `src/repositories/ReservationRepository.php` |
-| `App\Service\` | `src/services/` | `App\Service\MailService` → `src/services/MailService.php`, `App\Service\PhotoStorage` (Laboratorium 13) |
+| `App\Service\` | `src/services/` | `App\Service\MailService` → `src/services/MailService.php`, `App\Service\PhotoStorage`, `ReelStorage`, `Mp4Inspector` (Laboratorium 13) |
 | `App\` | `src/` | `App\Routing` → `src/Routing.php`, `App\Database` → `src/Database.php` |
 
 Bardziej szczegółowe reguły (np. `App\Controller\`, `App\Model\`) mają pierwszeństwo – katalogi zapisane małymi literami potrzebują ich, bo sama reguła `App\` szukałaby np. `src/Model/`. Nowa klasa jest odnajdywana bez zmian w `index.php`, jeśli jej namespace i nazwa pliku odpowiadają tym regułom.
@@ -209,7 +215,7 @@ Bardziej szczegółowe reguły (np. `App\Controller\`, `App\Model\`) mają pierw
 | Formularze | `src/forms/*Form.php` | Dane wpisane przez użytkownika i reguły ich walidacji |
 | Połączenie z bazą | `config.php`, `src/Database.php` | Dane połączenia (ze zmiennych środowiskowych) i utworzenie obiektu PDO z wyjątkami, wynikami jako tablice asocjacyjne i natywnymi prepared statements |
 | Repozytoria | `src/repositories/*Repository.php` | Cały SQL danej tabeli i zamiana wierszy na modele |
-| Serwisy | `src/services/*.php` | Laboratorium 13: `MailService` – wysyłka poczty przez SMTP (kontroler nie zna poleceń SMTP), `PhotoStorage` – zapis i usuwanie plików zdjęć pod losową nazwą |
+| Serwisy | `src/services/*.php` | Laboratorium 13: `MailService` – wysyłka poczty przez SMTP (kontroler nie zna poleceń SMTP), `PhotoStorage` i `ReelStorage` – zapis i usuwanie plików zdjęć i rolek pod losową nazwą, `Mp4Inspector` – długość i wymiary filmu MP4 |
 | Modele | `src/models/*.php` | Dane jednego rekordu z typami; nie znają PDO ani SQL |
 | Layout | `public/views/layout.html.php` | Wspólny dokument HTML: `<head>`, skrypt motywu, arkusze stylów (opcjonalny arkusz widoku ze zmiennej `$stylesheet`), `form-validation.js` z `defer`, skrypty strony z tablicy `$scripts` przekazanej przez kontroler (w `<head>` z `defer`, Laboratorium 11), przełącznik motywu, `theme.js` |
 | Widoki | `public/views/*.html.php` | Semantyczny HTML z danymi od kontrolera |
@@ -237,6 +243,7 @@ PostgreSQL 17 działa w usłudze `db`, a PHP łączy się z nią przez PDO (`pdo
 | `11-create-login-attempts.sql` | Nieudane próby logowania (e-mail, adres IP, czas) do limitu prób – Security Bingo A4 i E5 (Laboratorium 12) |
 | `12-add-reservation-expired.sql` | Status rezerwacji `expired` („Wygasła”) dla próśb zamkniętych przez zadanie CRON (Laboratorium 13) |
 | `13-create-venue-photos.sql` | Zdjęcia lokali: ścieżka pliku i pozycja (najniższa to okładka) – Laboratorium 13 |
+| `14-add-venue-reel.sql` | Kolumna `venues.reel_path` – ścieżka pliku rolki wideo lokalu (Laboratorium 13) |
 
 ```mermaid
 erDiagram
@@ -321,6 +328,7 @@ erDiagram
         varchar entry_mode "staff | key"
         text entry_instructions
         varchar status "draft | pending | published | rejected"
+        varchar reel_path UK "rolka: ścieżka pliku w storage/reels/, NULL = bez rolki"
         timestamptz created_at
         timestamptz updated_at "ustawia wyzwalacz"
     }
@@ -443,7 +451,7 @@ Przepływ od żądania do danych: przeglądarka → `public/index.php` i router 
 
 | Repozytorium | Model | Zapytania |
 |---|---|---|
-| `VenueRepository` | `Venue`, `AvailabilityWindow` | lokale z gospodarzem (`JOIN users`) i kodami celów (`string_agg`), okna z dniami, udogodnienia z dopiskiem; filtry Odkrywaj (`EXISTS`, `ILIKE`); lokale gospodarza i lokale w danym statusie; decyzja administratora tylko o lokalu czekającym na akceptację (`decidePending()`); blokada wiersza lokalu na czas zapisu prośby (`FOR UPDATE`); odrzucenie lokali gospodarza, któremu odebrano rolę |
+| `VenueRepository` | `Venue`, `AvailabilityWindow` | lokale z gospodarzem (`JOIN users`) i kodami celów (`string_agg`), okna z dniami, udogodnienia z dopiskiem; filtry Odkrywaj (`EXISTS`, `ILIKE`); lokale gospodarza i lokale w danym statusie; decyzja administratora tylko o lokalu czekającym na akceptację (`decidePending()`); blokada wiersza lokalu na czas zapisu prośby (`FOR UPDATE`); odrzucenie lokali gospodarza, któremu odebrano rolę; zamiana rolki lokalu (`replaceReel()` zwraca ścieżkę poprzedniej, żeby kontroler skasował jej plik po zapisie) i lokale z rolką na początku Odkrywaj (Laboratorium 13) |
 | `VenuePhotoRepository` | `VenuePhoto` | zdjęcia lokalu od okładki; usunięcie wybranych zdjęć tego lokalu i dopisanie nowych ścieżek na koniec w jednej transakcji (Laboratorium 13) |
 | `ReservationRepository` | `Reservation`, `Occupancy` | CRUD z Laboratorium 7 z nazwą lokalu i najemcy (`JOIN venues`, `JOIN users`); rezerwacje konta; oczekujące prośby w lokalach gospodarza i decyzja o jednej z nich (`decidePendingForHost()` – jeden `UPDATE`); zajętość lokalu w najbliższych 7 dniach – `generate_series` rozpisuje rezerwację na godziny, a `SUM` i `bool_or` z `GROUP BY` dają zajęte miejsca i wynajem na wyłączność w każdej godzinie; odrzucenie próśb czekających na decyzję gospodarza, któremu odebrano rolę (`IN` z podzapytaniem o jego lokale) |
 | `UserRepository` | `User` | jedna instancja na żądanie (`getInstance()`, singleton z Laboratorium 12); konto po e-mailu (bez wielkości liter), lista kont dla `GET /api/users` z frazą i grupą (`findAllForAdmin()`), blokada (`setBlocked()`), usunięcie konta, odebranie roli gospodarza (`update()`) |
@@ -467,6 +475,7 @@ Kontroler tworzy repozytoria w konstruktorze ze wspólnym połączeniem z `AppCo
 | POST | `/logout` | `SecurityController::logout` | przekierowanie do `/login` albo 403 (brak tokenu CSRF) |
 | GET | `/venues` | `VenueController::index` | `venues` (Odkrywaj) |
 | GET | `/venues/{id}` (`id` – tylko cyfry) | `VenueController::show` | `venue` (Lokal i rezerwacja) |
+| GET | `/venues/{id}/reel` | `ReelController::stream` | plik MP4 rolki (200, a z nagłówkiem `Range` – 206 albo 416) albo `error` (404) – Laboratorium 13 |
 | GET | `/reservations` | `ReservationController::index` | `reservations` (Moje rezerwacje) |
 | GET | `/admin` | `AdminController::dashboard` | `admin` (Panel administratora) albo `error` (403) |
 | GET | `/admin/users` | `AdminController::users` | `admin-users` (Użytkownicy) albo `error` (403) |
@@ -717,11 +726,40 @@ Laboratorium 13, kryterium 34: gospodarz wgrywa zdjęcia w formularzu „Dodaj l
 | Unikalna nazwa: 32 losowe znaki szesnastkowe (`random_bytes(16)`) + rozszerzenie z typu pliku; nazwa od użytkownika nie trafia na dysk ani do bazy | `PhotoStorage::store()` |
 | W bazie tylko ścieżka, np. `/uploads/venues/3f9c….jpg` | `VenuePhotoRepository` |
 | Nginx podaje `/uploads/` jako pliki statyczne (`location ~* ^/uploads/` przed regułą `\.php$`, bez względu na wielkość liter), więc nawet plik `.php` w tym katalogu nie zostałby wykonany; nagłówek `X-Content-Type-Options: nosniff` | `docker/nginx/nginx.conf` |
-| Limit żądania 30 MB (`client_max_body_size`) – większe żądanie dostaje 413 od Nginx | `docker/nginx/nginx.conf` |
+| Limit żądania 80 MB (`client_max_body_size`, z miejscem na rolkę do 50 MB) – większe żądanie dostaje 413 od Nginx | `docker/nginx/nginx.conf` |
 
 - Każdy odrzucony plik ma własny komunikat na liście błędów formularza (np. „Plik „x.jpg” nie jest zdjęciem JPG ani PNG.”). Przeglądarka nie pamięta wybranych plików po błędzie 422, więc formularz prosi o ponowny wybór.
 - Zapis (`HostController::saveWithPhotos()`): pliki trafiają na dysk przed zapisem w bazie; gdy zapis w bazie się nie uda, nowe pliki są kasowane. Pliki usuniętych zdjęć znikają z dysku dopiero po udanym zapisie. Numer zdjęcia do usunięcia musi należeć do edytowanego lokalu.
 - Okładka (zdjęcie z najniższą pozycją) pojawia się w kartach Odkrywaj, w panelu gospodarza i w panelu administratora, a strona lokalu pokazuje okładkę i miniatury pozostałych zdjęć. Lokal bez zdjęć (np. dane demo) pokazuje ilustrację.
+
+## Rolki wideo (streaming)
+
+Laboratorium 13: gospodarz może dodać do lokalu jedną pionową rolkę MP4 w kroku „Rolka” formularza lokalu. Administrator widzi ją w panelu i zatwierdza razem z lokalem – zmiana rolki, jak każda zmiana lokalu, wraca do weryfikacji przez „Wyślij do weryfikacji”.
+
+| Sprawdzenie przy wgrywaniu | Gdzie |
+|---|---|
+| Kod błędu uploadu, `is_uploaded_file()`, rozmiar do 50 MB (w przeglądarce `data-max-file-bytes`) | `VenueReelForm` |
+| Rozszerzenie `.mp4` i prawdziwy typ `video/mp4` z zawartości pliku (`finfo`) | `VenueReelForm` |
+| Długość do 60 s i pionowy kadr (wysokość większa od szerokości) odczytane z pliku MP4 – pudełka `moov/mvhd` (czas) i `moov/trak/tkhd` (wymiary i macierz obrotu: film z telefonu nagrany pionowo bywa zapisany jako poziomy z obrotem o 90°) | `Mp4Inspector` – bez ffmpeg ani innych programów |
+| Unikalna nazwa z `random_bytes(16)`, w bazie tylko ścieżka (`venues.reel_path`) | `ReelStorage`, `VenueRepository::replaceReel()` |
+
+Plik leży w `storage/reels/`, poza katalogiem `public/` (i poza repozytorium), więc Nginx go nie poda – przeglądarka dostaje rolkę tylko przez `GET /venues/{id}/reel` (`ReelController::stream()`):
+
+- **dostęp**: rolkę opublikowanego lokalu może obejrzeć każdy; lokalu w szkicu albo w weryfikacji – tylko jego gospodarz i administrator (inni dostają 404, jak przy nieistniejącym lokalu);
+- **streaming z `Range`** (RFC 9110): przeglądarka prosi o kawałek pliku (`Range: bytes=0-`), a serwer odpowiada `206 Partial Content` z `Content-Range` – film zaczyna grać przed pobraniem całości, a przewinięcie pobiera tylko potrzebny fragment; obsługiwane są postacie `bytes=a-b`, `bytes=a-` i `bytes=-n`, zakres poza plikiem daje `416`, a brak nagłówka albo kilka zakresów naraz – cały plik z `200`;
+- plik jest wysyłany kawałkami po 256 KB (`fread()` + `flush()`), bez wczytywania całego filmu do pamięci; `session_write_close()` zwalnia sesję, żeby inne żądania tej osoby nie czekały do końca filmu, a `X-Accel-Buffering: no` każe Nginx przekazywać kawałki od razu;
+- nagłówki: `Accept-Ranges: bytes`, `Content-Type: video/mp4`, `X-Content-Type-Options: nosniff`, a `Cache-Control` publiczny tylko dla opublikowanego lokalu;
+- w adresie jest `?v=` z fragmentem nazwy pliku, więc po zmianie rolki przeglądarka nie odtworzy starej z pamięci podręcznej.
+
+Gdzie widać rolkę: strona lokalu (odtwarzacz z kontrolkami w kadrze 9:16, okładka jako `poster`, wszystkie zdjęcia jako miniatury pod spodem), karty Odkrywaj (`reels.js`: film bez dźwięku gra tylko wtedy, gdy co najmniej połowa karty jest na ekranie – `IntersectionObserver`; `preload="none"`, więc nic się nie pobiera przed odtworzeniem; przy ustawieniu „ogranicz ruch” zostaje okładka), panel administratora i edycja lokalu. Lokale z rolką są pierwsze w Odkrywaj (`ORDER BY (venues.reel_path IS NULL), venues.id`).
+
+Sprawdzenie ręczne, gdy opublikowany lokal 2 ma rolkę (bez logowania, bo rolka opublikowanego lokalu jest publiczna):
+
+```bash
+curl -sk -o /dev/null -D - -H 'Range: bytes=0-99' https://localhost:8443/venues/2/reel
+```
+
+Dla opublikowanego lokalu odpowiedź to `206 Partial Content` z `Content-Range: bytes 0-99/…`.
 
 ## Zadania CRON
 
@@ -840,7 +878,7 @@ Pliki `docker-compose.yaml`, `docker/php/Dockerfile` i `docker/nginx/*` są zgod
 - usługa `ollama` i wolumen `ollama_data` są zakomentowane – uruchamianie modeli językowych w kontenerze (na CPU) wymaga kilku GB pamięci RAM, a Docker ma na tym komputerze do dyspozycji 7,7 GB. Usługa została dodana i uruchomiona zgodnie z zadaniem, a następnie wyłączona;
 - usługa `server` ma od Laboratorium 12 drugi port (`${APP_HTTPS_PORT:-8443}:443`) i zmienną `APP_HTTPS_PORT`, a `docker/nginx/` – certyfikat i serwer HTTPS (opis przy Laboratorium 12 niżej);
 - od Laboratorium 13 jest usługa `cron` (opis przy Laboratorium 13 niżej);
-- `docker/nginx/nginx.conf` ma od Laboratorium 13 `client_max_body_size 30m` (domyślny 1 MB nie pozwalał wgrać zdjęcia) i blok `location ~* ^/uploads/` dla wgranych plików (sekcja „Zdjęcia lokali (upload)”).
+- `docker/nginx/nginx.conf` ma od Laboratorium 13 `client_max_body_size 80m` (domyślny 1 MB nie pozwalał wgrać zdjęcia ani rolki) i blok `location ~* ^/uploads/` dla wgranych plików (sekcja „Zdjęcia lokali (upload)”).
 
 `docker/db/Dockerfile` (`FROM postgres:17-alpine`) jest wymagany przez `docker-compose.yaml`, ale instrukcja nie podaje jego treści.
 
@@ -1003,7 +1041,7 @@ Laboratorium 13 (CRON) – materiały wymieniają zadania CRON wśród tematów 
 - poza 24 h od złożenia wygasa też prośba, której termin już się zaczął – gospodarz nie może już na nią sensownie odpowiedzieć;
 - drugie zadanie sprząta tabelę `login_attempts` z Laboratorium 12 (wcześniej w znanych ograniczeniach).
 
-Laboratorium 13 (upload zdjęć) – materiały wymieniają upload plików wśród tematów laboratorium, ale nie podają kodu; rozwiązanie spełnia kryterium 34 (limit rozmiaru, realny MIME, rozszerzenie, unikalna nazwa, w bazie tylko ścieżka) i jest opisane w sekcji „Zdjęcia lokali (upload)”. Rolka wideo jest osobnym etapem.
+Laboratorium 13 (upload zdjęć) – materiały wymieniają upload plików wśród tematów laboratorium, ale nie podają kodu; rozwiązanie spełnia kryterium 34 (limit rozmiaru, realny MIME, rozszerzenie, unikalna nazwa, w bazie tylko ścieżka) i jest opisane w sekcji „Zdjęcia lokali (upload)”. Laboratorium 13 (streaming wideo) – podobnie bez kodu w materiałach: rolka jest podawana przez PHP z obsługą nagłówka `Range`, a długość i kadr filmu czyta własna klasa `Mp4Inspector` zamiast ffmpeg, którego obraz PHP nie ma (sekcja „Rolki wideo (streaming)”). Rolki „Nagrane tutaj” od najemców zostają na kolejny etap.
 
 ## Znane ograniczenia
 
@@ -1013,10 +1051,11 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 |---|---|---|
 | Panel rezerwacji pokazuje dni, godziny i cenę z pierwszego okna każdego trybu | Gdy gospodarz ma kilka okien w jednym trybie (np. miejsca rano i wieczorem), strona lokalu wymienia je w „Ofercie”, ale panel pozwala wybrać godziny tylko z pierwszego; walidacja na serwerze sprawdza okno, które obejmuje wybrany dzień i godzinę | Godziny w panelu zależne od wybranego dnia (np. pobierane przez Fetch API) |
 | Formularz lokalu nie zbiera dzielnicy ani udogodnień | Lokale dodane w aplikacji nie mają dzielnicy ani udogodnień, więc ich strona nie ma sekcji „Udogodnienia”; edycja zachowuje te, które są w bazie | Pola dzielnicy i udogodnień w formularzu „Dodaj lokal” i w edycji |
-| Rolka nie jest zapisywana | Pole rolki w formularzu lokalu nic nie zapisuje | Rolki wideo ze streamingiem w kolejnym etapie Laboratorium 13 |
+| Brak rolek „Nagrane tutaj” | Najemca nie może dodać rolki po wizycie; jest tylko rolka gospodarza | Osobny etap: upload rolki przez najemcę po potwierdzonej rezerwacji i moderacja administratora |
+| Rolka nie jest przekodowywana | Film trafia do gości w oryginalnej jakości (do 50 MB) i musi mieć kodek, który przeglądarka odtworzy (np. H.264) – serwer sprawdza kontener MP4, ale nie kodek | Przekodowanie przez ffmpeg w zadaniu w tle i kilka jakości do wyboru |
 | Zdjęcia są zapisywane w oryginale | Duże zdjęcie z aparatu jest wysyłane do każdego gościa w pełnym rozmiarze, a metadane (np. EXIF z lokalizacją) zostają w pliku | Zmniejszenie i ponowne zapisanie obrazu przez GD przy wgrywaniu |
 | Kolejności zdjęć nie da się zmienić | Okładką jest najstarsze pozostałe zdjęcie | Przesuwanie zdjęć w formularzu |
-| Usunięcie konta gospodarza zostawia pliki zdjęć | Baza usuwa lokale i wiersze `venue_photos` kaskadowo, ale pliki zostają w `public/uploads/venues/` i są dostępne pod dawnym adresem | Usuwanie plików w akcji usuwania konta albo zadanie CRON sprzątające pliki bez wiersza w bazie |
+| Usunięcie konta gospodarza zostawia pliki zdjęć i rolek | Baza usuwa lokale i wiersze `venue_photos` kaskadowo, ale pliki zostają w `public/uploads/venues/` (dostępne pod dawnym adresem) i w `storage/reels/` (bez wiersza w bazie nikt ich już nie pobierze) | Usuwanie plików w akcji usuwania konta albo zadanie CRON sprzątające pliki bez wiersza w bazie |
 | Widoki leżą w katalogu publicznym `public/views/` | Nginx odpowiada na `/views/…` 404 bez względu na wielkość liter (Laboratorium 12), ale reguła dotyczy tylko tego katalogu | Przenieść widoki poza `public/` (np. do `src/views/`) |
 | Skrypty `add-venue.js` i `map.js` są dołączane bez czasu zmiany w adresie | Po zmianie skryptu przeglądarka może przez jakiś czas używać starej wersji z pamięci podręcznej (pomaga twarde odświeżenie) – pozostałe skrypty i arkusze mają już `?v=…` | Oba muszą się wykonać po `mapbox-gl.js` z końca widoku, więc dla nich funkcja `$asset()` z layoutu dostępna także w widokach |
 | Po błędzie 422 panel rezerwacji pokazuje zajętość z chwili wczytania strony | Gdy ktoś inny zajął w międzyczasie wybrane godziny, panel nadal pokazuje je jako wolne; serwer odrzuca prośbę z komunikatem przy godzinach albo liczbie miejsc (np. „Wolne miejsca w wybranych godzinach: 7.”) | Zwracać w odpowiedzi 422 aktualne wolne miejsca i odświeżać nimi godziny w panelu |
@@ -1036,7 +1075,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 .
 ├── AGENTS.md             # zasady pracy dla agentów AI w tym repozytorium
 ├── config.php            # dane połączenia z bazą (ze zmiennych środowiskowych)
-├── database/             # numerowane skrypty SQL: schemat (01–07), dane demo (08) i zmiany schematu (09–13), wykonywane przy starcie pustej bazy
+├── database/             # numerowane skrypty SQL: schemat (01–07), dane demo (08) i zmiany schematu (09–14), wykonywane przy starcie pustej bazy
 ├── docker-compose.yaml   # definicja usług
 ├── .env.example          # wzór zmiennych środowiskowych
 ├── .dockerignore         # pliki, które nie trafiają do obrazów (.env, .git, vendor/)
@@ -1050,10 +1089,11 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 ├── public/               # katalog publiczny (document root Nginx)
 │   ├── index.php         # Front Controller – jedyny punkt wejścia
 │   ├── css/              # arkusze stylów (style.css – wspólny, login.css – logowanie i rejestracja, venues.css – Odkrywaj, venue.css – Lokal, add-venue.css – Dodaj lokal, reservations.css – Moje rezerwacje, host.css – Panel gospodarza, admin.css – Panel administratora, users.css – Użytkownicy, host-application.css – Zostań gospodarzem)
-│   ├── js/               # skrypty (theme.js – motyw, form-validation.js – walidacja formularzy, map.js – mapa w Odkrywaj, reservation.js – panel rezerwacji, reservations.js – anulowanie w Moich rezerwacjach, add-venue.js – Dodaj lokal, char-count.js – licznik znaków, users.js – panel użytkowników, decisions.js – decyzje gospodarza i administratora)
+│   ├── js/               # skrypty (theme.js – motyw, form-validation.js – walidacja formularzy, map.js – mapa w Odkrywaj, reservation.js – panel rezerwacji, reservations.js – anulowanie w Moich rezerwacjach, add-venue.js – Dodaj lokal, char-count.js – licznik znaków, users.js – panel użytkowników, decisions.js – decyzje gospodarza i administratora, reels.js – odtwarzanie rolek w Odkrywaj)
 │   ├── images/           # obrazy używane w stylach
 │   ├── uploads/venues/   # zdjęcia lokali wgrane przez gospodarzy (tworzony przy pierwszym uploadzie, poza repozytorium)
 │   └── views/            # layout.html.php i szablony widoków (*.html.php)
+├── storage/reels/        # rolki wideo lokali poza katalogiem publicznym – podaje je ReelController (tworzony przy pierwszym uploadzie, poza repozytorium)
 │       └── partials/     # wspólne fragmenty widoków (nagłówek, stopka, pola formularzy) i funkcje pomocnicze
 ├── src/
 │   ├── Routing.php       # router: trasy i dopasowanie adresów (App\Routing)
@@ -1063,7 +1103,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 │   ├── forms/            # formularze i ich walidacja (App\Form)
 │   ├── models/           # modele danych: Venue, VenuePhoto, AvailabilityWindow, Reservation, Occupancy, User, HostApplication (App\Model)
 │   ├── repositories/     # zapytania SQL i mapowanie wierszy na modele (App\Repository)
-│   └── services/         # MailService – wysyłka poczty przez SMTP, PhotoStorage – pliki zdjęć lokali (App\Service)
+│   └── services/         # MailService – wysyłka poczty przez SMTP, PhotoStorage i ReelStorage – pliki zdjęć i rolek, Mp4Inspector – odczyt filmu MP4 (App\Service)
 └── vendor/               # autoloader Composera (generowany, poza repozytorium)
 ```
 
