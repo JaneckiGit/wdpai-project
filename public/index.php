@@ -30,12 +30,12 @@ set_error_handler(static function (int $severity, string $message, string $file,
 });
 
 // Sesja startuje w jednym miejscu, przed routingiem i przed wysłaniem HTML (Laboratorium 9).
-$isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-
+// Security Bingo D3 (Laboratorium 12): aplikacja działa tylko przez HTTPS (nginx przekierowuje zwykłe HTTP),
+// więc ciasteczko sesji ma zawsze flagę Secure i przeglądarka nie wyśle go niezaszyfrowanym połączeniem.
 session_set_cookie_params([
     'lifetime' => 0,
     'path' => '/',
-    'secure' => $isHttps,
+    'secure' => true,
     'httponly' => true,
     'samesite' => 'Lax',
 ]);

@@ -30,6 +30,8 @@ final class SecurityController extends AppController
 
     public function login(): void
     {
+        $this->requireHttps();
+
         // Zalogowany nie potrzebuje formularza logowania.
         if ($this->currentUser() !== null) {
             $this->redirect('/venues');
@@ -49,6 +51,8 @@ final class SecurityController extends AppController
 
     public function register(): void
     {
+        $this->requireHttps();
+
         // Zalogowany ma już konto.
         if ($this->currentUser() !== null) {
             $this->redirect('/venues');
@@ -76,6 +80,15 @@ final class SecurityController extends AppController
 
         $this->endSession();
         $this->redirect('/login');
+    }
+
+    /* Security Bingo E1 (Laboratorium 12): kod z instrukcji, ale zamiast die() strona błędu, jak radzi jej komentarz.
+       nginx przekierowuje zwykłe HTTP na HTTPS, a to sprawdzenie chroni hasło także przy innej konfiguracji serwera. */
+    private function requireHttps(): void
+    {
+        if (empty($_SERVER['HTTPS'])) {
+            $this->denyAccess('Wymagane HTTPS', 'Logowanie i rejestracja działają tylko przez szyfrowane połączenie HTTPS.');
+        }
     }
 
     /* Sprawdza token, formularz i hasło. Po sukcesie zapisuje konto w sesji i przekierowuje do Odkrywaj,
