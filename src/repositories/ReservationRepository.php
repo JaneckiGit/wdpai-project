@@ -142,7 +142,7 @@ final class ReservationRepository
         $reservation->setId((int) $statement->fetchColumn());
     }
 
-    /* Po złożeniu prośby aplikacja zmienia już tylko jej status (akceptacja, odrzucenie, anulowanie). */
+    /* Po złożeniu prośby aplikacja zmienia już tylko jej status: anulowanie zapisuje go tutaj, a decyzję gospodarza decidePendingForHost(). */
     public function update(Reservation $reservation): void
     {
         if ($reservation->getId() === null) {
