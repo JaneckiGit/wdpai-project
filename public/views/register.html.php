@@ -26,8 +26,8 @@
 
             <div class="field">
                 <label for="password">Hasło</label>
-                <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required <?= $form->invalidAttributes('password', 'password-hint') ?>>
-                <p class="field__hint" id="password-hint">Od 8 do 72 znaków</p>
+                <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" data-max-bytes="72" required <?= $form->invalidAttributes('password', 'password-hint') ?>>
+                <p class="field__hint" id="password-hint">Od 8 znaków, najwyżej 72 bajty (polska litera zajmuje 2)</p>
             </div>
 
             <div class="field">

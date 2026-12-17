@@ -14,10 +14,12 @@ abstract class Form
     protected const MIN_PASSWORD_LENGTH = 8;
 
     // Security Bingo D2 (Laboratorium 12): górne limity długości chronią przed bardzo długim wejściem. Jak w instrukcji
-    // liczymy bajty przez strlen(). E-mail: 100 jak w instrukcji. Nowe hasło: 72 bajty, bo bcrypt (PASSWORD_DEFAULT)
-    // bierze tylko 72 pierwsze bajty i resztę pomija bez ostrzeżenia. Hasło podawane do sprawdzenia (logowanie, aktualne
-    // hasło) ma większy limit, żeby nie odciąć kont, których hasło sprzed tej zmiany jest dłuższe niż 72 bajty.
+    // liczymy bajty przez strlen(). Nowy e-mail (rejestracja): 100 jak w instrukcji. Nowe hasło: 72 bajty, bo bcrypt
+    // (PASSWORD_DEFAULT) bierze tylko 72 pierwsze bajty i resztę pomija bez ostrzeżenia. E-mail i hasło podawane do
+    // sprawdzenia (logowanie, aktualne hasło) mają większe limity – e-mail jak kolumna users.email – żeby nie odciąć
+    // kont założonych przed tą zmianą z dłuższym adresem albo hasłem.
     protected const MAX_EMAIL_LENGTH = 100;
+    protected const MAX_STORED_EMAIL_LENGTH = 255;
     protected const MAX_NEW_PASSWORD_BYTES = 72;
     protected const MAX_PASSWORD_BYTES = 255;
 
@@ -122,9 +124,9 @@ abstract class Form
         }
     }
 
-    protected function requireEmail(string $field, string $value): void
+    protected function requireEmail(string $field, string $value, int $maxLength = self::MAX_EMAIL_LENGTH): void
     {
-        $this->requireMaxBytes($field, $value, self::MAX_EMAIL_LENGTH, 'Adres e-mail może mieć najwyżej ' . self::MAX_EMAIL_LENGTH . ' znaków.');
+        $this->requireMaxBytes($field, $value, $maxLength, 'Adres e-mail może mieć najwyżej ' . $maxLength . ' znaków.');
 
         if (filter_var($value, FILTER_VALIDATE_EMAIL) === false) {
             $this->addError($field, 'Podaj poprawny adres e-mail.');
