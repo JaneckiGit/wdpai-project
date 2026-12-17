@@ -461,6 +461,30 @@ Przepływ od żądania do danych: przeglądarka → `public/index.php` i router 
 
 Kontroler tworzy repozytoria w konstruktorze ze wspólnym połączeniem z `AppController::database()` (jedno `new Database()` na żądanie); `UserRepository` jest singletonem (Laboratorium 12) – kontrolery i `currentUser()` biorą go przez `UserRepository::getInstance()`, więc w jednym żądaniu jest jeden obiekt; repozytorium wykonuje SQL wyłącznie przez `prepare()` i `execute()` z parametrami (`query()` tylko dla stałego zapytania bez danych z zewnątrz), więc dane użytkownika nie stają się częścią składni zapytania. Błąd połączenia kończy się stroną 500, a szczegóły trafiają do logu.
 
+### Eksport bazy do pliku .sql
+
+Kryterium 12 (materiały Laboratorium 14 opisują tylko wdrożenie, więc eksport to własne rozwiązanie): `database/export/pogodzinach.sql` to zrzut całej bazy (`pg_dump`) po wykonaniu skryptów 01–14 na pustej bazie: schemat (tabele, klucze, ograniczenia, indeksy, funkcja i wyzwalacze `set_updated_at`) oraz dane demonstracyjne. W pliku nie ma prawdziwych danych osobowych ani sekretów. Konta demo są fikcyjne (adresy `@example.com`), a hasło `Demo1234` jest zapisane tylko jako hash. Tabele `reservations`, `login_attempts` i `venue_photos` są puste. Plik leży w podkatalogu, więc kontener `db` nie wykonuje go przy starcie (bierze tylko pliki z samego `database/`).
+
+Import do pustej bazy (stos z `docker compose up` działa; `import_check` to przykładowa nazwa nowej bazy):
+
+```bash
+docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" import_check'
+```
+
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d import_check' < database/export/pogodzinach.sql
+```
+
+Plik trzeba wczytać przez `psql`. Pierwszy i ostatni wiersz to polecenia `\restrict` / `\unrestrict`, które `pg_dump` od PostgreSQL 17.6 dopisuje dla bezpieczeństwa – zna je tylko `psql`, więc okno zapytań w pgAdminie ich nie przyjmie.
+
+Odtworzenie eksportu po zmianie schematu (nowy skrypt w `database/`). Polecenie zrzuca bazę, z której korzysta aplikacja, więc najpierw trzeba ją odtworzyć ze skryptów (`docker compose down -v`, a potem `docker compose up -d` – usuwa wszystkie dane bazy). Inaczej do pliku trafią rezerwacje i konta założone podczas testów:
+
+```bash
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-privileges' > database/export/pogodzinach.sql
+```
+
+`--no-owner` i `--no-privileges` pomijają właściciela i uprawnienia, więc plik da się wczytać jako dowolny użytkownik bazy.
+
 ## Routing
 
 | Metoda | Adres | Kontroler i akcja | Widok |
@@ -1075,7 +1099,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 .
 ├── AGENTS.md             # zasady pracy dla agentów AI w tym repozytorium
 ├── config.php            # dane połączenia z bazą (ze zmiennych środowiskowych)
-├── database/             # numerowane skrypty SQL: schemat (01–07), dane demo (08) i zmiany schematu (09–14), wykonywane przy starcie pustej bazy
+├── database/             # numerowane skrypty SQL: schemat (01–07), dane demo (08) i zmiany schematu (09–14), wykonywane przy starcie pustej bazy; export/pogodzinach.sql – eksport całej bazy (pg_dump)
 ├── docker-compose.yaml   # definicja usług
 ├── .env.example          # wzór zmiennych środowiskowych
 ├── .dockerignore         # pliki, które nie trafiają do obrazów (.env, .git, vendor/)
