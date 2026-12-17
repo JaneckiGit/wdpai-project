@@ -8,3 +8,5 @@ node_modules/
 .DS_Store
 # Laboratorium 13: zdjęcia wgrane przez gospodarzy nie trafiają do obrazu przy docker compose build
 public/uploads/
+# Laboratorium 13: rolki wideo nie trafiają do obrazu
+storage/

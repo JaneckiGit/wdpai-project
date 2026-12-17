@@ -7,3 +7,6 @@ node_modules/
 docker/data/
 # Laboratorium 13: zdjęcia wgrane przez gospodarzy (w bazie są tylko ich ścieżki)
 public/uploads/
+
+# Laboratorium 13: rolki wideo gospodarzy – poza public/, podawane tylko przez ReelController
+storage/
