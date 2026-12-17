@@ -61,6 +61,34 @@ services:
     networks:
       - pg-network
   
+  # Laboratorium 13: zadania CRON w osobnym kontenerze z tego samego obrazu co php. Busybox crond nie przekazuje
+  # zadaniom zmiennych środowiskowych kontenera, więc przy starcie zapisujemy je do /etc/cron.env, a crontab
+  # wczytuje ten plik przed każdym zadaniem. Wynik zadań trafia do docker compose logs cron.
+  cron:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    command: >-
+      sh -c "cp /app/docker/cron/crontab /etc/crontabs/root
+      && export -p | grep -E '^export (POSTGRES_|MAIL_|APP_URL)' > /etc/cron.env
+      && exec crond -f -l 8"
+    environment:
+      APP_URL: ${APP_URL:-https://localhost:8443}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_FROM: ${MAIL_FROM:-noreply@pogodzinach.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PoGodzinach}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - .:/app
+    depends_on:
+      - php
+      - db
+    networks:
+      - pg-network
+
   # ollama:
   #   image: ollama/ollama:latest
   #   ports:
