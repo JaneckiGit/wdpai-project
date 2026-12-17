@@ -10,3 +10,6 @@ public/uploads/
 
 # Laboratorium 13: rolki wideo gospodarzy – poza public/, podawane tylko przez ReelController
 storage/
+
+# Laboratorium 14: pamięć podręczna PHPUnit
+.phpunit.cache/
