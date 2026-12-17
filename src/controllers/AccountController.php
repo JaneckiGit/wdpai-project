@@ -89,8 +89,10 @@ final class AccountController extends AppController
         ]);
     }
 
-    /* Hasło porównane z hashem z bazy przez password_verify() – hasła nie odszyfrowujemy ani nie hashujemy ponownie. */
-    private function passwordMatches(User $user, string $password): bool
+    /* Hasło porównane z hashem z bazy przez password_verify() – hasła nie odszyfrowujemy ani nie hashujemy ponownie.
+       #[\SensitiveParameter] (Security Bingo A3): gdy w środku poleci wyjątek, np. z bazy, ślad stosu w logu pokaże
+       zamiast hasła obiekt SensitiveParameterValue. */
+    private function passwordMatches(User $user, #[\SensitiveParameter] string $password): bool
     {
         $passwordHash = $this->users->findPasswordHash($user->getId());
 

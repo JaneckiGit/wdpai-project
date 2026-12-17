@@ -114,7 +114,7 @@ abstract class Form
     }
 
     /* Hasło do sprawdzenia z hashem w bazie (logowanie, aktualne hasło): niepuste i nie dłuższe niż limit. */
-    protected function requirePassword(string $field, string $password, string $missingMessage): void
+    protected function requirePassword(string $field, #[\SensitiveParameter] string $password, string $missingMessage): void
     {
         if ($password === '') {
             $this->addError($field, $missingMessage);
@@ -123,8 +123,14 @@ abstract class Form
         $this->requireMaxBytes($field, $password, self::MAX_PASSWORD_BYTES, 'Hasło jest za długie.');
     }
 
-    /* Nowe hasło przy rejestracji i zmianie hasła: co najmniej 8 znaków, najwyżej 72 bajty i takie samo powtórzenie. */
-    protected function requireNewPassword(string $field, string $password, string $confirmationField, string $confirmation): void
+    /* Nowe hasło przy rejestracji i zmianie hasła: co najmniej 8 znaków, najwyżej 72 bajty i takie samo powtórzenie.
+       #[\SensitiveParameter] (Security Bingo A3): hasło nie trafi do śladu stosu w logu, gdyby tu poleciał wyjątek. */
+    protected function requireNewPassword(
+        string $field,
+        #[\SensitiveParameter] string $password,
+        string $confirmationField,
+        #[\SensitiveParameter] string $confirmation,
+    ): void
     {
         if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
             $this->addError($field, 'Hasło musi mieć co najmniej ' . self::MIN_PASSWORD_LENGTH . ' znaków.');

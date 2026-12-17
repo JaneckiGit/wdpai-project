@@ -131,8 +131,9 @@ final class UserRepository
         return $row === false ? null : $this->mapRowToUser($row);
     }
 
-    /* Nowe konto z rejestracji (najemca); hasło przychodzi już jako wynik password_hash(). */
-    public function create(string $firstName, string $lastName, string $email, string $passwordHash): int
+    /* Nowe konto z rejestracji (najemca); hasło przychodzi już jako wynik password_hash(). Hash też nie trafia do śladu
+       stosu w logu (#[\SensitiveParameter], Security Bingo A3), bo z niego da się zgadywać hasło offline. */
+    public function create(string $firstName, string $lastName, string $email, #[\SensitiveParameter] string $passwordHash): int
     {
         $statement = $this->database->prepare(
             'INSERT INTO users (first_name, last_name, email, password_hash)
@@ -163,7 +164,7 @@ final class UserRepository
     }
 
     /* Nowe hasło z „Zmień hasło” – przychodzi już jako wynik password_hash(). */
-    public function updatePasswordHash(int $id, string $passwordHash): void
+    public function updatePasswordHash(int $id, #[\SensitiveParameter] string $passwordHash): void
     {
         $statement = $this->database->prepare(
             'UPDATE users SET password_hash = :password_hash WHERE id = :id'
