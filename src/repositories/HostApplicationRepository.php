@@ -40,18 +40,6 @@ final class HostApplicationRepository
         return $applications;
     }
 
-    public function find(int $id): ?HostApplication
-    {
-        $statement = $this->database->prepare(
-            self::SELECT . ' WHERE host_applications.id = :id'
-        );
-        $statement->execute(['id' => $id]);
-
-        $row = $statement->fetch();
-
-        return $row === false ? null : $this->mapRowToApplication($row);
-    }
-
     /*
      * Wniosek zapisuje też firmę: jej nazwa zależy od NIP-u, więc jest w osobnej tabeli companies. Gdy firma o tym NIP-ie
      * już jest, ON CONFLICT ... DO UPDATE zapisuje nazwę z nowego wniosku (np. poprawioną) zamiast tworzyć drugi wiersz.
@@ -104,40 +92,58 @@ final class HostApplicationRepository
     /*
      * Zatwierdzenie zmienia dwie tabele: status wniosku i rolę gospodarza na koncie. Obie zmiany idą w jednej transakcji –
      * gdy druga się nie uda, rollBack() cofa pierwszą, więc nie powstanie zatwierdzony wniosek bez roli gospodarza.
+     * false: wniosku nie ma albo ma już decyzję (decide() nie zmienił wiersza), więc rola się nie zmienia.
      */
-    public function approve(HostApplication $application): void
+    public function approve(int $id): bool
     {
         $this->database->beginTransaction();
 
         try {
-            $this->decide($application->getId(), 'approved');
+            $userId = $this->decide($id, 'approved');
+
+            if ($userId === null) {
+                $this->database->rollBack();
+                return false;
+            }
 
             $statement = $this->database->prepare(
                 'UPDATE users SET is_host = TRUE WHERE id = :id'
             );
-            $statement->execute(['id' => $application->getUserId()]);
+            $statement->execute(['id' => $userId]);
 
             $this->database->commit();
+            return true;
         } catch (\Throwable $exception) {
             $this->database->rollBack();
             throw $exception;
         }
     }
 
-    public function reject(HostApplication $application): void
+    public function reject(int $id): bool
     {
-        $this->decide($application->getId(), 'rejected');
+        return $this->decide($id, 'rejected') !== null;
     }
 
-    private function decide(int $id, string $status): void
+    /*
+     * Decyzja administratora (POST /api/admin/applications/{id}): jedno zapytanie zmienia tylko wniosek, który czeka
+     * na decyzję, i zwraca konto wnioskodawcy (RETURNING). null – wniosek nieistniejący albo już rozstrzygnięty,
+     * także gdy dwóch administratorów kliknęło w tej samej chwili.
+     */
+    private function decide(int $id, string $status): ?int
     {
         $statement = $this->database->prepare(
-            'UPDATE host_applications
+            "UPDATE host_applications
              SET status = :status,
                  decided_at = CURRENT_TIMESTAMP
-             WHERE id = :id'
+             WHERE id = :id
+               AND status = 'pending'
+             RETURNING user_id"
         );
         $statement->execute(['id' => $id, 'status' => $status]);
+
+        $userId = $statement->fetchColumn();
+
+        return $userId === false ? null : (int) $userId;
     }
 
     /** @param array<string, mixed> $row */

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controller\AccountController;
+use App\Controller\AdminApiController;
 use App\Controller\AdminController;
 use App\Controller\DefaultController;
 use App\Controller\HostController;
@@ -69,14 +70,14 @@ $routing->post('/host/venues/new', HostController::class, 'addVenue');
 $routing->get('/host/venues/{id}/edit', HostController::class, 'editVenue');
 $routing->post('/host/venues/{id}/edit', HostController::class, 'editVenue');
 $routing->get('/admin', AdminController::class, 'dashboard');
-$routing->post('/admin/applications/{id}', AdminController::class, 'decideApplication');
-$routing->post('/admin/venues/{id}', AdminController::class, 'decideVenue');
 $routing->get('/admin/users', AdminController::class, 'users');
 $routing->post('/admin/users/{id}/revoke-host', AdminController::class, 'revokeHost');
 $routing->get('/api/users', UserApiController::class, 'index');
 $routing->patch('/api/users/{id}/block', UserApiController::class, 'block');
 $routing->delete('/api/users/{id}', UserApiController::class, 'delete');
 $routing->post('/api/host/requests/{id}', HostRequestApiController::class, 'decide');
+$routing->post('/api/admin/applications/{id}', AdminApiController::class, 'decideApplication');
+$routing->post('/api/admin/venues/{id}', AdminApiController::class, 'decideVenue');
 
 try {
     $routeFound = $routing->dispatch(

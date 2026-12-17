@@ -14,16 +14,6 @@ use App\Repository\VenueRepository;
 
 final class AdminController extends AppController
 {
-    private const APPLICATION_DECISIONS = ['approve', 'reject'];
-    private const VENUE_DECISIONS = ['publish', 'reject'];
-
-    private const STATUS_MESSAGES = [
-        'application-approve' => 'Wniosek zatwierdzony – użytkownik ma teraz panel gospodarza.',
-        'application-reject' => 'Wniosek odrzucony.',
-        'venue-publish' => 'Lokal opublikowany – pojawi się w Odkrywaj.',
-        'venue-reject' => 'Lokal odrzucony.',
-    ];
-
     // Komunikat panelu użytkowników po odebraniu roli gospodarza (blokadę i usunięcie ogłasza users.js bez przeładowania).
     private const USER_STATUS_MESSAGES = [
         'user-revoke-host' => 'Rola gospodarza odebrana. Lokale tego konta zniknęły z Odkrywaj, a prośby czekające na jego decyzję zostały odrzucone.',
@@ -51,12 +41,12 @@ final class AdminController extends AppController
         $this->render('admin', [
             'pageTitle' => 'Panel administratora – PoGodzinach',
             'stylesheet' => 'admin',
+            'scripts' => ['/js/decisions.js'],
             'activeNav' => '',
             'applications' => $this->applications->findPending(),
             'pendingVenues' => $this->venues->findByStatus('pending'),
             'purposeNames' => $this->dictionaries->purposes(),
             'venueTypes' => $this->dictionaries->venueTypes(),
-            'statusMessage' => $this->statusMessage(self::STATUS_MESSAGES),
         ]);
     }
 
@@ -99,59 +89,7 @@ final class AdminController extends AppController
         $this->redirect('/admin/users?status=user-revoke-host');
     }
 
-    public function decideApplication(int $id): void
-    {
-        $this->requireAdmin();
-        $this->requireCsrfToken();
-
-        $decision = $_POST['decision'] ?? null;
-
-        if (!in_array($decision, self::APPLICATION_DECISIONS, true)) {
-            $this->renderError(400, 'Nieprawidłowe żądanie', 'Nie rozpoznano decyzji dla tego wniosku.');
-            return;
-        }
-
-        $application = $this->applications->find($id);
-
-        if ($application === null || !$application->isPending()) {
-            $this->renderError(404, 'Nie znaleziono wniosku', 'Wniosek o podanym numerze nie istnieje albo ma już decyzję.');
-            return;
-        }
-
-        if ($decision === 'approve') {
-            $this->applications->approve($application);
-        } else {
-            $this->applications->reject($application);
-        }
-
-        $this->redirect('/admin?status=application-' . $decision);
-    }
-
-    public function decideVenue(int $id): void
-    {
-        $this->requireAdmin();
-        $this->requireCsrfToken();
-
-        $decision = $_POST['decision'] ?? null;
-
-        if (!in_array($decision, self::VENUE_DECISIONS, true)) {
-            $this->renderError(400, 'Nieprawidłowe żądanie', 'Nie rozpoznano decyzji dla tego lokalu.');
-            return;
-        }
-
-        $venue = $this->venues->find($id);
-
-        if ($venue === null || $venue->getStatus() !== 'pending') {
-            $this->renderError(404, 'Nie znaleziono lokalu', 'Lokal o podanym numerze nie czeka na akceptację.');
-            return;
-        }
-
-        $venue->setStatus($decision === 'publish' ? 'published' : 'rejected');
-        $this->venues->update($venue);
-        $this->redirect('/admin?status=venue-' . $decision);
-    }
-
-    /* Panel i jego decyzje są tylko dla administratora: gość trafia na logowanie, a zalogowany bez tej roli dostaje 403. */
+    /* Panel i strona użytkowników są tylko dla administratora: gość trafia na logowanie, a zalogowany bez tej roli dostaje 403. */
     private function requireAdmin(): void
     {
         if (!$this->loggedInUser()->isAdmin()) {

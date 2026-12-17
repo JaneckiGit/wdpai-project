@@ -9,19 +9,33 @@ $price = require __DIR__ . '/partials/price.php';
 <main class="page stack admin">
     <h1>Panel administratora</h1>
 
-    <?php require __DIR__ . '/partials/status-message.html.php'; ?>
-
-    <section class="card panel" aria-labelledby="applications-heading">
-        <h2 id="applications-heading">Wnioski o rolę gospodarza <span class="count"><?= count($applications) ?></span></h2>
+    <!-- Zatwierdź, Opublikuj i Odrzuć wysyła public/js/decisions.js: POST /api/admin/applications/{id}
+         i POST /api/admin/venues/{id} przez fetch() (Laboratorium 11). -->
+    <section
+        class="card panel"
+        aria-labelledby="applications-heading"
+        data-decisions
+        data-endpoint="/api/admin/applications"
+        data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+        data-message-approve="Wniosek zatwierdzony – użytkownik ma teraz panel gospodarza."
+        data-message-reject="Wniosek odrzucony."
+    >
+        <h2 id="applications-heading" tabindex="-1">Wnioski o rolę gospodarza <span class="count" data-decisions-count><?= count($applications) ?></span></h2>
         <p class="muted">Po zatwierdzeniu użytkownik dostaje panel gospodarza.</p>
 
-        <?php if ($applications === []): ?>
-            <p class="muted">Brak wniosków do decyzji.</p>
+        <p class="muted fetch-status" data-decisions-status role="status" aria-live="polite"></p>
+
+        <p class="muted" data-decisions-empty<?= $applications === [] ? '' : ' hidden' ?>>Brak wniosków do decyzji.</p>
+
+        <?php if ($applications !== []): ?>
+            <noscript>
+                <p class="muted">Zatwierdzanie i odrzucanie wniosków wymaga włączonego JavaScriptu.</p>
+            </noscript>
         <?php endif; ?>
 
-        <ul>
+        <ul data-decisions-list>
             <?php foreach ($applications as $application): ?>
-                <li class="list-item">
+                <li class="list-item" data-id="<?= $application->getId() ?>">
                     <?php $hoursWaiting = $application->getHoursWaiting(); ?>
                     <span class="initials" aria-hidden="true"><?= htmlspecialchars($initials($application->getApplicantName())) ?></span>
                     <div>
@@ -40,27 +54,40 @@ $price = require __DIR__ . '/partials/price.php';
                     </dl>
                     <p class="list-item__row">„<?= htmlspecialchars($application->getMessage()) ?>”</p>
 
-                    <form class="list-item__row actions actions--end" action="/admin/applications/<?= $application->getId() ?>" method="post">
-                        <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
-                        <button class="button button--outline" type="submit" name="decision" value="reject">Odrzuć</button>
-                        <button class="button" type="submit" name="decision" value="approve"><i class="fa-solid fa-check" aria-hidden="true"></i> Zatwierdź</button>
-                    </form>
+                    <div class="list-item__row actions actions--end">
+                        <button class="button button--outline" type="button" data-decision="reject">Odrzuć</button>
+                        <button class="button" type="button" data-decision="approve"><i class="fa-solid fa-check" aria-hidden="true"></i> Zatwierdź</button>
+                    </div>
                 </li>
             <?php endforeach; ?>
         </ul>
     </section>
 
-    <section class="stack admin__section" aria-labelledby="venues-heading">
-        <h2 class="section-title" id="venues-heading">Lokale do akceptacji <span class="count"><?= count($pendingVenues) ?></span></h2>
+    <section
+        class="stack admin__section"
+        aria-labelledby="venues-heading"
+        data-decisions
+        data-endpoint="/api/admin/venues"
+        data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+        data-message-publish="Lokal opublikowany – pojawi się w Odkrywaj."
+        data-message-reject="Lokal odrzucony."
+    >
+        <h2 class="section-title" id="venues-heading" tabindex="-1">Lokale do akceptacji <span class="count" data-decisions-count><?= count($pendingVenues) ?></span></h2>
 
-        <?php if ($pendingVenues === []): ?>
-            <p class="muted">Brak lokali czekających na akceptację.</p>
+        <p class="muted fetch-status" data-decisions-status role="status" aria-live="polite"></p>
+
+        <p class="muted" data-decisions-empty<?= $pendingVenues === [] ? '' : ' hidden' ?>>Brak lokali czekających na akceptację.</p>
+
+        <?php if ($pendingVenues !== []): ?>
+            <noscript>
+                <p class="muted">Publikowanie i odrzucanie lokali wymaga włączonego JavaScriptu.</p>
+            </noscript>
         <?php endif; ?>
 
-        <ul class="pending-venues">
+        <ul class="pending-venues" data-decisions-list>
             <?php foreach ($pendingVenues as $venue): ?>
                 <?php $windows = $venue->getWindowsByMode(); ?>
-                <li class="card pending-venue">
+                <li class="card pending-venue" data-id="<?= $venue->getId() ?>">
                     <img src="/images/login-hero.svg" alt="">
                     <div>
                         <h3><?= htmlspecialchars($venue->getName()) ?></h3>
@@ -80,11 +107,10 @@ $price = require __DIR__ . '/partials/price.php';
                                 <span class="muted">do <?= $windows['exclusive']->getCapacity() ?> osób</span>
                             <?php endif; ?>
                         </p>
-                        <form class="actions" action="/admin/venues/<?= $venue->getId() ?>" method="post">
-                            <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
-                            <button class="button button--outline" type="submit" name="decision" value="reject">Odrzuć</button>
-                            <button class="button" type="submit" name="decision" value="publish"><i class="fa-solid fa-check" aria-hidden="true"></i> Opublikuj</button>
-                        </form>
+                        <div class="actions">
+                            <button class="button button--outline" type="button" data-decision="reject">Odrzuć</button>
+                            <button class="button" type="button" data-decision="publish"><i class="fa-solid fa-check" aria-hidden="true"></i> Opublikuj</button>
+                        </div>
                     </div>
                 </li>
             <?php endforeach; ?>

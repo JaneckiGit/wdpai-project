@@ -4,6 +4,12 @@
     gap: var(--space-2);
 }
 
+/* Pusty komunikat fetch() (Laboratorium 11) nie dokłada drugiego odstępu gap pod nagłówkiem „Lokale do akceptacji”.
+   Zostaje w drzewie dostępności zamiast display: none, żeby czytnik ekranu ogłosił tekst wpisany później. */
+.admin__section > .fetch-status:empty {
+    margin-top: calc(-1 * var(--space-2));
+}
+
 /* Dane z wniosku w szarym polu: telefon, firma, lokal. */
 .application {
     display: grid;

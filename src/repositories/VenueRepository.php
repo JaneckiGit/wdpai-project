@@ -238,16 +238,22 @@ final class VenueRepository
         }
     }
 
-    /* Administrator zmienia tylko status lokalu; updated_at ustawia wyzwalacz venues_set_updated_at. */
-    public function update(Venue $venue): void
+    /*
+     * Decyzja administratora o lokalu (POST /api/admin/venues/{id}): jedno zapytanie zmienia status tylko lokalu,
+     * który czeka na akceptację; updated_at ustawia wyzwalacz venues_set_updated_at. false – lokalu nie ma albo
+     * nie czeka już na akceptację.
+     */
+    public function decidePending(int $id, string $status): bool
     {
         $statement = $this->database->prepare(
-            'UPDATE venues SET status = :status WHERE id = :id'
+            "UPDATE venues SET status = :status WHERE id = :id AND status = 'pending'"
         );
         $statement->execute([
-            'id' => $venue->getId(),
-            'status' => $venue->getStatus(),
+            'id' => $id,
+            'status' => $status,
         ]);
+
+        return $statement->rowCount() > 0;
     }
 
     /*
