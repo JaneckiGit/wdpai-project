@@ -68,6 +68,7 @@ final class VenueController extends AppController
             'pageTitle' => $venue->getName() . ' – PoGodzinach',
             'stylesheet' => 'venue',
             'activeNav' => 'venues',
+            'scripts' => ['/js/reservation.js'],
             'venue' => $venue,
             'purposeNames' => $this->dictionaries->purposes(),
             'amenityNames' => $this->dictionaries->amenities(),

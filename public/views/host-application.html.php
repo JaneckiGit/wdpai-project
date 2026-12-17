@@ -126,5 +126,3 @@
 </main>
 
 <?php require __DIR__ . '/partials/footer.html.php'; ?>
-
-<script src="/js/char-count.js" defer></script>

@@ -215,5 +215,4 @@ $failedSteps = array_filter($steps, static fn (array $step): bool => array_inter
     <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.16.0/mapbox-gl.css">
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.16.0/mapbox-gl.js" defer></script>
 <?php endif; ?>
-<script src="/js/char-count.js" defer></script>
 <script src="/js/add-venue.js" defer></script>

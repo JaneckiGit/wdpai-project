@@ -258,5 +258,3 @@ foreach ($purposeNames as $value => $label) {
 </main>
 
 <?php require __DIR__ . '/partials/footer.html.php'; ?>
-
-<script src="/js/reservation.js" defer></script>
