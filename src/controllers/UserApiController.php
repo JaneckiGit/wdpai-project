@@ -15,7 +15,7 @@ final class UserApiController extends AppController
 
     public function __construct()
     {
-        $this->users = new UserRepository($this->database());
+        $this->users = UserRepository::getInstance($this->database());
     }
 
     public function index(): never

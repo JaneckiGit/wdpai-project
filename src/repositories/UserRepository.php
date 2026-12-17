@@ -15,8 +15,19 @@ final class UserRepository
             EXISTS (SELECT 1 FROM host_applications WHERE user_id = users.id AND status = 'pending') AS has_pending_application
          FROM users";
 
-    public function __construct(private PDO $database)
+    // Security Bingo D1 (Laboratorium 12): jedna instancja repozytorium na żądanie, wspólna dla kontrolera
+    // i currentUser(). Konstruktor jest prywatny, więc nikt nie utworzy drugiej przez new.
+    private static ?UserRepository $instance = null;
+
+    private function __construct(private PDO $database)
     {
+    }
+
+    /* Kod z instrukcji Lab 12 z jedną zmianą: repozytorium od Lab 9 dostaje połączenie PDO, więc getInstance()
+       przyjmuje je przy pierwszym wywołaniu. Kolejne wywołania w tym samym żądaniu zwracają tę samą instancję. */
+    public static function getInstance(PDO $database): UserRepository
+    {
+        return self::$instance ??= new UserRepository($database);
     }
 
     /**
