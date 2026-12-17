@@ -48,6 +48,29 @@
     border-radius: 1.25rem;
 }
 
+/* Laboratorium 13: pozostałe zdjęcia lokalu pod okładką; kliknięcie otwiera zdjęcie w pełnym rozmiarze. */
+.venue__photos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.venue__photos a {
+    display: block;
+    border-radius: 0.625rem;
+}
+
+.venue__photos img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 0.625rem;
+    object-fit: cover;
+}
+
 .venue__details .host-card {
     flex-direction: row;
     align-items: center;

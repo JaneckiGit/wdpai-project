@@ -14,7 +14,8 @@ final class VenueRepository
     /*
      * Lokal z imieniem i nazwiskiem gospodarza (JOIN users) oraz kodami celów sklejonymi przez string_agg w jeden napis,
      * np. 'work,meetings', w kolejności ze słownika (JOIN purposes, sort_order). Cele są w podzapytaniu, a nie w JOIN-ie,
-     * żeby wiersze lokalu się nie mnożyły. Okna i udogodnienia wczytują osobne, proste zapytania.
+     * żeby wiersze lokalu się nie mnożyły. Okładka (Laboratorium 13) to ścieżka zdjęcia z najniższą pozycją.
+     * Okna i udogodnienia wczytują osobne, proste zapytania.
      */
     private const SELECT = "SELECT venues.id, venues.host_id, users.first_name || ' ' || users.last_name AS host_name,
             venues.name, venues.type, venues.street, venues.building_number, venues.unit_number, venues.postal_code,
@@ -23,7 +24,11 @@ final class VenueRepository
             (SELECT string_agg(venue_purposes.purpose, ',' ORDER BY purposes.sort_order)
                 FROM venue_purposes
                 JOIN purposes ON purposes.code = venue_purposes.purpose
-                WHERE venue_purposes.venue_id = venues.id) AS purposes
+                WHERE venue_purposes.venue_id = venues.id) AS purposes,
+            (SELECT venue_photos.path FROM venue_photos
+                WHERE venue_photos.venue_id = venues.id
+                ORDER BY venue_photos.position, venue_photos.id
+                LIMIT 1) AS cover_photo
          FROM venues
          JOIN users ON users.id = venues.host_id";
 
@@ -344,6 +349,7 @@ final class VenueRepository
             self::splitList($row['purposes']),
             $this->findAmenities((int) $row['id']),
             $this->findWindows((int) $row['id']),
+            $row['cover_photo'],
         );
     }
 

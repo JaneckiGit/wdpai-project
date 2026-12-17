@@ -5,3 +5,5 @@
 vendor/
 node_modules/
 docker/data/
+# Laboratorium 13: zdjęcia wgrane przez gospodarzy (w bazie są tylko ich ścieżki)
+public/uploads/

@@ -3,7 +3,9 @@
  * Reguły pochodzą z atrybutów pól (required, minlength, maxlength, type="email", pattern, min, max, step) i atrybutów
  * własnych: data-match (pole musi być takie samo jak pole o tym id), data-differs (musi być inne), data-max-bytes
  * (najwyżej tyle bajtów UTF-8, jak strlen() na serwerze – nowe hasło, Laboratorium 12) oraz
- * data-required-group (z pól wyboru o tej samej nazwie trzeba zaznaczyć co najmniej data-min-checked, domyślnie jedno).
+ * data-required-group (z pól wyboru o tej samej nazwie trzeba zaznaczyć co najmniej data-min-checked, domyślnie jedno),
+ * a dla pól plików data-max-files (najwyżej tyle plików) i data-max-file-bytes (każdy plik najwyżej tyle bajtów,
+ * Laboratorium 13) – dzięki temu za duże zdjęcie nie jest wysyłane na serwer.
  * Wiersz z atrybutem data-item-label (np. okno dostępności) dodaje do komunikatu numer wiersza, np. „Okno 2: …”,
  * a data-field-label zastępuje etykietę pola, gdy ta zawiera coś więcej niż nazwę (np. licznik miejsc).
  * Błędy trafiają do tej samej listy .form-errors, którą pokazuje serwer, a pola dostają aria-invalid.
@@ -29,6 +31,8 @@ const MESSAGES = {
     step: (label, field) => field.title || `Pole „${label}” ma niepoprawną wartość.`,
     match: () => 'Hasła nie są takie same.',
     differs: () => 'Nowe hasło musi być inne niż aktualne.',
+    maxFiles: (label, field) => `W polu „${label}” wybierz najwyżej ${field.dataset.maxFiles} plików.`,
+    maxFileBytes: (label, file, field) => `Plik „${file.name}” w polu „${label}” jest większy niż ${Math.round(field.dataset.maxFileBytes / 1048576)} MB.`,
 };
 
 /* Odmiana słowa „opcja” po liczebniku: 2 opcje, 5 opcji, 22 opcje, 12 opcji. */
@@ -87,6 +91,10 @@ function messageFor(field) {
         return null;
     }
 
+    if (field.type === 'file') {
+        return fileMessage(field, label);
+    }
+
     if (validity.typeMismatch && field.type === 'email') {
         return MESSAGES.email();
     }
@@ -136,6 +144,18 @@ function messageFor(field) {
     }
 
     return null;
+}
+
+/* Liczba i rozmiar wybranych plików; typ pliku sprawdza dopiero serwer z jego zawartości. */
+function fileMessage(field, label) {
+    if (field.dataset.maxFiles && field.files.length > Number(field.dataset.maxFiles)) {
+        return MESSAGES.maxFiles(label, field);
+    }
+
+    const tooBig = field.dataset.maxFileBytes
+        && [...field.files].find((file) => file.size > Number(field.dataset.maxFileBytes));
+
+    return tooBig ? MESSAGES.maxFileBytes(label, tooBig, field) : null;
 }
 
 /* „Okno 2: ” dla pola w drugim wierszu z data-item-label="Okno"; numer liczymy przy każdym sprawdzeniu,

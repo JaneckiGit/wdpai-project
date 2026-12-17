@@ -90,7 +90,7 @@ $venueStatuses = [
                 <?php foreach ($venues as $venue): ?>
                     <?php [$statusLabel, $statusColor] = $venueStatuses[$venue->getStatus()]; ?>
                     <li class="card venue-tile">
-                        <img src="/images/login-hero.svg" alt="">
+                        <img src="<?= htmlspecialchars($venue->getCoverPhoto() ?? '/images/login-hero.svg') ?>" alt="">
                         <div>
                             <h3>
                                 <?php if ($venue->isPublished()): ?>
