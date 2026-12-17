@@ -132,6 +132,11 @@ abstract class Form
 
         $this->requireMaxBytes($field, $password, self::MAX_NEW_PASSWORD_BYTES, 'Hasło może mieć najwyżej ' . self::MAX_NEW_PASSWORD_BYTES . ' bajty (polska litera zajmuje 2).');
 
+        // password_hash() z bcrypt odrzuca bajt NUL wyjątkiem, więc taki znak to błąd formularza, a nie strona 500.
+        if (str_contains($password, "\0")) {
+            $this->addError($field, 'Hasło zawiera niedozwolony znak.');
+        }
+
         if ($password !== $confirmation) {
             $this->addError($confirmationField, 'Hasła nie są takie same.');
         }
