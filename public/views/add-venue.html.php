@@ -7,7 +7,7 @@ $steps = [
     'basics' => ['Podstawowe', ['name', 'type', 'street', 'buildingNumber', 'unitNumber', 'postalCode', 'city', 'location', 'description']],
     'purposes' => ['Dozwolone cele', ['purposes']],
     'photos' => ['Zdjęcia', ['photos']],
-    'reel' => ['Rolka', []],
+    'reel' => ['Rolka', ['reel']],
     'windows' => ['Okna dostępności', ['windows']],
     'entry' => ['Wejście do lokalu', ['entryMode', 'entryInstructions']],
 ];
@@ -150,12 +150,25 @@ $failedSteps = array_filter($steps, static fn (array $step): bool => array_inter
             <section class="card form-section" id="reel">
                 <h2><span>4</span> Rolka <span class="badge add-venue__optional">opcjonalnie</span></h2>
                 <p class="add-venue__tip"><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i> Lokale z rolką są wyżej w wynikach</p>
+                <?php if ($savedReelUrl !== null): ?>
+                    <!-- Laboratorium 13: zapisana rolka odtwarzana przez ReelController (streaming z Range). -->
+                    <div class="reel-picker">
+                        <video class="reel-picker__video" src="<?= htmlspecialchars($savedReelUrl) ?>" controls playsinline preload="metadata" aria-label="Zapisana rolka"></video>
+                        <label class="checkbox">
+                            <input type="checkbox" name="removeReel" value="1" <?= $removeReel ? 'checked' : '' ?>>
+                            Usuń rolkę (nowy plik poniżej zastąpi ją i bez tego)
+                        </label>
+                    </div>
+                <?php endif; ?>
                 <label class="dropzone">
                     <span class="icon-tile"><i class="fa-solid fa-video" aria-hidden="true"></i></span>
                     <strong>Przeciągnij plik lub wybierz z dysku</strong>
-                    <span class="field__hint">Pionowe wideo MP4, 9:16, maks. 60 s i 50 MB</span>
-                    <input type="file" name="reel" accept="video/mp4">
+                    <span class="field__hint" id="reel-hint">Pionowe wideo MP4, 9:16, maks. 60 s i 50 MB</span>
+                    <input type="file" name="reel" accept="video/mp4" data-field-label="Rolka" data-max-file-bytes="<?= App\Form\VenueReelForm::MAX_BYTES ?>" <?= in_array('reel', $errorFields, true) ? 'aria-invalid="true" aria-describedby="reel-hint form-errors"' : 'aria-describedby="reel-hint"' ?>>
                 </label>
+                <?php if ($reelToReselect): ?>
+                    <p class="field__hint">Przeglądarka nie pamięta pliku po błędzie – wybierz rolkę ponownie.</p>
+                <?php endif; ?>
                 <p class="field__hint">Każdą rolkę zatwierdza administrator przed publikacją. Zwykle trwa to jeden dzień roboczy.</p>
             </section>
 

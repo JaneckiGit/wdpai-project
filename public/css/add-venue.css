@@ -365,3 +365,18 @@
         display: block;
     }
 }
+
+/* Laboratorium 13: zapisana rolka w edycji lokalu – podgląd z odtwarzaczem i polem „Usuń rolkę”. */
+.reel-picker {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+}
+
+.reel-picker__video {
+    width: 10rem;
+    aspect-ratio: 9 / 16;
+    border-radius: 0.75rem;
+    background: var(--color-dark);
+    object-fit: cover;
+}
