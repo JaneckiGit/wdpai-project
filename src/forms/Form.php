@@ -13,6 +13,16 @@ abstract class Form
     protected const MODES = ['seats', 'exclusive'];
     protected const MIN_PASSWORD_LENGTH = 8;
 
+    // Security Bingo D2 (Laboratorium 12): górne limity długości chronią przed bardzo długim wejściem. Jak w instrukcji
+    // liczymy bajty przez strlen(). Nowy e-mail (rejestracja): 100 jak w instrukcji. Nowe hasło: 72 bajty, bo bcrypt
+    // (PASSWORD_DEFAULT) bierze tylko 72 pierwsze bajty i resztę pomija bez ostrzeżenia. E-mail i hasło podawane do
+    // sprawdzenia (logowanie, aktualne hasło) mają większe limity – e-mail jak kolumna users.email – żeby nie odciąć
+    // kont założonych przed tą zmianą z dłuższym adresem albo hasłem.
+    protected const MAX_EMAIL_LENGTH = 100;
+    protected const MAX_STORED_EMAIL_LENGTH = 255;
+    protected const MAX_NEW_PASSWORD_BYTES = 72;
+    protected const MAX_PASSWORD_BYTES = 255;
+
     /** @var array<string, string> pole => komunikat błędu */
     private array $errors = [];
 
@@ -38,6 +48,13 @@ abstract class Form
         }
 
         return 'aria-invalid="true" aria-describedby="' . trim($hintId . ' form-errors') . '"';
+    }
+
+    /* Security Bingo B5 (Laboratorium 12): hasła z formularza są potrzebne tylko kontrolerowi (password_verify(),
+       password_hash()), więc przed render() kontroler je czyści i obiekt formularza trafia do widoku bez nich.
+       Formularze z hasłami nadpisują tę metodę; pozostałe nie mają czego czyścić. */
+    public function forgetPasswords(): void
+    {
     }
 
     abstract protected function validate(): void;
@@ -89,18 +106,61 @@ abstract class Form
         }
     }
 
-    protected function requireEmail(string $field, string $value): void
+    /* Tekst bez śmieci: poprawne UTF-8 i bez znaków sterujących (np. bajtu NUL). Takiego tekstu przeglądarka nie wyśle,
+       ale ręcznie złożone żądanie może – i wtedy baza odrzuca zapis błędem. Przy rejestracji strona 500 tylko dla
+       wolnego adresu zdradzałaby, czy konto istnieje (Security Bingo C4), więc to błąd formularza, zanim kontroler
+       zajrzy do bazy. */
+    protected function requirePlainText(string $field, string $value, string $message): void
     {
+        if (!mb_check_encoding($value, 'UTF-8') || preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
+            $this->addError($field, $message);
+        }
+    }
+
+    protected function requireMaxBytes(string $field, string $value, int $max, string $message): void
+    {
+        if (strlen($value) > $max) {
+            $this->addError($field, $message);
+        }
+    }
+
+    protected function requireEmail(string $field, string $value, int $maxLength = self::MAX_EMAIL_LENGTH): void
+    {
+        $this->requireMaxBytes($field, $value, $maxLength, 'Adres e-mail może mieć najwyżej ' . $maxLength . ' znaków.');
+
         if (filter_var($value, FILTER_VALIDATE_EMAIL) === false) {
             $this->addError($field, 'Podaj poprawny adres e-mail.');
         }
     }
 
-    /* Nowe hasło przy rejestracji i zmianie hasła: co najmniej 8 znaków i takie samo powtórzenie. */
-    protected function requireNewPassword(string $field, string $password, string $confirmationField, string $confirmation): void
+    /* Hasło do sprawdzenia z hashem w bazie (logowanie, aktualne hasło): niepuste i nie dłuższe niż limit. */
+    protected function requirePassword(string $field, #[\SensitiveParameter] string $password, string $missingMessage): void
+    {
+        if ($password === '') {
+            $this->addError($field, $missingMessage);
+        }
+
+        $this->requireMaxBytes($field, $password, self::MAX_PASSWORD_BYTES, 'Hasło jest za długie.');
+    }
+
+    /* Nowe hasło przy rejestracji i zmianie hasła: co najmniej 8 znaków, najwyżej 72 bajty i takie samo powtórzenie.
+       #[\SensitiveParameter] (Security Bingo A3): hasło nie trafi do śladu stosu w logu, gdyby tu poleciał wyjątek. */
+    protected function requireNewPassword(
+        string $field,
+        #[\SensitiveParameter] string $password,
+        string $confirmationField,
+        #[\SensitiveParameter] string $confirmation,
+    ): void
     {
         if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
             $this->addError($field, 'Hasło musi mieć co najmniej ' . self::MIN_PASSWORD_LENGTH . ' znaków.');
+        }
+
+        $this->requireMaxBytes($field, $password, self::MAX_NEW_PASSWORD_BYTES, 'Hasło może mieć najwyżej ' . self::MAX_NEW_PASSWORD_BYTES . ' bajty (polska litera zajmuje 2).');
+
+        // password_hash() z bcrypt odrzuca bajt NUL wyjątkiem, więc taki znak to błąd formularza, a nie strona 500.
+        if (str_contains($password, "\0")) {
+            $this->addError($field, 'Hasło zawiera niedozwolony znak.');
         }
 
         if ($password !== $confirmation) {

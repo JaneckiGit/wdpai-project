@@ -8,7 +8,7 @@ namespace App\Form;
 final class DeleteAccountForm extends Form
 {
     public readonly bool $confirmed;
-    private readonly string $password;
+    private string $password;
 
     public function __construct(array $input = [])
     {
@@ -28,11 +28,14 @@ final class DeleteAccountForm extends Form
         $this->addError('password', 'Hasło jest nieprawidłowe.');
     }
 
+    public function forgetPasswords(): void
+    {
+        $this->password = '';
+    }
+
     protected function validate(): void
     {
-        if ($this->password === '') {
-            $this->addError('password', 'Podaj aktualne hasło.');
-        }
+        $this->requirePassword('password', $this->password, 'Podaj aktualne hasło.');
 
         if (!$this->confirmed) {
             $this->addError('confirmed', 'Potwierdź, że rozumiesz, że usunięcia konta nie da się cofnąć.');

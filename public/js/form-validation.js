@@ -1,7 +1,8 @@
 /*
  * Walidacja formularzy w przeglądarce (Laboratorium 10) dla formularzy z atrybutem data-validate.
  * Reguły pochodzą z atrybutów pól (required, minlength, maxlength, type="email", pattern, min, max, step) i atrybutów
- * własnych: data-match (pole musi być takie samo jak pole o tym id), data-differs (musi być inne) oraz
+ * własnych: data-match (pole musi być takie samo jak pole o tym id), data-differs (musi być inne), data-max-bytes
+ * (najwyżej tyle bajtów UTF-8, jak strlen() na serwerze – nowe hasło, Laboratorium 12) oraz
  * data-required-group (z pól wyboru o tej samej nazwie trzeba zaznaczyć co najmniej data-min-checked, domyślnie jedno).
  * Wiersz z atrybutem data-item-label (np. okno dostępności) dodaje do komunikatu numer wiersza, np. „Okno 2: …”,
  * a data-field-label zastępuje etykietę pola, gdy ta zawiera coś więcej niż nazwę (np. licznik miejsc).
@@ -20,6 +21,7 @@ const MESSAGES = {
     email: () => 'Podaj poprawny adres e-mail.',
     minLength: (label, field) => `Pole „${label}” musi mieć co najmniej ${field.minLength} znaków.`,
     maxLength: (label, field) => `Pole „${label}” może mieć najwyżej ${field.maxLength} znaków.`,
+    maxBytes: (label, field) => `Pole „${label}” może mieć najwyżej ${field.dataset.maxBytes} bajty (polska litera zajmuje 2).`,
     pattern: (label, field) => field.title || `Pole „${label}” ma niepoprawny format.`,
     number: (label) => `Pole „${label}” musi być liczbą.`,
     min: (label, field) => `Pole „${label}” musi mieć wartość co najmniej ${field.min}.`,
@@ -95,6 +97,10 @@ function messageFor(field) {
 
     if (field.maxLength > 0 && value.length > field.maxLength) {
         return MESSAGES.maxLength(label, field);
+    }
+
+    if (field.dataset.maxBytes && new TextEncoder().encode(value).length > Number(field.dataset.maxBytes)) {
+        return MESSAGES.maxBytes(label, field);
     }
 
     if (validity.patternMismatch) {

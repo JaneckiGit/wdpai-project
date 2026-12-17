@@ -50,13 +50,13 @@ Siedem widoków, każdy w wersji na komputer (1440 px) i na telefon (390 px):
 
 ## Stan implementacji
 
-Aplikacja działa na danych z PostgreSQL, z logowaniem, rolami i walidacją formularzy (Laboratoria 1–10), a panel użytkowników, decyzje gospodarza i administratora oraz prośby o rezerwację i ich anulowanie pobierają i wysyłają dane przez Fetch API bez przeładowania strony, tak jak mapa w formularzu lokalu, która szuka wpisanego adresu (Laboratorium 11). Co robi każda strona:
+Aplikacja działa na danych z PostgreSQL, z logowaniem, rolami i walidacją formularzy (Laboratoria 1–10), a panel użytkowników, decyzje gospodarza i administratora oraz prośby o rezerwację i ich anulowanie pobierają i wysyłają dane przez Fetch API bez przeładowania strony, tak jak mapa w formularzu lokalu, która szuka wpisanego adresu (Laboratorium 11). Aplikacja działa tylko przez HTTPS, a logowanie i rejestracja mają wszystkie 25 zabezpieczeń z planszy Security Bingo (Laboratorium 12, sekcja „Bezpieczeństwo (Security Bingo)”). Co robi każda strona:
 
 | Obszar | Co robi |
 |---|---|
 | Strona główna | Adres `/` przekierowuje do Odkrywaj |
-| Logowanie | E-mail i hasło z tokenem CSRF; konto z bazy, hasło sprawdzane przez `password_verify()`, jeden komunikat „Nieprawidłowy e-mail lub hasło.” bez względu na to, czy konto istnieje; zablokowane konto się nie zaloguje (komunikat dopiero po poprawnym haśle); po zalogowaniu nowy identyfikator sesji i przekierowanie do Odkrywaj, a zalogowany, który otworzy `/login`, wraca do Odkrywaj (sekcja „Logowanie i sesja”) |
-| Rejestracja | Imię, nazwisko, e-mail, hasło z powtórzeniem i zgoda na regulamin, z tokenem CSRF i walidacją po stronie serwera jak w Laboratorium 9; konto zapisuje się w bazie jako najemca z hasłem z `password_hash()`; zajęty adres (bez względu na wielkość liter) daje błąd przy polu e-mail, także gdy dwa żądania przyjdą w tej samej chwili (unikalny indeks w bazie); po zapisie przekierowanie na logowanie z komunikatem „Konto założone”; zalogowany, który otworzy `/register`, wraca do Odkrywaj |
+| Logowanie | E-mail i hasło z tokenem CSRF; konto z bazy, hasło sprawdzane przez `password_verify()`, jeden komunikat „Nieprawidłowy e-mail lub hasło.” bez względu na to, czy konto istnieje; zablokowane konto się nie zaloguje (komunikat dopiero po poprawnym haśle); po 3 nieudanych próbach dla tego samego e-maila i adresu IP formularz przez 5 minut odpowiada 429 (także przy wielu żądaniach wysłanych naraz), a każda nieudana i zablokowana próba trafia do logu z e-mailem i IP (bez hasła); po zalogowaniu nowy identyfikator sesji i przekierowanie do Odkrywaj, a zalogowany, który otworzy `/login`, wraca do Odkrywaj (sekcja „Logowanie i sesja”) |
+| Rejestracja | Imię, nazwisko, e-mail, hasło z powtórzeniem i zgoda na regulamin, z tokenem CSRF i walidacją po stronie serwera jak w Laboratorium 9; konto zapisuje się w bazie jako najemca z hasłem z `password_hash()`; zajęty adres (bez względu na wielkość liter) nie tworzy drugiego konta, ale kończy się tym samym przekierowaniem i komunikatem co nowe konto, więc formularz nie zdradza, czy konto istnieje (Laboratorium 12) – także gdy dwa żądania przyjdą w tej samej chwili (unikalny indeks w bazie); po wysłaniu przekierowanie na logowanie z komunikatem „Jeśli ten adres nie miał jeszcze konta, zostało założone…”; zalogowany, który otworzy `/register`, wraca do Odkrywaj |
 | Odkrywaj | Opublikowane lokale z bazy na mapie Mapbox (pinezki z ceną w wybranym trybie) obok kolumny kart; filtry celu (ze słownika celów) i trybu jako linki (`?purpose=…&mode=…`) oraz fraza z wyszukiwarki w nagłówku (nazwa, dzielnica, ulica, miasto) – filtrowanie robi zapytanie SQL; na telefonie przełącznik „Rolki / Mapa” |
 | Moje rezerwacje | Tylko dla zalogowanego (gość trafia na logowanie): rezerwacje tego konta z bazy (nazwa lokalu z JOIN-a, termin, status: oczekuje, potwierdzona, odrzucona, anulowana); „Anuluj rezerwację” przy oczekującej lub potwierdzonej wysyła `POST /api/reservations/{id}/cancel` przez Fetch API (`reservations.js`, Laboratorium 11) i bez przeładowania strony zmienia plakietkę na „Anulowana”; cudzej rezerwacji nie da się anulować (404) |
 | Lokal i rezerwacja | Opublikowany lokal z bazy: ścieżka, adres, ilustracja, gospodarz, opis, cele, oferta (wszystkie okna dostępności z dniami, godzinami i ceną), udogodnienia z dopiskiem gospodarza (sekcji nie ma, gdy lokal nie ma udogodnień), sposób wejścia; panel rezerwacji jak w prototypie: tryb, cel, 7 kafelków dni i lista godzin z okna gospodarza, liczba miejsc z przyciskami −/+ i podsumowanie kwoty (`reservation.js`); po wyborze dnia przy każdej godzinie widać wolne miejsca liczone z zapisanych próśb (oczekujących i potwierdzonych – odrzucone i anulowane zwalniają miejsca), zajęte godziny i w pełni zajęte dni są wyłączone, dziś także godziny, które już się zaczęły („minęła”, a dzień po końcu okna – „minęło”), zaznaczony zakres godzin nie przechodzi przez zajętą, a liczba miejsc nie przekroczy wolnych w wybranych godzinach; serwer sprawdza to samo (zajęte godziny albo za dużo miejsc dają 422) w jednej transakcji z blokadą lokalu, więc dwie prośby wysłane w tej samej chwili nie zajmą tych samych miejsc; prośbę wysyła `reservation.js` przez Fetch API (`POST /api/venues/{id}/reservations`, Laboratorium 11): błędy z serwera (422) pojawiają się na tej samej liście co błędy walidacji w przeglądarce, gość dostaje komunikat, że musi się zalogować, a po zapisie panel pokazuje potwierdzenie z linkiem do Moich rezerwacji; poprawna prośba zapisuje się w bazie jako oczekująca na koncie bieżącego użytkownika; nieznane id albo lokal nieopublikowany dają 404 |
@@ -66,11 +66,11 @@ Aplikacja działa na danych z PostgreSQL, z logowaniem, rolami i walidacją form
 | Edycja lokalu | Adres `/host/venues/{id}/edit` (tylko własny lokal gospodarza – cudzy albo nieistniejący daje 404): ten sam formularz co „Dodaj lokal”, wypełniony danymi z bazy (adres, pinezka, opis, cele, okna z dniami i godzinami, sposób wejścia); „Zapisz szkic” zapisuje lokal jako szkic, a „Wyślij do weryfikacji” – jako czekający na akceptację, także gdy był opublikowany: znika wtedy z Odkrywaj, dopóki administrator nie sprawdzi zmian (uwaga nad formularzem); lokal, cele, okna i dni okien zapisują się w jednej transakcji; dzielnica i udogodnienia zostają bez zmian (formularz ich jeszcze nie zbiera) |
 | Panel administratora | Adres `/admin` tylko dla administratora (link w jego menu konta; gość trafia na logowanie, a inne konto dostaje 403 – przy wysłaniu decyzji w JSON): wnioski o rolę gospodarza z bazy (wnioskodawca z konta, firma po NIP-ie, lokal z typem i adresem, czas oczekiwania) i lokale czekające na akceptację; Zatwierdź / Odrzuć przy wniosku i Opublikuj / Odrzuć przy lokalu wysyłają decyzję przez Fetch API (`POST /api/admin/applications/{id}`, `POST /api/admin/venues/{id}`, `decisions.js`) bez przeładowania strony, ze stanem zapisywania, sukcesu i błędu jak w Panelu gospodarza; zatwierdzenie wniosku zapisuje status wniosku i rolę gospodarza w jednej transakcji, a decyzja o wniosku lub lokalu, który ma już decyzję (np. z drugiej karty), kończy się czerwonym komunikatem z błędem 404; bez JavaScriptu karty pokazują notkę, że decyzje go wymagają |
 | Użytkownicy | Adres `/admin/users` tylko dla administratora (link „Użytkownicy” w jego menu konta; gość trafia na logowanie, a inne konto dostaje 403): lista kont bez administratorów pobierana przez Fetch API z `GET /api/users` (`users.js`, Laboratorium 11) – imię i nazwisko, e-mail, plakietki roli (Najemca, Gospodarz) i statusu (Zablokowane, Wniosek w toku, Aktywne) oraz data ostatniego logowania; wyszukiwarka (po Enter) i przyciski grup (Wszyscy, Gospodarze, Zablokowani) pobierają listę na nowo z parametrami `q` i `group` bez przeładowania strony, a „Odśwież” – z tymi samymi filtrami; kłódka blokuje albo odblokowuje konto (`PATCH /api/users/{id}/block`, zmienia się tylko ten wiersz), a kosz po potwierdzeniu usuwa konto (`DELETE /api/users/{id}`) razem z jego rezerwacjami, wnioskami i lokalami, także z rezerwacjami innych osób w tych lokalach; „Odbierz rolę gospodarza” to zwykły formularz `POST` – w jednej transakcji opublikowane i czekające lokale gospodarza dostają status „odrzucony”, a prośby czekające na jego decyzję – „odrzucona”; wynik i błąd (np. brak połączenia z serwerem) pokazuje komunikat nad listą, a wiersze zostają na miejscu |
-| Konto | Strony z menu konta, obie tylko dla zalogowanego i obie z aktualnym hasłem sprawdzanym przez `password_verify()` (złe hasło – błąd przy polu i 422). „Zmień hasło” (`/account/password`): nowe hasło co najmniej 8 znaków, inne niż aktualne, ze zgodnym powtórzeniem, zapisywane jako `password_hash()`; po zmianie nowy identyfikator sesji i komunikat. „Usuń konto” (`/account/delete`): hasło i potwierdzenie; konto znika z bazy razem z wnioskami, rezerwacjami i lokalami (z prośbami o rezerwację w nich – `ON DELETE CASCADE`), sesja kończy się jak przy wylogowaniu, a strona logowania pokazuje komunikat „Konto zostało usunięte.”; administrator nie ma tej pozycji w menu, a adres daje mu 403, bo bez administratora nikt nie zatwierdzi wniosków ani lokali. „Wyloguj się” wysyła `POST /logout` z tokenem CSRF – dane sesji, jej ciasteczko i sesja na serwerze są usuwane, a przeglądarka wraca do logowania |
+| Konto | Strony z menu konta, obie tylko dla zalogowanego i obie z aktualnym hasłem sprawdzanym przez `password_verify()` (złe hasło – błąd przy polu i 422). „Zmień hasło” (`/account/password`): nowe hasło od 8 znaków do 72 bajtów, inne niż aktualne, ze zgodnym powtórzeniem, zapisywane jako `password_hash()`; po zmianie nowy identyfikator sesji i komunikat. „Usuń konto” (`/account/delete`): hasło i potwierdzenie; konto znika z bazy razem z wnioskami, rezerwacjami i lokalami (z prośbami o rezerwację w nich – `ON DELETE CASCADE`), sesja kończy się jak przy wylogowaniu, a strona logowania pokazuje komunikat „Konto zostało usunięte.”; administrator nie ma tej pozycji w menu, a adres daje mu 403, bo bez administratora nikt nie zatwierdzi wniosków ani lokali. „Wyloguj się” wysyła `POST /logout` z tokenem CSRF – dane sesji, jej ciasteczko i sesja na serwerze są usuwane, a przeglądarka wraca do logowania |
 | Regulamin, Kontakt | Strony z linków w stopce i formularzach (`/terms`, `/contact`) z informacją na środku, że są w przygotowaniu |
-| Obsługa błędów | Kontrolowane odpowiedzi 400, 403, 404, 409, 422 i 500 (sekcja „Formularze i obsługa błędów”) |
+| Obsługa błędów | Kontrolowane odpowiedzi 400, 403, 404, 405, 409, 422, 429 i 500 (sekcja „Formularze i obsługa błędów”) |
 
-Widoki to semantyczny HTML. W pełni ostylowane są widoki Logowanie, Rejestracja, Odkrywaj, Lokal i rezerwacja, Moje rezerwacje, Panel gospodarza, Zostań gospodarzem, Dodaj lokal, Panel administratora, Użytkownicy, Zmień hasło, Usuń konto, Regulamin i Kontakt, a także wspólny nagłówek z nawigacją i menu konta i stopka (opis w sekcji „Style CSS”), pozostałe widoki mają tylko style bazowe (kolory, fonty, linki, fokus). Na każdej stronie działa motyw jasny i ciemny (Laboratorium 5, sekcja „Motyw jasny i ciemny”). Wszystkie dane w widokach pochodzą z PostgreSQL (Laboratorium 7, sekcja „Baza danych”): lokale, okna, konta, rezerwacje, wnioski i nazwy ze słowników. Formularze są sprawdzane po stronie serwera; każdy formularz, który zmienia dane, jest sprawdzany także w przeglądarce, zanim zostanie wysłany (Laboratorium 10, sekcja „Formularze i obsługa błędów”), a pola wyszukiwania nie przyjmą frazy dłuższej niż 100 znaków. Zapisywane są rezerwacje, decyzje gospodarza i administratora (także blokada i usunięcie konta z panelu użytkowników), nowe lokale, zmiany w lokalach i wnioski o rolę gospodarza. Bieżącym użytkownikiem jest konto zalogowane formularzem logowania (Laboratorium 9, sekcja „Logowanie i sesja”); nowe konta zapisuje rejestracja, a strony konta zmieniają hasło i usuwają konto. Prototyp ma jedno pole „Adres” i jedno „Imię i nazwisko” – formularze mają osobne pola adresu oraz imienia i nazwiska, bo tak przechowuje je baza (dane atomowe). Link „Nie pamiętasz hasła?” z prototypu nie jest pokazywany na stronie logowania, dopóki nie ma resetu hasła – reset wymaga wysyłki e-maili (Laboratorium 13). Pliki z formularza „Dodaj lokal” nie są jeszcze zapisywane (Laboratorium 13); przesuwanie pinezki po wpisaniu adresu (geokodowanie przez Fetch API) dojdzie w Laboratorium 11. Każdy formularz `POST` ma token CSRF (Laboratorium 9). Regulamin i Kontakt to strony „w trakcie przygotowania”. Przełącznika języka jeszcze nie ma.
+Widoki to semantyczny HTML. W pełni ostylowane są widoki Logowanie, Rejestracja, Odkrywaj, Lokal i rezerwacja, Moje rezerwacje, Panel gospodarza, Zostań gospodarzem, Dodaj lokal, Panel administratora, Użytkownicy, Zmień hasło, Usuń konto, Regulamin i Kontakt, a także wspólny nagłówek z nawigacją i menu konta i stopka (opis w sekcji „Style CSS”), pozostałe widoki mają tylko style bazowe (kolory, fonty, linki, fokus). Na każdej stronie działa motyw jasny i ciemny (Laboratorium 5, sekcja „Motyw jasny i ciemny”). Wszystkie dane w widokach pochodzą z PostgreSQL (Laboratorium 7, sekcja „Baza danych”): lokale, okna, konta, rezerwacje, wnioski i nazwy ze słowników. Formularze są sprawdzane po stronie serwera; każdy formularz, który zmienia dane, jest sprawdzany także w przeglądarce, zanim zostanie wysłany (Laboratorium 10, sekcja „Formularze i obsługa błędów”), a pola wyszukiwania nie przyjmą frazy dłuższej niż 100 znaków. Zapisywane są rezerwacje, decyzje gospodarza i administratora (także blokada i usunięcie konta z panelu użytkowników), nowe lokale, zmiany w lokalach i wnioski o rolę gospodarza. Bieżącym użytkownikiem jest konto zalogowane formularzem logowania (Laboratorium 9, sekcja „Logowanie i sesja”); nowe konta zapisuje rejestracja, a strony konta zmieniają hasło i usuwają konto. Prototyp ma jedno pole „Adres” i jedno „Imię i nazwisko” – formularze mają osobne pola adresu oraz imienia i nazwiska, bo tak przechowuje je baza (dane atomowe). Link „Nie pamiętasz hasła?” z prototypu nie jest pokazywany na stronie logowania, dopóki nie ma resetu hasła – reset wymaga wysyłki e-maili (Laboratorium 13). Pliki z formularza „Dodaj lokal” nie są jeszcze zapisywane (Laboratorium 13). Każdy formularz `POST` ma token CSRF (Laboratorium 9), a całą aplikację serwuje HTTPS (Laboratorium 12). Regulamin i Kontakt to strony „w trakcie przygotowania”. Przełącznika języka jeszcze nie ma.
 
 ## Tech stack
 
@@ -93,7 +93,7 @@ cp .env.example .env   # następnie ustaw własne hasła w .env
 docker compose up --build -d
 ```
 
-Aplikacja działa pod `http://localhost:8080` (port z `APP_PORT`).
+Aplikacja działa pod `https://localhost:8443` (port z `APP_HTTPS_PORT`), a `http://localhost:8080` (`APP_PORT`) tylko przekierowuje na HTTPS (Laboratorium 12). Certyfikat jest samopodpisany – tworzy go obraz Nginx przy budowaniu – więc przy pierwszym wejściu przeglądarka ostrzega o niezaufanym połączeniu i trzeba je zaakceptować (np. w Chrome „Zaawansowane” → „Przejdź do localhost”). Projekt uruchomiony przed Laboratorium 12 potrzebuje `docker compose up --build -d`, bo zmienił się obraz Nginx.
 
 Przy pierwszym starcie z pustą bazą kontener `db` wykonuje po kolei skrypty z `database/` – tworzy tabele i wgrywa dane demonstracyjne (sekcja „Baza danych”). Dane zostają potem w wolumenie `pg-data`, także po `docker compose down`. Skrypty startowe działają tylko na pustej bazie, więc gdy wolumen `pg-data` powstał wcześniej, nowe skrypty trzeba wykonać ręcznie (polecenie bierze nazwę użytkownika i bazy ze zmiennych kontenera `db`). Pętla poniżej dotyczy bazy, w której jest tylko tabela rezerwacji ze skryptu `01`; jeśli wolumen ma już tabele ze starszej wersji schematu, prościej odtworzyć bazę od zera (`docker compose down -v`, potem `docker compose up -d` – usuwa dane bazy):
 
@@ -105,6 +105,12 @@ Baza utworzona przed krokiem „strony czytają z bazy” (skrypty 01–08) potr
 
 ```bash
 for f in database/09-*.sql database/10-*.sql; do docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$f"; done
+```
+
+Baza sprzed Laboratorium 12 potrzebuje tylko skryptu z tabelą nieudanych logowań – bez niej logowanie kończy się błędem 500:
+
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/11-create-login-attempts.sql
 ```
 
 Jeśli wolumen `pg-data` powstał wcześniej z innym hasłem, PostgreSQL pomija inicjalizację, a strony z rezerwacjami kończą się błędem 500 (`password authentication failed` w `docker compose logs php`) – wtedy `docker compose down -v` (usuwa dane bazy) i ponowny start, który wykona wszystkie skrypty od nowa.
@@ -123,19 +129,19 @@ Bez pliku `.env` zmienne `POSTGRES_*` i `PGADMIN_*` są puste (Docker Compose po
 
 Konto `adam.nowicki@example.com` jest zablokowane, więc się nie zaloguje. Pozostałe konta są w sekcji „Baza danych”.
 
-**Mapa (Mapbox)** – mapa w Odkrywaj potrzebuje publicznego tokenu Mapbox (`pk.…`). Wpisz go w `.env` jako `MAPBOX_TOKEN`, a w `MAPBOX_STYLE` adres stylu z Mapbox Studio (domyślnie `mapbox://styles/mapbox/light-v11`), potem `docker compose up -d php`. Token jest widoczny w przeglądarce, więc w panelu Mapbox ogranicz go do adresów aplikacji (*URL restrictions*). Ten sam token obsługuje wyszukiwanie adresu na mapie w formularzu lokalu (Geocoding API v6). Bez tokenu w miejscu mapy jest komunikat.
+**Mapa (Mapbox)** – mapa w Odkrywaj potrzebuje publicznego tokenu Mapbox (`pk.…`). Wpisz go w `.env` jako `MAPBOX_TOKEN`, a w `MAPBOX_STYLE` adres stylu z Mapbox Studio (domyślnie `mapbox://styles/mapbox/light-v11`), potem `docker compose up -d php`. Token jest widoczny w przeglądarce, więc w panelu Mapbox ogranicz go do adresów aplikacji (*URL restrictions*) – od Laboratorium 12 to `https://localhost:8443`, więc lista ograniczeń musi go zawierać. Ten sam token obsługuje wyszukiwanie adresu na mapie w formularzu lokalu (Geocoding API v6). Bez tokenu w miejscu mapy jest komunikat.
 
 ## Usługi
 
 | Usługa | Adres na komputerze | Adres w sieci Dockera | Opis |
 |---|---|---|---|
-| `server` (Nginx) | http://localhost:8080 | `server:80` | Aplikacja |
+| `server` (Nginx) | https://localhost:8443 (http://localhost:8080 przekierowuje na HTTPS) | `server:443` | Aplikacja |
 | `php` (PHP-FPM) | – | `php:9000` | Wykonuje kod PHP przekazany przez Nginx |
 | `db` (PostgreSQL) | `localhost:5433` | `db:5432` | Baza danych |
 | `pgadmin-wdpai` | http://localhost:5050 | – | Przeglądanie bazy |
 | `mailpit` | http://localhost:8025 | SMTP: `mailpit:1025` | Skrzynka przechwytująca maile z aplikacji |
 
-Porty po stronie komputera można zmienić w `.env` (`APP_PORT`, `POSTGRES_PORT`, `PGADMIN_PORT`, `MAILPIT_PORT`).
+Porty po stronie komputera można zmienić w `.env` (`APP_PORT`, `APP_HTTPS_PORT`, `POSTGRES_PORT`, `PGADMIN_PORT`, `MAILPIT_PORT`).
 
 **pgAdmin** – zaloguj się danymi `PGADMIN_DEFAULT_EMAIL` / `PGADMIN_DEFAULT_PASSWORD` z `.env`, a następnie dodaj serwer: host `db`, port `5432` (port wewnątrz sieci Dockera, nie 5433), baza, użytkownik i hasło z `POSTGRES_*`.
 
@@ -166,7 +172,7 @@ Przepływ żądania:
 2. `Routing::dispatch()` porównuje adres z listą tras (białą listą). Ścieżka trasy jest zamieniana na wyrażenie regularne, np. `/venues/{id}` → `~^/venues/(?P<id>\d+)$~`, więc `{id}` przyjmuje tylko cyfry.
 3. Dla pierwszej pasującej trasy router tworzy obiekt kontrolera i wywołuje jego akcję, przekazując parametry z adresu (`/venues/2` → `VenueController::show(2)`).
 4. Kontroler wywołuje odziedziczoną z `AppController` metodę `render()`, która udostępnia dane widokowi jako zmienne (`extract()`), wykonuje szablon z `public/views/` do bufora (`ob_start()` / `ob_get_clean()`) i wstawia wynik jako `$content` do wspólnego dokumentu `public/views/layout.html.php`. Layout zawiera `<head>`, arkusze stylów, przełącznik motywu i skrypty, więc widoki opisują już tylko treść strony.
-5. Gdy żadna trasa nie pasuje, `index.php` ustawia status 404 i wyświetla widok `not-found`.
+5. Gdy żadna trasa nie pasuje, `index.php` ustawia status 404 i wyświetla widok `not-found`. Gdy adres pasuje do trasy, ale metoda nie (np. `PUT /login`), albo akcja ma nad sobą adnotację `#[AllowMethods]` bez tej metody, odpowiedź to 405 z nagłówkiem `Allow` (Laboratorium 12) – router sprawdza adnotację, zanim utworzy kontroler.
 
 Klasy nie są ładowane ręcznie przez `require_once`. `index.php` wczytuje tylko `vendor/autoload.php` (a `src/Database.php` – plik ze stałymi `config.php`, który nie jest klasą), a autoloader Composera odnajduje plik klasy przy jej pierwszym użyciu, według reguł PSR-4 z `composer.json`:
 
@@ -183,7 +189,7 @@ Bardziej szczegółowe reguły (np. `App\Controller\`, `App\Model\`) mają pierw
 | Element | Plik | Odpowiedzialność |
 |---|---|---|
 | Front Controller | `public/index.php` | Konfiguracja błędów i strefy czasowej, start sesji z bezpiecznym ciasteczkiem (Laboratorium 9), rejestracja tras, uruchomienie routera, obsługa 404 i 500 |
-| Router | `src/Routing.php` | Dopasowanie metody (`get()`, `post()`, a od Laboratorium 11 także `patch()` i `delete()`) i adresu do kontrolera i akcji |
+| Router | `src/Routing.php`, `src/AllowMethods.php` | Dopasowanie metody (`get()`, `post()`, a od Laboratorium 11 także `patch()` i `delete()`) i adresu do kontrolera i akcji; atrybut `#[AllowMethods]` nad akcją ogranicza jej metody HTTP, a znany adres z inną metodą dostaje 405 (Laboratorium 12) |
 | Kontroler bazowy | `src/controllers/AppController.php` | Wspólne renderowanie widoków i stron błędów, `isPost()`, `redirect()`, komunikaty statusu; odpowiedzi API z Laboratorium 11: `json()` (kod, nagłówek `Content-Type: application/json` i treść) i `noContent()` (204 bez treści); jedno połączenie z bazą na żądanie (`database()`); sesja z Laboratorium 9: `requireLogin()`, `csrfToken()`, `isCsrfTokenValid()`, `requireCsrfToken()` (strona 403 dla `POST` bez poprawnego tokenu), `postedCsrfToken()`, `denyAccess()` (strona 403 i koniec żądania), `endSession()` (koniec sesji przy wylogowaniu i usunięciu konta), `currentUser()` (konto z `$_SESSION['user_id']` wczytane z bazy albo `null` dla gościa) i `loggedInUser()` (to samo konto dla stron wymagających logowania – gościa przekierowuje na `/login`); każdy widok dostaje `$currentUser` (nagłówek, menu konta, powitanie w panelu) i `$csrfToken`; strona błędu serwera dostaje `null`, bo nie może zależeć od bazy, która mogła zawieść |
 | Kontrolery | `src/controllers/*Controller.php` | Wybór widoku i danych dla danej trasy, koordynacja formularza i przekierowania; `UserApiController`, `HostRequestApiController`, `AdminApiController` i `ReservationApiController` nie renderują widoku, tylko odpowiadają JSON-em (endpointy `/api/users`, `/api/host/requests/{id}`, `/api/admin/applications/{id}`, `/api/admin/venues/{id}`, `/api/venues/{id}/reservations` i `/api/reservations/{id}/cancel`) |
 | Formularze | `src/forms/*Form.php` | Dane wpisane przez użytkownika i reguły ich walidacji |
@@ -213,6 +219,7 @@ PostgreSQL 17 działa w usłudze `db`, a PHP łączy się z nią przez PDO (`pdo
 | `08-demo-data.sql` | Dane demonstracyjne (10 kont, 5 lokali, okna, 3 firmy i 3 wnioski) |
 | `09-add-dictionary-order.sql` | Kolejność pozycji słowników na stronach (`sort_order`) |
 | `10-add-reservation-user.sql` | Najemca rezerwacji (`user_id`, klucz obcy do `users`); wcześniejsze rezerwacje dostają konto demo |
+| `11-create-login-attempts.sql` | Nieudane próby logowania (e-mail, adres IP, czas) do limitu prób – Security Bingo A4 i E5 (Laboratorium 12) |
 
 ```mermaid
 erDiagram
@@ -336,12 +343,18 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at "ustawia wyzwalacz"
     }
+    LOGIN_ATTEMPTS {
+        bigint id PK
+        varchar email "bez klucza obcego"
+        inet ip_address
+        timestamptz attempted_at
+    }
 ```
 
 ### Projekt bazy krok po kroku (przepis z wykładu)
 
-1. **Zakres danych.** Baza przechowuje: konta (imię, nazwisko, e-mail, hash hasła, role najemcy, gospodarza i administratora, blokadę, ostatnią aktywność); lokale (nazwę, typ, adres, dzielnicę, położenie na mapie, opis, sposób wejścia, status weryfikacji, gospodarza); dozwolone cele i udogodnienia lokalu z dopiskiem gospodarza; okna dostępności (dni, godziny, tryb, liczbę miejsc albo osób, cenę za godzinę, minimalny czas); rezerwacje (lokal, tryb, cel, dzień, godziny, liczbę miejsc, status); wnioski o rolę gospodarza (telefon, firmę z NIP-em, pierwszy lokal, opis, status, datę decyzji).
-2. **Grupowanie obiektów.** Każdy obiekt ma własną tabelę: `users`, `venues`, `availability_windows`, `reservations`, `host_applications`, `companies`, a stałe listy wartości – słowniki `venue_types`, `purposes`, `amenities`. Związki wiele-do-wielu (lokal – cel, lokal – udogodnienie) i dni okna to tabele łączące `venue_purposes`, `venue_amenities`, `window_days`.
+1. **Zakres danych.** Baza przechowuje: konta (imię, nazwisko, e-mail, hash hasła, role najemcy, gospodarza i administratora, blokadę, ostatnią aktywność); lokale (nazwę, typ, adres, dzielnicę, położenie na mapie, opis, sposób wejścia, status weryfikacji, gospodarza); dozwolone cele i udogodnienia lokalu z dopiskiem gospodarza; okna dostępności (dni, godziny, tryb, liczbę miejsc albo osób, cenę za godzinę, minimalny czas); rezerwacje (lokal, tryb, cel, dzień, godziny, liczbę miejsc, status); wnioski o rolę gospodarza (telefon, firmę z NIP-em, pierwszy lokal, opis, status, datę decyzji); nieudane próby logowania (e-mail, adres IP, czas – Laboratorium 12).
+2. **Grupowanie obiektów.** Każdy obiekt ma własną tabelę: `users`, `venues`, `availability_windows`, `reservations`, `host_applications`, `companies`, `login_attempts` (nieudane logowania, Laboratorium 12), a stałe listy wartości – słowniki `venue_types`, `purposes`, `amenities`. Związki wiele-do-wielu (lokal – cel, lokal – udogodnienie) i dni okna to tabele łączące `venue_purposes`, `venue_amenities`, `window_days`.
 3. **Klucz główny.** Każda tabela go ma: obiekty – liczbowe `id` nadawane przez bazę (`GENERATED ALWAYS AS IDENTITY`, w `users` `BIGSERIAL` z Laboratorium 9); słowniki – kod używany w aplikacji (`code`); firmy – NIP, który jednoznacznie je wskazuje; tabele łączące – klucz złożony z obu kolumn, np. `(venue_id, purpose)`, więc ten sam cel nie trafi do lokalu dwa razy. Dopisek udogodnienia (`note`) zależy od całego klucza `(venue_id, amenity)`, a nie od jego części.
 4. **Dane atomowe.** Adres to osobne kolumny `street`, `building_number`, `unit_number`, `postal_code`, `city` (plus nieobowiązkowa `district`), imię i nazwisko to `first_name` i `last_name` (w instrukcji Laboratorium 9 jest jedna kolumna `name`), a dni okna, cele i udogodnienia są osobnymi wierszami zamiast listy w jednej kolumnie.
 5. **Zależności przechodnie.** Nazwa firmy zależy od NIP-u, a nie od wniosku, więc jest w tabeli `companies`, a wniosek wskazuje firmę kolumną `company_nip`. Imię i nazwisko wnioskodawcy oraz gospodarza lokalu są tylko w `users` (wniosek i lokal przechowują `user_id` / `host_id`). Nazwy typów, celów i udogodnień są w słownikach, a ceny w oknach dostępności, bo gospodarz może mieć kilka okien w jednym trybie z różnymi cenami. Kwoty rezerwacji nie są zapisywane – wynikają z godzin, liczby miejsc i ceny okna.
@@ -350,7 +363,7 @@ erDiagram
    - `ON DELETE RESTRICT` – słowniki i firmy: nie da się usunąć typu, celu, udogodnienia ani firmy, na które wskazuje jakiś wiersz;
    - `ON UPDATE CASCADE` – przy słownikach i firmach: zmiana kodu albo poprawiony NIP przechodzą do wszystkich wierszy, które na nie wskazują. Przy liczbowych `id` `ON UPDATE` zostaje domyślne, bo identyfikatory nadaje baza i się nie zmieniają.
 
-   `reservations` z Laboratorium 7 dostaje klucze obce do `venues` i `purposes` osobnym skryptem `07`, bo powstała przed tymi tabelami, a klucz do najemcy (`user_id`, `ON DELETE CASCADE`) – skryptem `10`, razem z kodem, który zapisuje rezerwację na konto.
+   `reservations` z Laboratorium 7 dostaje klucze obce do `venues` i `purposes` osobnym skryptem `07`, bo powstała przed tymi tabelami, a klucz do najemcy (`user_id`, `ON DELETE CASCADE`) – skryptem `10`, razem z kodem, który zapisuje rezerwację na konto. `login_attempts` (skrypt `11`) nie ma klucza obcego do `users`: liczy także próby na adresy, dla których nie ma konta, a zapisany e-mail jest wpisanym tekstem, nie odwołaniem do konta.
 
 **Ograniczenia.** `CHECK` pilnują wartości, którymi steruje kod (tryby, statusy, dni 1–7, godziny, dodatnie ceny i liczby miejsc, kod pocztowy `00-000`, NIP z 10 cyfr, minimalny czas nie dłuższy niż okno) – np. `INSERT` ze statusem `'expired'` baza odrzuca błędem `reservations_status_check`, a cel spoza słownika – błędem klucza obcego `reservations_purpose_fkey`. `venues_complete_check` pozwala zapisać szkic z samą nazwą, ale lokal wysłany do weryfikacji musi mieć typ, adres, położenie i opis. Unikalny indeks `users_email_unique` (z Laboratorium 9) blokuje dwa konta z tym samym e-mailem niezależnie od wielkości liter, a częściowy indeks `host_applications_one_pending` – drugi oczekujący wniosek tej samej osoby. Indeksy na `status` i kluczach obcych przyspieszają filtry list i złączenia (np. oczekujące prośby, lokale do akceptacji).
 
@@ -388,6 +401,9 @@ Wszystkie strony czytają dane z tabel z diagramu i zapisują do nich formularze
 | Operacja | Metoda | Tabele |
 |---|---|---|
 | Prośba o rezerwację | `ReservationApiController::create()` | `venues` (blokada wiersza `FOR UPDATE`), `reservations` (odczyt zajętości i `INSERT`) |
+| Logowanie | `SecurityController::attemptLogin()` | `login_attempts` (blokada pary e-mail + IP przez `pg_advisory_xact_lock()`, odczyt prób, `INSERT` albo `DELETE`), `users` (odczyt konta) |
+
+**Blokada przy logowaniu (Laboratorium 12).** Limit prób logowania ma ten sam problem co rezerwacja: najpierw trzeba policzyć nieudane próby, a dopiero potem sprawdzić hasło i zapisać porażkę. Bez blokady kilka żądań wysłanych naraz widziało ten sam stan licznika i każde sprawdzało hasło (12 żądań naraz: 4 hasła zamiast 3). Dla e-maila, który nie ma konta, nie ma wiersza do `FOR UPDATE`, więc `attemptLogin()` otwiera transakcję i blokuje samą parę e-mail + IP (`LoginAttemptRepository::lock()`, `SELECT pg_advisory_xact_lock(hashtext(…))`); blokada znika przy `commit()`. Sprawdzone: z 12 żądań ze złym hasłem wysłanych równocześnie 3 dostały 422, a 9 – 429.
 
 Statusy zmieniają akcje aplikacji:
 
@@ -403,11 +419,12 @@ Przepływ od żądania do danych: przeglądarka → `public/index.php` i router 
 |---|---|---|
 | `VenueRepository` | `Venue`, `AvailabilityWindow` | lokale z gospodarzem (`JOIN users`) i kodami celów (`string_agg`), okna z dniami, udogodnienia z dopiskiem; filtry Odkrywaj (`EXISTS`, `ILIKE`); lokale gospodarza i lokale w danym statusie; decyzja administratora tylko o lokalu czekającym na akceptację (`decidePending()`); blokada wiersza lokalu na czas zapisu prośby (`FOR UPDATE`); odrzucenie lokali gospodarza, któremu odebrano rolę |
 | `ReservationRepository` | `Reservation`, `Occupancy` | CRUD z Laboratorium 7 z nazwą lokalu i najemcy (`JOIN venues`, `JOIN users`); rezerwacje konta; oczekujące prośby w lokalach gospodarza i decyzja o jednej z nich (`decidePendingForHost()` – jeden `UPDATE`); zajętość lokalu w najbliższych 7 dniach – `generate_series` rozpisuje rezerwację na godziny, a `SUM` i `bool_or` z `GROUP BY` dają zajęte miejsca i wynajem na wyłączność w każdej godzinie; odrzucenie próśb czekających na decyzję gospodarza, któremu odebrano rolę (`IN` z podzapytaniem o jego lokale) |
-| `UserRepository` | `User` | konto po e-mailu (bez wielkości liter), lista kont dla `GET /api/users` z frazą i grupą (`findAllForAdmin()`), blokada (`setBlocked()`), usunięcie konta, odebranie roli gospodarza (`update()`) |
+| `UserRepository` | `User` | jedna instancja na żądanie (`getInstance()`, singleton z Laboratorium 12); konto po e-mailu (bez wielkości liter), lista kont dla `GET /api/users` z frazą i grupą (`findAllForAdmin()`), blokada (`setBlocked()`), usunięcie konta, odebranie roli gospodarza (`update()`) |
 | `HostApplicationRepository` | `HostApplication` | oczekujące wnioski z kontem i firmą (`JOIN users`, `JOIN companies`), decyzje tylko o oczekujących wnioskach (`WHERE status = 'pending'`, zatwierdzenie w transakcji) |
 | `DictionaryRepository` | – | słowniki jako tablice kod => nazwa w kolejności `sort_order` (`FETCH_KEY_PAIR`) |
+| `LoginAttemptRepository` | – | blokada pary e-mail + IP do końca transakcji (`lock()`, `pg_advisory_xact_lock`), nieudane logowanie (`recordFailure()`), blokada formularza (`isLocked()` – co najmniej 3 próby dla pary e-mail + IP w ostatnich 15 minutach, ostatnia mniej niż 5 minut temu), wyczyszczenie prób po udanym logowaniu (`clear()`) |
 
-Kontroler tworzy repozytoria w konstruktorze ze wspólnym połączeniem z `AppController::database()` (jedno `new Database()` na żądanie); repozytorium wykonuje SQL wyłącznie przez `prepare()` i `execute()` z parametrami (`query()` tylko dla stałego zapytania bez danych z zewnątrz), więc dane użytkownika nie stają się częścią składni zapytania. Błąd połączenia kończy się stroną 500, a szczegóły trafiają do logu.
+Kontroler tworzy repozytoria w konstruktorze ze wspólnym połączeniem z `AppController::database()` (jedno `new Database()` na żądanie); `UserRepository` jest singletonem (Laboratorium 12) – kontrolery i `currentUser()` biorą go przez `UserRepository::getInstance()`, więc w jednym żądaniu jest jeden obiekt; repozytorium wykonuje SQL wyłącznie przez `prepare()` i `execute()` z parametrami (`query()` tylko dla stałego zapytania bez danych z zewnątrz), więc dane użytkownika nie stają się częścią składni zapytania. Błąd połączenia kończy się stroną 500, a szczegóły trafiają do logu.
 
 ## Routing
 
@@ -439,7 +456,8 @@ Kontroler tworzy repozytoria w konstruktorze ze wspólnym połączeniem z `AppCo
 | POST | `/api/admin/venues/{id}` | `AdminApiController::decideVenue` | JSON z nowym statusem lokalu (200) albo błąd (400, 403, 404, 422) |
 | POST | `/api/venues/{id}/reservations` | `ReservationApiController::create` | JSON z nową prośbą (201) albo błąd (400, 403, 404, 422 z błędami pól w `errors`) |
 | POST | `/api/reservations/{id}/cancel` | `ReservationApiController::cancel` | JSON z nowym statusem rezerwacji (200) albo błąd (403, 404, 409) |
-| – | każdy inny adres lub metoda | `DefaultController::notFound` (status 404) | `not-found` |
+| – | znany adres z inną metodą, np. `PUT /login`, `GET /logout` | `DefaultController::methodNotAllowed` (status 405, nagłówek `Allow`) | `error` |
+| – | każdy inny adres | `DefaultController::notFound` (status 404) | `not-found` |
 
 Parametry zapytania (query parameters):
 
@@ -449,52 +467,56 @@ Parametry zapytania (query parameters):
 | `/api/users` | `q`, `group` | Wyszukiwanie użytkowników po imieniu, nazwisku lub e-mailu i grupa (`all`, `hosts`, `blocked`), np. `/api/users?q=nowak&group=hosts`; nieznana grupa albo fraza dłuższa niż 100 znaków daje status 400 z błędem w JSON |
 | `/host`, `/host/apply`, `/admin/users`, `/account/password`, `/login` | `status` | Komunikat po przekierowaniu, wybierany z listy dozwolonych; nieznana wartość jest ignorowana |
 
-Sprawdzenie z terminala:
+Sprawdzenie z terminala (`-k` przyjmuje samopodpisany certyfikat z Laboratorium 12):
 
 ```bash
-curl -i http://localhost:8080/venues/2
+curl -ik https://localhost:8443/venues/2
 ```
 
 ```bash
-curl -i http://localhost:8080/venues/abc
+curl -ik https://localhost:8443/venues/abc
 ```
 
 ```bash
-curl -i "http://localhost:8080/venues?purpose=zzz"
+curl -ik "https://localhost:8443/venues?purpose=zzz"
 ```
 
-Drugi adres zwraca 404, bo `{id}` przyjmuje tylko cyfry. Pierwszy wyświetla widok lokalu, a panel rezerwacji wysyła prośbę przez Fetch API na `/api/venues/2/reservations`. Trzeci zwraca 400, bo cel spoza listy jest błędem. Lokal o id, którego nie ma w bazie (np. `/venues/99`), albo lokal jeszcze nieopublikowany (np. `/venues/4` z danych demo – czeka na akceptację) też zwraca 404.
+```bash
+curl -ik -X PUT https://localhost:8443/login
+```
+
+Drugi adres zwraca 404, bo `{id}` przyjmuje tylko cyfry. Pierwszy wyświetla widok lokalu, a panel rezerwacji wysyła prośbę przez Fetch API na `/api/venues/2/reservations`. Trzeci zwraca 400, bo cel spoza listy jest błędem. Lokal o id, którego nie ma w bazie (np. `/venues/99`), albo lokal jeszcze nieopublikowany (np. `/venues/4` z danych demo – czeka na akceptację) też zwraca 404. Czwarte zwraca 405 z nagłówkiem `Allow: GET, POST`, bo logowanie nie przyjmuje `PUT`.
 
 Endpointy `/api/users` (Laboratorium 11) zwracają JSON zamiast widoku – korzysta z nich strona `/admin/users` przez `users.js`. Są tylko dla administratora (gość i inne konto dostają 403 w JSON, a nie przekierowanie), a `PATCH` i `DELETE` wymagają tokenu CSRF w nagłówku `X-CSRF-Token`. Lista ma pola z instrukcji (`id`, `name`, `email`, `role`, `isBlocked`) i dwa dodatkowe: `hasPendingApplication` (konto ma wniosek o rolę gospodarza czekający na decyzję) i `lastSeenAt` (czas ostatniego logowania w formacie ISO 8601 albo `null`); niepoprawne `q` albo `group` dają 400. Ciało `PATCH` to `{"isBlocked": true}` albo `false`; własnego konta nie da się zablokować ani usunąć (422), a konto administratora i nieistniejące dają 404. Sprawdzenie z terminala (identyfikator sesji z ciasteczka `PHPSESSID` zalogowanego administratora, token z ukrytego pola `csrfToken` dowolnej strony – obu nie zapisuj w repozytorium):
 
 ```bash
-curl -i -H 'Accept: application/json' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' http://localhost:8080/api/users
+curl -ik -H 'Accept: application/json' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' https://localhost:8443/api/users
 ```
 
 ```bash
-curl -i -X PATCH -H 'Content-Type: application/json' -H 'X-CSRF-Token: TOKEN_Z_WIDOKU' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' -d '{"isBlocked": true}' http://localhost:8080/api/users/9/block
+curl -ik -X PATCH -H 'Content-Type: application/json' -H 'X-CSRF-Token: TOKEN_Z_WIDOKU' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' -d '{"isBlocked": true}' https://localhost:8443/api/users/9/block
 ```
 
 `POST /api/host/requests/{id}` (też Laboratorium 11) przyjmuje decyzję gospodarza o prośbie o rezerwację – korzysta z niego Panel gospodarza przez `decisions.js`. Ciało to `{"decision": "accept"}` albo `"reject"`, a token CSRF idzie w nagłówku `X-CSRF-Token`. Odpowiedź 200 ma `id` i nowy status (`accepted` albo `rejected`). Gość, najemca i administrator dostają 403 w JSON, ciało, które nie jest JSON-em – 400, inna decyzja – 422, a prośba nieistniejąca, z cudzego lokalu albo już z decyzją – 404. Sprawdzenie z terminala (sesja i token zalogowanego gospodarza, np. `piotr.nowak@example.com`; id oczekującej prośby z jego panelu):
 
 ```bash
-curl -i -X POST -H 'Content-Type: application/json' -H 'X-CSRF-Token: TOKEN_Z_WIDOKU' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' -d '{"decision": "accept"}' http://localhost:8080/api/host/requests/1
+curl -ik -X POST -H 'Content-Type: application/json' -H 'X-CSRF-Token: TOKEN_Z_WIDOKU' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' -d '{"decision": "accept"}' https://localhost:8443/api/host/requests/1
 ```
 
 `POST /api/admin/applications/{id}` i `POST /api/admin/venues/{id}` przyjmują decyzję administratora – korzysta z nich Panel administratora przez ten sam `decisions.js`. Ciało to `{"decision": "approve"}` albo `"reject"` dla wniosku i `{"decision": "publish"}` albo `"reject"` dla lokalu, token idzie w nagłówku `X-CSRF-Token`, a odpowiedź 200 ma `id` i nowy status (`approved` / `rejected` albo `published` / `rejected`). Gość, najemca i gospodarz dostają 403 w JSON, ciało, które nie jest JSON-em – 400, inna decyzja – 422, a wniosek lub lokal nieistniejący albo z decyzją – 404. Sprawdzenie z terminala (sesja i token administratora `admin@example.com`; id wniosku z jego panelu):
 
 ```bash
-curl -i -X POST -H 'Content-Type: application/json' -H 'X-CSRF-Token: TOKEN_Z_WIDOKU' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' -d '{"decision": "approve"}' http://localhost:8080/api/admin/applications/1
+curl -ik -X POST -H 'Content-Type: application/json' -H 'X-CSRF-Token: TOKEN_Z_WIDOKU' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' -d '{"decision": "approve"}' https://localhost:8443/api/admin/applications/1
 ```
 
 `POST /api/venues/{id}/reservations` i `POST /api/reservations/{id}/cancel` obsługują najemcę – korzystają z nich panel rezerwacji na stronie lokalu (`reservation.js`) i Moje rezerwacje (`reservations.js`). Ciało prośby to pola formularza rezerwacji, np. `{"mode": "seats", "purpose": "work", "date": "2026-12-18", "hours": ["18", "19"], "seats": "2"}` (liczby zamiast tekstu też są przyjmowane), a token idzie w nagłówku `X-CSRF-Token`. Poprawna prośba daje 201 z `id` i statusem `pending`, błędne pola – 422 z `error` i obiektem `errors` (komunikat pod nazwą pola, np. `"hours"`), ciało, które nie jest JSON-em – 400, a lokal nieistniejący albo nieopublikowany – 404. Anulowanie nie ma ciała; odpowiedź 200 ma `id` i status `cancelled`, rezerwacja nieistniejąca albo cudza daje 404, a odrzucona lub już anulowana – 409. Gość dostaje w obu 403 w JSON. Sprawdzenie z terminala (sesja i token zalogowanego najemcy, np. `marta.zielinska@example.com`; w `date` dzień od wtorku do piątku z najbliższego tygodnia – wtedy lokal 2 ma miejsca od 18:00; w adresie anulowania `id` z odpowiedzi 201):
 
 ```bash
-curl -i -X POST -H 'Content-Type: application/json' -H 'X-CSRF-Token: TOKEN_Z_WIDOKU' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' -d '{"mode": "seats", "purpose": "work", "date": "RRRR-MM-DD", "hours": ["18", "19"], "seats": "2"}' http://localhost:8080/api/venues/2/reservations
+curl -ik -X POST -H 'Content-Type: application/json' -H 'X-CSRF-Token: TOKEN_Z_WIDOKU' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' -d '{"mode": "seats", "purpose": "work", "date": "RRRR-MM-DD", "hours": ["18", "19"], "seats": "2"}' https://localhost:8443/api/venues/2/reservations
 ```
 
 ```bash
-curl -i -X POST -H 'X-CSRF-Token: TOKEN_Z_WIDOKU' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' http://localhost:8080/api/reservations/ID_Z_ODPOWIEDZI/cancel
+curl -ik -X POST -H 'X-CSRF-Token: TOKEN_Z_WIDOKU' -b 'PHPSESSID=IDENTYFIKATOR_SESJI' https://localhost:8443/api/reservations/ID_Z_ODPOWIEDZI/cancel
 ```
 
 ## Formularze i obsługa błędów
@@ -504,27 +526,27 @@ Przepływ formularza (wzorzec Post/Redirect/Get):
 1. Router kieruje `POST` do akcji kontrolera, a ta tworzy obiekt formularza z danych `$_POST`.
 2. `isValid()` uruchamia reguły z klasy formularza.
 3. Dane poprawne: `redirect()` odsyła status 303 na inny adres, więc odświeżenie strony nie wyśle formularza drugi raz. Komunikat pokazuje parametr `status`.
-4. Dane błędne: status 422 i ten sam widok z listą błędów, czerwonymi ramkami pól (`aria-invalid`) i zachowanymi wartościami. Hasło nigdy nie wraca do formularza.
+4. Dane błędne: status 422 i ten sam widok z listą błędów, czerwonymi ramkami pól (`aria-invalid`) i zachowanymi wartościami. Hasło nigdy nie wraca do formularza – kontroler czyści hasła w obiekcie formularza (`forgetPasswords()`) przed `render()`, więc widok ich w ogóle nie dostaje (Laboratorium 12).
 
 Wyjątek to panel rezerwacji: wysyła prośbę przez Fetch API (Laboratorium 11), więc zamiast przekierowania 303 i widoku z błędami dostaje JSON – 201 albo 422 z błędami pól, które `reservation.js` pokazuje na tej samej liście `.form-errors` i tymi samymi czerwonymi ramkami.
 
 **Walidacja w przeglądarce (Laboratorium 10).** Formularz z atrybutem `data-validate` sprawdza `public/js/form-validation.js`, zanim trafi do serwera – logowanie, rejestracja, „Zmień hasło”, „Usuń konto”, „Zostań gospodarzem”, „Dodaj lokal”, edycja lokalu i panel rezerwacji:
 
-- reguły pochodzą z atrybutów pól, które i tak opisują formularz (`required`, `minlength`, `maxlength`, `type="email"`, `pattern`, `min`, `max`, `step`), odczytywanych przez Constraint Validation API (`field.validity`); komunikat dla `pattern` i `step` jest w atrybucie `title` pola (np. „Podaj kod pocztowy w formacie 00-000.”); reguły bez odpowiednika w HTML mają własne atrybuty: `data-match` (powtórzenie hasła musi być takie samo jak pole o tym `id`), `data-differs` (nowe hasło musi być inne niż aktualne) i `data-required-group` (z pól wyboru o tej samej nazwie trzeba zaznaczyć co najmniej jedno – „Dozwolone cele”, dzień rezerwacji – albo co najmniej `data-min-checked` – godziny rezerwacji, tyle, ile wymaga okno gospodarza; liczą się tylko pola, które formularz wyśle, więc ukryty tryb rezerwacji jest pomijany); `data-field-label` zastępuje etykietę, gdy ta zawiera coś więcej niż nazwę pola (licznik miejsc w panelu rezerwacji);
+- reguły pochodzą z atrybutów pól, które i tak opisują formularz (`required`, `minlength`, `maxlength`, `type="email"`, `pattern`, `min`, `max`, `step`), odczytywanych przez Constraint Validation API (`field.validity`); komunikat dla `pattern` i `step` jest w atrybucie `title` pola (np. „Podaj kod pocztowy w formacie 00-000.”); reguły bez odpowiednika w HTML mają własne atrybuty: `data-match` (powtórzenie hasła musi być takie samo jak pole o tym `id`), `data-differs` (nowe hasło musi być inne niż aktualne), `data-max-bytes` (nowe hasło najwyżej 72 bajty UTF-8 liczone przez `TextEncoder`, jak `strlen()` na serwerze – Laboratorium 12) i `data-required-group` (z pól wyboru o tej samej nazwie trzeba zaznaczyć co najmniej jedno – „Dozwolone cele”, dzień rezerwacji – albo co najmniej `data-min-checked` – godziny rezerwacji, tyle, ile wymaga okno gospodarza; liczą się tylko pola, które formularz wyśle, więc ukryty tryb rezerwacji jest pomijany); `data-field-label` zastępuje etykietę, gdy ta zawiera coś więcej niż nazwę pola (licznik miejsc w panelu rezerwacji);
 - wiersz z `data-item-label` dodaje do komunikatów swój numer liczony przy każdym sprawdzeniu, np. „Okno 2: Uzupełnij pole „Od”.” – okna można dodawać i usuwać, a `add-venue.js` po każdej zmianie wysyła zdarzenie `change`, więc lista błędów od razu się przelicza;
 - przeglądarka nigdy nie jest surowsza od serwera: wzorce telefonu (`\+?[\d \-]{9,19}`), NIP-u (10 cyfr z dowolnymi myślnikami i spacjami) i kodu pocztowego są takie jak w `HostApplicationForm` i `AddressForm`, cena ma `max="99999"` jak `AvailabilityWindowForm`; reguły zależne od kilku pól – koniec okna po jego początku, nakładające się okna, minimum godzin krótsze niż okno, instrukcja wejścia przy przekazaniu klucza i liczba cyfr telefonu – sprawdza tylko serwer;
 - zdarzenie `submit`: przy błędach skrypt zatrzymuje wysłanie (`preventDefault()`), pokazuje listę `.form-errors` w tym samym miejscu i stylu co lista z serwera, oznacza pola `aria-invalid` i przenosi kursor do pierwszego błędnego pola;
 - zdarzenia `input` i `change`: po pierwszej próbie wysłania lista zmienia się razem z wpisywanym tekstem i zaznaczeniami – poprawione pole traci czerwoną ramkę, a jego komunikat znika; sprawdzenie jest odłożone przez `setTimeout()`, aż swoje zrobią inne skrypty strony (np. `reservation.js` zaznacza cały zakres godzin między dwiema klikniętymi);
-- komunikat z serwera, którego przeglądarka nie zna (np. zajęty e-mail, złe hasło, „Formularz wygasł…”), zostaje widoczny do następnej próby wysłania; w panelu rezerwacji błędy z odpowiedzi 422 znikają przy pierwszej zmianie, bo formularz był już raz wysłany i lista przelicza się na bieżąco;
+- komunikat z serwera, którego przeglądarka nie zna (np. złe hasło, blokada po nieudanych próbach logowania, „Formularz wygasł…”), zostaje widoczny do następnej próby wysłania; w panelu rezerwacji błędy z odpowiedzi 422 znikają przy pierwszej zmianie, bo formularz był już raz wysłany i lista przelicza się na bieżąco;
 - „Zapisz szkic” (`formnovalidate`) omija walidację tak samo jak bez JavaScriptu;
 - formularze wyszukiwania (nagłówek, panel użytkowników) nie mają miejsca na listę błędów, więc ich jedyna reguła – fraza do 100 znaków jak w `VenueFilterForm` i `UserFilterForm` – to `maxlength="100"`, które nie pozwala wpisać dłuższej frazy; cel i tryb w Odkrywaj to linki, a nie pola;
 - skrypt wyłącza dymki przeglądarki dopiero przy starcie (`form.noValidate = true`), więc bez JavaScriptu działa zwykła walidacja HTML, a serwer zawsze sprawdza wszystko sam – walidację w przeglądarce da się ominąć.
 
 | Klasa | Formularz | Najważniejsze reguły |
 |---|---|---|
-| `Form` | Klasa abstrakcyjna | Wspólne reguły: poprawny e-mail, nowe hasło (co najmniej 8 znaków i zgodne powtórzenie – rejestracja i zmiana hasła), wybór z listy, długość tekstu, dodatnia liczba, zakres pełnych godzin, poprawna data; odporność na tablice zamiast tekstu (`email[]=x`) |
-| `LoginForm` | Logowanie | Poprawny e-mail, niepuste hasło |
-| `RegisterForm` | Rejestracja | Niepuste imię i nazwisko (każde najwyżej 60 znaków), poprawny e-mail do 255 znaków, hasło co najmniej 8 znaków, zgodne powtórzenie hasła, zaakceptowany regulamin; zajęty e-mail sprawdza kontroler w bazie (`rejectTakenEmail()` dodaje błąd przy polu) |
+| `Form` | Klasa abstrakcyjna | Wspólne reguły: poprawny e-mail (do 100 znaków, przy logowaniu do 255), tekst bez znaków sterujących i błędnego UTF-8, hasło do sprawdzenia (niepuste, do 255 bajtów – logowanie, aktualne hasło), nowe hasło (od 8 znaków do 72 bajtów, bez bajtu NUL, zgodne powtórzenie – rejestracja i zmiana hasła; limity w bajtach liczy `strlen()` jak w Laboratorium 12), wybór z listy, długość tekstu, dodatnia liczba, zakres pełnych godzin, poprawna data; odporność na tablice zamiast tekstu (`email[]=x`) |
+| `LoginForm` | Logowanie | Poprawny e-mail do 255 znaków (długość kolumny, żeby nie odciąć kont założonych przed limitem 100), niepuste hasło do 255 bajtów |
+| `RegisterForm` | Rejestracja | Niepuste imię i nazwisko (każde najwyżej 60 znaków), poprawny e-mail do 100 znaków, hasło od 8 znaków do 72 bajtów, zgodne powtórzenie hasła, zaakceptowany regulamin; zajęty e-mail sprawdza kontroler w bazie i kończy rejestrację tym samym przekierowaniem co nowe konto |
 | `ReservationForm` | Prośba o rezerwację | Tryb, w którym gospodarz ma okno, cel dozwolony w lokalu, dzień z najbliższych 7 dni i z dni okna, co najmniej tyle godzin, ile wymaga okno (domyślnie 2), idących jedna po drugiej, niezajętych przez inne prośby, a dziś – takich, które jeszcze się nie zaczęły (`firstBookableHour()`: o 14:20 pierwsza wolna to 15:00, strefa `Europe/Warsaw` z `public/index.php`); w trybie „Miejsca do pracy” co najmniej 1 miejsce i nie więcej, niż jest wolnych w każdej wybranej godzinie (`Occupancy`) |
 | `HostApplicationForm` | Zostań gospodarzem | Nazwa firmy, nazwa lokalu, opis (niepuste, z limitem długości), telefon z co najmniej 9 cyframi i najwyżej 20 znakami, NIP z 10 cyfr (myślniki i spacje są usuwane przed zapisem), typ lokalu ze słownika, adres (`AddressForm`), zaakceptowany regulamin; imię i nazwisko pochodzą z konta |
 | `VenueForm` | Dodaj lokal, edycja lokalu | `fromVenue()` wypełnia formularz edycji zapisanym lokalem. Szkic wymaga tylko nazwy, ale to, co wpisano, musi być poprawne (np. adres wpisany częściowo trzeba uzupełnić, puste wiersze okien są pomijane). Wysłanie do weryfikacji: typ ze słownika, adres, współrzędne pinezki (liczby w zakresie szerokości i długości geograficznej), opis, co najmniej jeden cel ze słownika, poprawne okna, instrukcja wejścia przy przekazaniu klucza |
@@ -532,20 +554,22 @@ Wyjątek to panel rezerwacji: wysyła prośbę przez Fetch API (Laboratorium 11)
 | `AvailabilityWindowForm` | Okno dostępności | Dni, godziny, tryb, liczba miejsc 1–1000, cena większa od zera (także z przecinkiem, np. 15,50), minimum godzin nie dłuższe niż okno; `overlaps()` wykrywa okna o wspólnym dniu i przecinających się godzinach; `weekdays()` zamienia wybór dni (pon–pt, pon–sob, pon–nd, pon–czw, wt–pt, sob–nd albo jeden dzień) na wiersze `window_days`, a `inputFrom()` robi odwrotnie przy edycji |
 | `VenueFilterForm` | Filtry w Odkrywaj (GET) | Fraza do 100 znaków, cel i tryb z listy (domyślnie praca i miejsce do pracy) |
 | `UserFilterForm` | Filtry listy użytkowników (`GET /api/users`) | Fraza do 100 znaków, grupa z listy (domyślnie wszyscy) |
-| `ChangePasswordForm` | Zmień hasło | Niepuste aktualne hasło, nowe hasło co najmniej 8 znaków i inne niż aktualne, zgodne powtórzenie; zgodność aktualnego hasła z bazą sprawdza kontroler (`rejectCurrentPassword()` dodaje błąd przy polu) |
-| `DeleteAccountForm` | Usuń konto | Niepuste hasło, zaznaczone potwierdzenie; zgodność hasła z bazą sprawdza kontroler (`rejectPassword()`) |
+| `ChangePasswordForm` | Zmień hasło | Niepuste aktualne hasło do 255 bajtów, nowe hasło od 8 znaków do 72 bajtów i inne niż aktualne, zgodne powtórzenie; zgodność aktualnego hasła z bazą sprawdza kontroler (`rejectCurrentPassword()` dodaje błąd przy polu) |
+| `DeleteAccountForm` | Usuń konto | Niepuste hasło do 255 bajtów, zaznaczone potwierdzenie; zgodność hasła z bazą sprawdza kontroler (`rejectPassword()`) |
 
 | Status | Kiedy |
 |---|---|
 | 303 | Poprawny formularz – przekierowanie (`redirect()`); gość na stronie wymagającej logowania – przekierowanie na `/login` |
 | 400 | Niepoprawne filtry w adresie strony albo w zapytaniu `GET /api/users`, ciało `PATCH /api/users/{id}/block`, `POST /api/host/requests/{id}`, decyzji administratora (`POST /api/admin/…`) albo prośby o rezerwację (`POST /api/venues/{id}/reservations`), które nie jest JSON-em (wszystkie poza filtrami w adresie strony – błąd w JSON) |
-| 403 | Formularz `POST` wysłany bez poprawnego tokenu CSRF, logowanie na zablokowane konto, panel administratora, panel użytkowników i odebranie roli gospodarza wysłane z konta bez roli administratora, `/api/users` i decyzje administratora (`POST /api/admin/applications/{id}`, `POST /api/admin/venues/{id}`) wysłane przez gościa albo konto bez tej roli, `POST /api/host/requests/{id}` wysłane przez gościa albo konto bez roli gospodarza, prośba o rezerwację i anulowanie rezerwacji (`POST /api/venues/{id}/reservations`, `POST /api/reservations/{id}/cancel`) wysłane przez gościa, żądania API (`PATCH`, `DELETE`, `POST`) bez tokenu w nagłówku `X-CSRF-Token` (błąd w JSON), strona „Usuń konto” otwarta przez administratora |
-| 404 | Nieznany adres lub metoda, identyfikator niebędący liczbą, nieistniejący albo nieopublikowany lokal, nieistniejąca lub cudza rezerwacja, prośba z cudzego lokalu albo już z decyzją, wniosek nieistniejący albo już z decyzją, lokal, który nie czeka na akceptację, nieistniejący użytkownik albo administrator |
+| 403 | Formularz `POST` wysłany bez poprawnego tokenu CSRF, logowanie i rejestracja przez HTTP z pominięciem przekierowania Nginx (strona „Wymagane HTTPS”), logowanie na zablokowane konto, panel administratora, panel użytkowników i odebranie roli gospodarza wysłane z konta bez roli administratora, `/api/users` i decyzje administratora (`POST /api/admin/applications/{id}`, `POST /api/admin/venues/{id}`) wysłane przez gościa albo konto bez tej roli, `POST /api/host/requests/{id}` wysłane przez gościa albo konto bez roli gospodarza, prośba o rezerwację i anulowanie rezerwacji (`POST /api/venues/{id}/reservations`, `POST /api/reservations/{id}/cancel`) wysłane przez gościa, żądania API (`PATCH`, `DELETE`, `POST`) bez tokenu w nagłówku `X-CSRF-Token` (błąd w JSON), strona „Usuń konto” otwarta przez administratora |
+| 404 | Nieznany adres, identyfikator niebędący liczbą, nieistniejący albo nieopublikowany lokal, nieistniejąca lub cudza rezerwacja, prośba z cudzego lokalu albo już z decyzją, wniosek nieistniejący albo już z decyzją, lokal, który nie czeka na akceptację, nieistniejący użytkownik albo administrator |
+| 405 | Znany adres wywołany inną metodą, np. `PUT /login` albo `GET /logout` (strona błędu z nagłówkiem `Allow`, Laboratorium 12) |
 | 409 | Anulowanie rezerwacji odrzuconej albo już anulowanej (błąd w JSON); ponowny wniosek o rolę gospodarza, gdy poprzedni czeka na decyzję; odebranie roli gospodarza kontu, które jej nie ma |
-| 422 | Błędne dane w formularzu `POST`, w tym zły e-mail lub hasło przy logowaniu, zajęty e-mail przy rejestracji i złe aktualne hasło przy zmianie hasła lub usuwaniu konta; w `/api/users` – `isBlocked` inne niż `true` albo `false` oraz próba zablokowania albo usunięcia własnego konta; w `POST /api/host/requests/{id}` – `decision` inne niż `accept` albo `reject`, a w decyzjach administratora – inne niż `approve` (wniosek) lub `publish` (lokal) albo `reject`; w `POST /api/venues/{id}/reservations` – błędne pola prośby (np. zajęte godziny, za dużo miejsc, dzień spoza najbliższego tygodnia) z komunikatami w `errors` albo ciało JSON, które nie jest obiektem (błąd w JSON) |
+| 422 | Błędne dane w formularzu `POST`, w tym zły e-mail lub hasło przy logowaniu i złe aktualne hasło przy zmianie hasła lub usuwaniu konta; w `/api/users` – `isBlocked` inne niż `true` albo `false` oraz próba zablokowania albo usunięcia własnego konta; w `POST /api/host/requests/{id}` – `decision` inne niż `accept` albo `reject`, a w decyzjach administratora – inne niż `approve` (wniosek) lub `publish` (lokal) albo `reject`; w `POST /api/venues/{id}/reservations` – błędne pola prośby (np. zajęte godziny, za dużo miejsc, dzień spoza najbliższego tygodnia) z komunikatami w `errors` albo ciało JSON, które nie jest obiektem (błąd w JSON) |
+| 429 | Logowanie po 3 nieudanych próbach dla tego samego e-maila i adresu IP – przez 5 minut, także z poprawnym hasłem (Laboratorium 12) |
 | 500 | Nieoczekiwany błąd, np. brak połączenia z bazą – strona bez szczegółów technicznych; żądanie do `/api/…` dostaje zamiast strony JSON `{"error": "Błąd serwera. Spróbuj ponownie za chwilę."}` |
 
-Błędy wykonania: `public/index.php` wyłącza `display_errors` i zamienia ostrzeżenia PHP na wyjątki, a blok `try/catch` wokół routera zapisuje wyjątek w logu (`docker compose logs php`), czyści bufor z niedokończonym widokiem i pokazuje stronę 500 (adresy `/api/…` dostają błąd 500 w JSON).
+Błędy wykonania: `public/index.php` wyłącza `display_errors` (od Laboratorium 12 to samo robi dla całego PHP `docker/php/conf.d/error_reporting.ini`) i zamienia ostrzeżenia PHP na wyjątki, a blok `try/catch` wokół routera zapisuje wyjątek w logu (`docker compose logs php`), czyści bufor z niedokończonym widokiem i pokazuje stronę 500 (adresy `/api/…` dostają błąd 500 w JSON).
 
 Strony 404 i błędów (`not-found`, `error`) mają wspólny nagłówek z nawigacją i stopkę, więc z każdej z nich można przejść do innej części aplikacji. Kontroler nie musi przekazywać im `$activeNav` – `render()` podaje pustą wartość, gdy jej brakuje, i żadna zakładka nie jest wtedy oznaczona jako bieżąca.
 
@@ -556,16 +580,17 @@ Dane wyświetlane z powrotem w HTML przechodzą przez `htmlspecialchars()`, wię
 Przepływ logowania (Laboratorium 9):
 
 ```text
-przeglądarka → POST /login → public/index.php (start sesji) → Routing → SecurityController::login()
-  → LoginForm (walidacja) → UserRepository::findByEmail() i findPasswordHash() → password_verify()
+przeglądarka → POST https://…/login → public/index.php (start sesji) → Routing (#[AllowMethods]) → SecurityController::login()
+  → HTTPS? → LoginForm (walidacja) → LoginAttemptRepository::isLocked()
+  → UserRepository::findByEmail() i findPasswordHash() → password_verify()
   → session_regenerate_id(true) + $_SESSION → przekierowanie 303 do /venues
 ```
 
-- **Sesja** startuje w jednym miejscu – w `public/index.php`, przed routingiem. Ciasteczko `PHPSESSID` jest sesyjne (`lifetime` 0, znika po zamknięciu przeglądarki), ma `HttpOnly` i `SameSite=Lax`, a na HTTPS także `Secure`. Zawiera tylko identyfikator; dane są na serwerze w `$_SESSION`: `user_id`, `user_email`, `user_name`, `logged_in_at` i `csrf_token`.
-- **Uwierzytelnianie** (kim jesteś?): rejestracja zapisuje w bazie tylko wynik `password_hash($password, PASSWORD_DEFAULT)` (kolumna `password_hash`, 255 znaków, żeby zmieścił się także hash po zmianie domyślnego algorytmu), a logowanie sprawdza hasło przez `password_verify()`. Nieznany e-mail i złe hasło dają ten sam komunikat, więc formularz nie zdradza, czy konto istnieje. Po zalogowaniu identyfikator sesji jest wymieniany (`session_regenerate_id(true)`), co chroni przed przejęciem sesji ustawionej wcześniej (session fixation).
+- **Sesja** startuje w jednym miejscu – w `public/index.php`, przed routingiem. Ciasteczko `PHPSESSID` jest sesyjne (`lifetime` 0, znika po zamknięciu przeglądarki), ma `HttpOnly`, `SameSite=Lax` i zawsze `Secure` (Laboratorium 12 – aplikacja działa tylko przez HTTPS). Zawiera tylko identyfikator; dane są na serwerze w `$_SESSION`: `user_id`, `user_email`, `user_name`, `logged_in_at` i `csrf_token`.
+- **Uwierzytelnianie** (kim jesteś?): rejestracja zapisuje w bazie tylko wynik `password_hash($password, PASSWORD_DEFAULT)` (kolumna `password_hash`, 255 znaków, żeby zmieścił się także hash po zmianie domyślnego algorytmu), a logowanie sprawdza hasło przez `password_verify()`. Nieznany e-mail i złe hasło dają ten sam komunikat, a dla nieznanego e-maila `password_verify()` działa na stałym hashu, więc ani komunikat, ani czas odpowiedzi nie zdradzają, czy konto istnieje. Po 3 nieudanych próbach dla tego samego e-maila i adresu IP formularz przez 5 minut odpowiada 429 („Zbyt wiele nieudanych prób logowania…”), także przy poprawnym haśle i także przy wielu żądaniach wysłanych naraz (opis „Blokada przy logowaniu”); każda nieudana próba trafia do logu (`Failed login for … from IP …`), a próba w czasie blokady jako `Locked login for … from IP …`, zawsze bez hasła (Laboratorium 12). Po zalogowaniu identyfikator sesji jest wymieniany (`session_regenerate_id(true)`), co chroni przed przejęciem sesji ustawionej wcześniej (session fixation).
 - **Autoryzacja** (co wolno?): każda chroniona akcja sprawdza sesję i rolę z bazy na serwerze, także przy `POST` – samo ukrycie linku nie wystarcza. Zablokowane konto nie zaloguje się, a jeśli było zalogowane, `currentUser()` przy następnym żądaniu czyści jego sesję.
 - **CSRF**: `csrfToken()` tworzy jeden losowy token na sesję (`random_bytes(32)`), widoki dostają go jako `$csrfToken`, a `partials/csrf-field.html.php` wstawia go jako ukryte pole. Token ma każdy formularz `POST`, a serwer porównuje go z tokenem sesji przez `hash_equals()`. Bez poprawnego tokenu logowanie i rejestracja pokazują formularz z komunikatem „Formularz wygasł…”, wylogowanie kończy się tekstem z instrukcji, a pozostałe akcje – stroną 403 z tym samym komunikatem (`requireCsrfToken()` na początku każdej akcji formularza przyjmującej `POST`, po sprawdzeniu logowania i roli, więc gość nadal trafia na logowanie). We wszystkich tych przypadkach status to 403. Token przysłany jako tablica (`csrfToken[]=x`) jest traktowany jak pusty. Żądania `fetch()` z Laboratorium 11 (`PATCH` i `DELETE` w `/api/users`, `POST /api/host/requests/{id}`, `POST /api/admin/applications/{id}`, `POST /api/admin/venues/{id}`, `POST /api/venues/{id}/reservations`, `POST /api/reservations/{id}/cancel`) wysyłają ten sam token w nagłówku `X-CSRF-Token` z atrybutu `data-csrf-token` widoku; bez niego endpoint odpowiada 403 w JSON.
-- **Unikalny e-mail**: rejestracja najpierw szuka konta przez `findByEmail()`, a gdy dwa żądania z tym samym adresem przejdą to sprawdzenie w tej samej chwili, drugi `INSERT` zatrzymuje unikalny indeks `users_email_unique` na `LOWER(email)` – kontroler łapie `PDOException` z kodem `23505` i pokazuje ten sam błąd przy polu e-mail zamiast strony 500.
+- **Unikalny e-mail**: rejestracja najpierw szuka konta przez `findByEmail()`, a gdy dwa żądania z tym samym adresem przejdą to sprawdzenie w tej samej chwili, drugi `INSERT` zatrzymuje unikalny indeks `users_email_unique` na `LOWER(email)` – kontroler łapie `PDOException` z kodem `23505` i kończy rejestrację tym samym przekierowaniem co dla nowego konta zamiast strony 500.
 - **Zmiana hasła i usunięcie konta** zaczynają się od aktualnego hasła sprawdzanego przez `password_verify()` z hashem z bazy. Nowe hasło zapisuje się jako `password_hash()`, a identyfikator sesji jest wymieniany jak po zalogowaniu. Usunięte konto traci sesję tak samo jak przy wylogowaniu; jego inne sesje (np. w drugiej przeglądarce) wygasają przy następnym żądaniu, bo `currentUser()` nie znajdzie konta w bazie.
 - **Wylogowanie** (`POST /logout` – przycisk w menu konta jest formularzem, a nie linkiem) czyści `$_SESSION`, usuwa ciasteczko i sesję na serwerze (`session_destroy()`). Każda strona z sesją ma nagłówek `Cache-Control: no-store, no-cache, must-revalidate`, który PHP wysyła sam przy `session_start()` (domyślne ustawienie `session.cache_limiter = nocache`), więc „Wstecz” po wylogowaniu nie pokaże strony konta z pamięci przeglądarki – strona jest pobierana od nowa i przekierowuje na logowanie.
 - Przy logowaniu zapisuje się `last_seen_at`, czyli „Ostatnie logowanie” na liście w panelu użytkowników.
@@ -582,6 +607,50 @@ przeglądarka → POST /login → public/index.php (start sesji) → Routing →
 | Endpointy `/api/users` | 403 (JSON) | 403 (JSON) | 403 (JSON) | tak |
 | Decyzja o prośbie (`POST /api/host/requests/{id}`) | 403 (JSON) | 403 (JSON) | tak (prośby w swoich lokalach) | 403 (JSON) |
 | Decyzje administratora (`POST /api/admin/applications/{id}`, `POST /api/admin/venues/{id}`) | 403 (JSON) | 403 (JSON) | 403 (JSON) | tak |
+
+## Bezpieczeństwo (Security Bingo)
+
+Laboratorium 12 to plansza 25 zabezpieczeń logowania i rejestracji (kolumny A–E, wiersze 1–5). Każde pole ma kod z części „Wyjaśnienie” instrukcji; odstępstwa opisuje sekcja „Różnice względem konfiguracji z laboratorium”.
+
+| Pole | Zabezpieczenie | Gdzie w kodzie |
+|---|---|---|
+| A1 | SQL injection: zapytania tylko przez `prepare()` i `execute()` z parametrami | wszystkie repozytoria, np. `UserRepository::findByEmail()` |
+| B1 | Nieznany e-mail i złe hasło dają ten sam komunikat „Nieprawidłowy e-mail lub hasło.”, a dla nieznanego e-maila `password_verify()` sprawdza hasło ze stałym hashem, więc czas odpowiedzi też jest podobny | `SecurityController::verifyCredentials()` |
+| C1 | Format e-maila sprawdzany na serwerze przez `filter_var(…, FILTER_VALIDATE_EMAIL)` | `Form::requireEmail()` (logowanie i rejestracja) |
+| D1 | `UserRepository` jako singleton: jedna instancja na żądanie z `getInstance()`, konstruktor prywatny | `UserRepository::getInstance()` |
+| E1 | Tylko HTTPS: Nginx na porcie 443 z certyfikatem samopodpisanym, HTTP dostaje 301 na HTTPS; logowanie i rejestracja bez HTTPS pokazują stronę błędu 403 | `docker/nginx/`, `SecurityController::requireHttps()` |
+| A2 | Logowanie i rejestracja przyjmują dane tylko w `POST`, a `GET` renderuje widok; adnotacja `#[AllowMethods]` nad akcją – inna metoda dostaje 405 z nagłówkiem `Allow` | `src/AllowMethods.php`, `Routing::dispatch()`, `SecurityController` |
+| B2 | Token CSRF w formularzu logowania, porównywany przez `hash_equals()` | `partials/csrf-field.html.php`, `AppController::isCsrfTokenValid()` |
+| C2 | Token CSRF w formularzu rejestracji | jak B2 |
+| D2 | Limit długości wejścia przez `strlen()`: e-mail w rejestracji do 100 znaków (przy logowaniu do 255 – długość kolumny), nowe hasło do 72 bajtów (tyle czyta bcrypt), hasło do sprawdzenia do 255 bajtów; imię i nazwisko do 60 znaków liczonych przez `mb_strlen()`. Pola e-maila, imienia, nazwiska i nowego hasła mają `maxlength`, a nowe hasło także `data-max-bytes="72"` sprawdzane w przeglądarce przez `TextEncoder` | `Form::requireMaxBytes()`, `RegisterForm`, `form-validation.js` |
+| E2 | Hasła tylko jako hash z `password_hash()` (bcrypt), sprawdzane przez `password_verify()` | `SecurityController`, `AccountController` |
+| A3 | Hasła nie trafiają do logów: wpis o nieudanym logowaniu ma tylko e-mail i IP, a parametry z hasłem i hashem mają `#[\SensitiveParameter]`, więc ślad stosu wyjątku pokazuje zamiast nich `Object(SensitiveParameterValue)` | `Form`, `AccountController::passwordMatches()`, `UserRepository::create()` |
+| B3 | Nowy identyfikator sesji po zalogowaniu i zmianie hasła: `session_regenerate_id(true)` | `SecurityController::attemptLogin()`, `AccountController::password()` |
+| C3 | Ciasteczko sesji z flagą `HttpOnly` | `public/index.php` (`session_set_cookie_params()`) |
+| D3 | Ciasteczko sesji z flagą `Secure` – zawsze, bo aplikacja działa tylko przez HTTPS | `public/index.php` |
+| E3 | Ciasteczko sesji z `SameSite=Lax` | `public/index.php` |
+| A4 | Limit prób logowania: po 3 nieudanych próbach dla tego samego e-maila i adresu IP formularz przez 5 minut odpowiada 429 (liczą się próby z ostatnich 15 minut, zapisane w tabeli `login_attempts`); udane logowanie czyści licznik; sprawdzenie i zapis próby idą w transakcji z blokadą pary e-mail + IP, więc równoległe żądania nie sprawdzą więcej haseł | `LoginAttemptRepository`, `SecurityController::attemptLogin()` |
+| B4 | Nowe hasło ma co najmniej 8 znaków (rejestracja i zmiana hasła) | `Form::requireNewPassword()` |
+| C4 | Rejestracja sprawdza, czy e-mail jest w bazie, ale zajęty adres kończy się tym samym przekierowaniem i komunikatem co nowe konto; imię i nazwisko z błędnym UTF-8 albo znakami sterującymi dostają błąd formularza, zanim kontroler zajrzy do bazy (inaczej zapis nowego konta kończyłby się stroną 500 tylko dla wolnego adresu) | `SecurityController::attemptRegistration()` |
+| D4 | Dane w widokach przechodzą przez `htmlspecialchars()` (ochrona przed XSS) | wszystkie widoki |
+| E4 | Bez stack trace dla użytkownika: `display_errors=Off` i `log_errors=On` w konfiguracji PHP oraz `ini_set('display_errors', '0')`; błąd to strona 500 bez szczegółów, a bezpośredni adres szablonu (`/views/…`, także `/Views/…`) – 404 | `docker/php/conf.d/error_reporting.ini`, `public/index.php`, `docker/nginx/nginx.conf` |
+| A5 | Sensowne kody HTTP: 303, 400, 403, 404, 405, 409, 422, 429, 500 | tabela w sekcji „Formularze i obsługa błędów” |
+| B5 | Hasło nie trafia do widoku: kontroler czyści hasła w obiekcie formularza (`forgetPasswords()`) przed `render()` | `SecurityController`, `AccountController` |
+| C5 | Z bazy tylko potrzebne kolumny, bez `SELECT *`; model `User` nie ma hasha – hash czyta osobne zapytanie `findPasswordHash()` | `UserRepository` |
+| D5 | Wylogowanie niszczy sesję: czyści `$_SESSION`, usuwa ciasteczko i wywołuje `session_destroy()` | `AppController::endSession()` |
+| E5 | Każda nieudana próba logowania trafia do logu: `error_log("Failed login for $email from IP " . $_SERVER['REMOTE_ADDR'])`, a próba w czasie blokady jako `Locked login for …`, bez hasła (`docker compose logs php`) | `SecurityController::verifyCredentials()` |
+
+Sprawdzenie z terminala: pierwsze polecenie dostaje 301 z adresem HTTPS, drugie – 405 z nagłówkiem `Allow: POST`.
+
+```bash
+curl -i http://localhost:8080/login
+```
+
+```bash
+curl -ik https://localhost:8443/logout
+```
+
+Blokadę logowania widać w przeglądarce: po trzech próbach ze złym hasłem czwarta, nawet z poprawnym, kończy się komunikatem „Zbyt wiele nieudanych prób logowania…” (status 429), a `docker compose logs php` pokazuje trzy wpisy `Failed login for … from IP …` i jeden `Locked login for … from IP …`.
 
 ## Style CSS
 
@@ -657,7 +726,7 @@ Kontrast par kolorów (WCAG 2.1, wymagane 4,5:1 dla tekstu i 3:1 dla obrysu foku
 
 Obraz PHP zawiera moduły `pdo_pgsql`, `pgsql`, `gd` (z JPEG), `zip`, `bcmath`, `opcache`, `xdebug` oraz Composer 2. Limity uploadu w PHP: `upload_max_filesize` i `post_max_size` = 512M, `max_file_uploads` = 20 (plik `conf.d/mealplanner.ini`).
 
-**Xdebug (Laboratorium 6)** – debugowanie krok po kroku zamiast `var_dump()`. Ustawienia są w `docker/php/conf.d/xdebug.ini` (`mode=develop,debug`, `client_host=host.docker.internal`, `start_with_request=yes`), a `docker/php/conf.d/error_reporting.ini` ustawia `error_reporting=E_ALL`. Oba pliki są podpięte jako wolumeny usługi `php`, więc po ich zmianie wystarczy `docker compose up -d php`. Przy każdym żądaniu Xdebug łączy się z edytorem na porcie 9003:
+**Xdebug (Laboratorium 6)** – debugowanie krok po kroku zamiast `var_dump()`. Ustawienia są w `docker/php/conf.d/xdebug.ini` (`mode=develop,debug`, `client_host=host.docker.internal`, `start_with_request=yes`), a `docker/php/conf.d/error_reporting.ini` ustawia `error_reporting=E_ALL`, a od Laboratorium 12 także `display_errors=Off` i `log_errors=On` (błędy tylko w `docker compose logs php`). Oba pliki są podpięte jako wolumeny usługi `php`, więc po ich zmianie wystarczy `docker compose restart php` (`up -d` nie uruchamia kontenera od nowa, gdy zmienił się tylko podpięty plik). Przy każdym żądaniu Xdebug łączy się z edytorem na porcie 9003:
 
 - PhpStorm: *Settings → PHP → Debug* (port 9003), włącz nasłuchiwanie ikoną słuchawki na pasku narzędzi, a przy pierwszym połączeniu zmapuj katalog projektu na `/app`;
 - VS Code: rozszerzenie *PHP Debug* i w `.vscode/launch.json` konfiguracja `{ "name": "Xdebug", "type": "php", "request": "launch", "port": 9003, "pathMappings": { "/app": "${workspaceFolder}" } }`.
@@ -666,16 +735,17 @@ Ustaw breakpoint i odśwież stronę – edytor zatrzyma wykonanie w tym miejscu
 
 ## Różnice względem konfiguracji z laboratorium
 
-Pliki `docker-compose.yaml`, `docker/php/Dockerfile` i `docker/nginx/*` są zgodne z instrukcjami z laboratorium, z czterema wyjątkami:
+Pliki `docker-compose.yaml`, `docker/php/Dockerfile` i `docker/nginx/*` są zgodne z instrukcjami z laboratorium, z pięcioma wyjątkami:
 
 - usługa `php` ma `command: sh -c "composer dump-autoload && exec php-fpm"` – wolumen `.:/app` przykrywa katalog `/app` z obrazu, a `vendor/` nie jest w repozytorium, więc bez tego świeżo sklonowany projekt kończył się błędem o brakującym `vendor/autoload.php`; `exec` sprawia, że `php-fpm` zostaje głównym procesem kontenera (dostaje sygnał zatrzymania od `docker compose stop`); dodatkowo `.dockerignore` nie wpuszcza do obrazów `.env`, `.git` i `vendor/` (instrukcja go nie przewiduje, a `COPY . .` kopiowało hasła z `.env` do obrazu PHP);
 - z usługi `ollama` usunięto `gpus: all`, bo Docker Desktop na macOS zwraca błąd `could not select device driver "" with capabilities: [[gpu]]` i kontener nie startuje;
 - usługa `php` dostaje `MAPBOX_TOKEN` i `MAPBOX_STYLE` z `.env` (`environment`, jak `db` dostaje `POSTGRES_*`); PHP odczytuje je przez `getenv()`, więc token nie trafia do repozytorium;
-- usługa `ollama` i wolumen `ollama_data` są zakomentowane – uruchamianie modeli językowych w kontenerze (na CPU) wymaga kilku GB pamięci RAM, a Docker ma na tym komputerze do dyspozycji 7,7 GB. Usługa została dodana i uruchomiona zgodnie z zadaniem, a następnie wyłączona.
+- usługa `ollama` i wolumen `ollama_data` są zakomentowane – uruchamianie modeli językowych w kontenerze (na CPU) wymaga kilku GB pamięci RAM, a Docker ma na tym komputerze do dyspozycji 7,7 GB. Usługa została dodana i uruchomiona zgodnie z zadaniem, a następnie wyłączona;
+- usługa `server` ma od Laboratorium 12 drugi port (`${APP_HTTPS_PORT:-8443}:443`) i zmienną `APP_HTTPS_PORT`, a `docker/nginx/` – certyfikat i serwer HTTPS (opis przy Laboratorium 12 niżej).
 
 `docker/db/Dockerfile` (`FROM postgres:17-alpine`) jest wymagany przez `docker-compose.yaml`, ale instrukcja nie podaje jego treści.
 
-Xdebug z Laboratorium 6 jest dodany 1:1 według artykułu podlinkowanego w materiałach: `pecl install xdebug` i `docker-php-ext-enable xdebug` w `docker/php/Dockerfile`, pliki `xdebug.ini` i `error_reporting.ini` z artykułu w `docker/php/conf.d/` i te same dwa wolumeny w usłudze `php`. Różnice wynikają z obrazu projektu: artykuł używa `php:7.4-fpm` (Debian), a projekt `php:8.3-fpm-alpine`, w którym `pecl` potrzebuje narzędzi kompilacji (`$PHPIZE_DEPS`, `linux-headers`) – są instalowane tylko na czas instalacji i usuwane w tym samym kroku `RUN`. Kod jest w kontenerze w `/app` zamiast `/var/www/html`, dlatego edytor potrzebuje mapowania ścieżek. Artykuł opisuje PhpStorm; konfiguracja VS Code jest w sekcji „Konfiguracja PHP”, bo katalog `.vscode/` jest w `.gitignore`.
+Xdebug z Laboratorium 6 jest dodany 1:1 według artykułu podlinkowanego w materiałach: `pecl install xdebug` i `docker-php-ext-enable xdebug` w `docker/php/Dockerfile`, pliki `xdebug.ini` i `error_reporting.ini` z artykułu w `docker/php/conf.d/` (do `error_reporting.ini` doszły w Laboratorium 12 `display_errors=Off` i `log_errors=On`) i te same dwa wolumeny w usłudze `php`. Różnice wynikają z obrazu projektu: artykuł używa `php:7.4-fpm` (Debian), a projekt `php:8.3-fpm-alpine`, w którym `pecl` potrzebuje narzędzi kompilacji (`$PHPIZE_DEPS`, `linux-headers`) – są instalowane tylko na czas instalacji i usuwane w tym samym kroku `RUN`. Kod jest w kontenerze w `/app` zamiast `/var/www/html`, dlatego edytor potrzebuje mapowania ścieżek. Artykuł opisuje PhpStorm; konfiguracja VS Code jest w sekcji „Konfiguracja PHP”, bo katalog `.vscode/` jest w `.gitignore`.
 
 Szkielet MVC (`src/Routing.php`, `src/controllers/`, `public/views/`, `public/index.php`) i `composer.json` są zgodne 1:1 z instrukcjami z Laboratorium 2, z wyjątkiem zmian wymaganych przez wspólny layout z Laboratorium 5 (opisanych niżej). Composer jest w obrazie PHP od Laboratorium 1, a `.gitignore` już zawierał wpis `vendor/`, który obejmuje `/vendor/` z instrukcji.
 
@@ -710,7 +780,7 @@ Laboratorium 7 jest wykonane na tabeli `reservations` zamiast `projects`, a pote
 
 - `config.php` czyta użytkownika, hasło i nazwę bazy ze zmiennych `POSTGRES_*` (z `.env`, przekazanych usłudze `php` w `docker-compose.yaml`) zamiast stałych `'docker'` – instrukcja sama zaleca to dla prawdziwej aplikacji, a `.env` z Laboratorium 1 ma już te wartości. Wartości ze zmiennych wymagają `define()`, bo `const` przyjmuje tylko wyrażenia znane przed uruchomieniem; `DB_HOST` i `DB_PORT` zostały stałymi z instrukcji;
 - usługa `db` zostaje z Laboratorium 1 (obraz z `docker/db/Dockerfile`, port 5433, dane z `.env`); z bloku z Laboratorium 7 doszły wolumen na dane (podpięty zadeklarowany już `pg-data` zamiast nowego `postgres_data`) i `healthcheck` z `pg_isready` dla użytkownika i bazy z `.env`; katalog skryptów startowych (`/docker-entrypoint-initdb.d`) wskazuje na `database/` zamiast pustego `docker/db/` z Laboratorium 1, żeby `docker compose up` na pustej bazie od razu tworzył schemat i dane demonstracyjne zamiast ręcznego uruchamiania skryptu z kroku 4;
-- repozytorium tworzy kontroler w konstruktorze, jak w Laboratorium 9 (`$this->users`), a nie `index.php` (krok 10) – router tworzy kontrolery bez argumentów;
+- repozytorium tworzy kontroler w konstruktorze, jak w Laboratorium 9 (`$this->users`), a nie `index.php` (krok 10) – router tworzy kontrolery bez argumentów; `UserRepository` od Laboratorium 12 przez `getInstance()`;
 - repozytorium ma dodatkowo `findByStatus()` dla panelu gospodarza, a listę kolumn odczytu trzyma raz w stałej `SELECT` zamiast w każdej metodzie; `update()` zmienia tylko status, bo aplikacja nie edytuje innych pól wysłanej prośby; `delete()` jest zgodnie z zadaniem 5 (CRUD), ale aplikacja go nie wywołuje – anulowanie zmienia status, żeby historia rezerwacji została;
 - model `Reservation` ma obok `setId()` z instrukcji `setStatus()`, bo anulowanie zmienia status przed `update()`; akceptacja i odrzucenie (Laboratorium 11) zmieniają status jednym `UPDATE` w `decidePendingForHost()`;
 - tabela ma jeden dodatkowy indeks (`status`, filtr panelu gospodarza) zamiast dwóch – żadne zapytanie nie sortuje po `created_at`;
@@ -722,10 +792,10 @@ Laboratorium 7 jest wykonane na tabeli `reservations` zamiast `projects`, a pote
 
 Laboratorium 8 (mapowanie wyników zapytań na obiekty) nie ma listy zadań. Repozytoria mapują wiersze ręcznie, jak pierwszy przykład z instrukcji: `FETCH_ASSOC` daje tablicę, a metoda `mapRowTo…()` tworzy z niej model przez konstruktor; widoki korzystają tylko z getterów. Modele to encje w rozumieniu instrukcji (mają `id`, zmieniają status). `FETCH_CLASS` nie jest używany – omija konstruktor i wymaga publicznych właściwości, a modele mają prywatne, typowane pola. Przykład „obiekt = dane + logika” z instrukcji to w projekcie `Occupancy`: `ReservationRepository::findOccupancy()` zamienia wiersze zapytania o zajęte godziny na obiekt, a jego metody `freeSeats()` i `freeSeatsInHours()` liczą wolne miejsca – z tej samej logiki korzysta walidacja w `ReservationForm` i widok strony lokalu.
 
-Laboratorium 9 (logowanie i sesja) jest przeniesione 1:1 w tych miejscach: blok sesji w `public/index.php`, metody `requireLogin()`, `csrfToken()` i `isCsrfTokenValid()` w `AppController`, ukryte pole tokenu (`partials/csrf-field.html.php`), klucze `$_SESSION` z `session_regenerate_id(true)` oraz akcja `logout()`; z akcji `register()` – kolejność kroków (token, walidacja, sprawdzenie e-maila, `password_hash()`, `create()` z `RETURNING id`, przekierowanie na logowanie) i komunikaty błędów; tabela `users`, trasy, `isPost()` i `redirect()` były już wcześniej. Świadome różnice:
+Laboratorium 9 (logowanie i sesja) jest przeniesione 1:1 w tych miejscach: blok sesji w `public/index.php` (od Laboratorium 12 `'secure' => true` zamiast `$isHttps` – Security Bingo D3), metody `requireLogin()`, `csrfToken()` i `isCsrfTokenValid()` w `AppController`, ukryte pole tokenu (`partials/csrf-field.html.php`), klucze `$_SESSION` z `session_regenerate_id(true)` oraz akcja `logout()`; z akcji `register()` – kolejność kroków (token, walidacja, sprawdzenie e-maila, `password_hash()`, `create()` z `RETURNING id`, przekierowanie na logowanie – od Laboratorium 12 hash jest liczony przed sprawdzeniem e-maila, opis niżej) i komunikaty błędów; tabela `users`, trasy, `isPost()` i `redirect()` były już wcześniej. Świadome różnice:
 
-- logowanie i rejestracja przechodzą przez `LoginForm` i `RegisterForm` (walidacja i 422 jak w pozostałych formularzach) zamiast zmiennych z `$_POST` w kontrolerze; zły e-mail lub hasło i zajęty adres dają 422 zamiast 200, a brak tokenu – 403 jak w instrukcji;
-- `UserRepository::create()` przyjmuje imię i nazwisko osobno (kolumny `first_name`, `last_name`); naruszenie unikalnego indeksu przy zapisie kontroler zamienia na błąd formularza – instrukcja zaleca obsłużyć je jako wyjątek z bazy, ale nie podaje kodu;
+- logowanie i rejestracja przechodzą przez `LoginForm` i `RegisterForm` (walidacja i 422 jak w pozostałych formularzach) zamiast zmiennych z `$_POST` w kontrolerze; zły e-mail lub hasło dają 422 zamiast 200 (zajęty adres – od Laboratorium 12 przekierowanie jak przy nowym koncie), a brak tokenu – 403 jak w instrukcji;
+- `UserRepository::create()` przyjmuje imię i nazwisko osobno (kolumny `first_name`, `last_name`); naruszenie unikalnego indeksu przy zapisie kontroler łapie i kończy rejestrację jak dla zajętego adresu – instrukcja zaleca obsłużyć je jako wyjątek z bazy, ale nie podaje kodu;
 - `findByEmail()` z Laboratorium 7 zwraca model `User` bez hasha, a hash czyta osobna metoda `findPasswordHash()` – model trafia do każdego widoku, więc nie powinien nieść hasha;
 - po zalogowaniu przekierowanie prowadzi do `/venues` (Odkrywaj) zamiast `/projects`, a `user_name` w sesji to imię i nazwisko z dwóch kolumn;
 - zablokowane konto nie zaloguje się (403 z komunikatem po poprawnym haśle), a `currentUser()` usuwa z sesji konto zablokowane albo usunięte w trakcie sesji – instrukcja nie ma blokady kont;
@@ -802,6 +872,22 @@ Pinezka z adresu w formularzu lokalu (instrukcja jej nie ma) to żądanie `GET` 
 - zapytanie idzie po zdarzeniu `change` (po skończeniu edycji pola), a nie `input` przy każdym znaku, i dopiero gdy są ulica, numer budynku i miasto; licznik zapytań pomija odpowiedź na starszy adres, która przyszłaby po nowszej; otwarcie edycji nie wysyła zapytania, więc mapa zostaje przy zapisanej pinezce;
 - przy adresie znalezionym dokładnie mapa przybliża się na budynek, przy samej ulicy albo mieście pokazuje szerszą okolicę, a komunikat prosi o ustawienie pinezki ręcznie.
 
+Laboratorium 12 (Security Bingo) – kod z części „Wyjaśnienie” jest przeniesiony 1:1 tam, gdzie pasował do projektu: `getInstance()` z `??=` (D1), `empty($_SERVER['HTTPS'])` (E1), `strlen($email) > 100` (D2), flagi `httponly`, `secure` i `samesite` w `session_set_cookie_params()` (C3, D3, E3), `ini_set('display_errors', 0)` (E4), `error_log("Failed login for $email from IP ".$_SERVER['REMOTE_ADDR'])` (E5), `session_destroy()` (D5) i `strlen($password) < 8` (B4 – jako `mb_strlen()` z Laboratorium 9, żeby polska litera liczyła się jak jeden znak). Pola A1, B1, B2, C1, C2, B3, C3, D4, E2 i C5 projekt spełniał już od Laboratoriów 7–9. Świadome różnice:
+
+- `getInstance()` przyjmuje połączenie PDO – repozytorium od Laboratorium 9 dostaje je w konstruktorze (jedno połączenie na żądanie z `AppController::database()`); konstruktor jest prywatny, więc drugiej instancji nie da się utworzyć przez `new`, a kontrolery i `currentUser()` wołają `getInstance()` zamiast `new UserRepository(…)`;
+- zamiast `die("HTTPS required")` jest strona błędu 403 z komunikatem, jak zaleca komentarz w kodzie instrukcji (`requireHttps()` w `SecurityController`); certyfikat samopodpisany (`openssl req -x509`, ważny rok, `CN=localhost` z `subjectAltName` dla `localhost` i `127.0.0.1`) tworzy `docker/nginx/Dockerfile` przy budowaniu obrazu, więc klucz prywatny nie trafia do repozytorium; `nginx.conf` jest kopiowany jako szablon (`/etc/nginx/templates/default.conf.template`), bo przekierowanie potrzebuje portu HTTPS po stronie komputera (`APP_HTTPS_PORT`, domyślnie 8443 – port 443 wymaga na macOS i Linuksie uprawnień administratora), a obraz Nginx podstawia w szablonie tylko zdefiniowane zmienne środowiskowe, więc `$host` i `$request_uri` zostają zmiennymi Nginx;
+- adnotacja z A2 to atrybut PHP 8 `#[AllowMethods(['GET', 'POST'])]` (klasa `App\AllowMethods`) nad akcjami `login()`, `register()` i `logout()`, odczytywany przez `ReflectionMethod::getAttributes()` w `Routing::dispatch()`, zanim router utworzy kontroler; adres znanej trasy z inną metodą (np. `PUT /login`, `GET /logout`) dostaje 405 z nagłówkiem `Allow` zamiast dotychczasowego 404; `isGet()` / `isPost()` z przykładu to istniejący wzorzec `isPost()` z Laboratorium 9;
+- licznik `$failures` z A4 jest w tabeli `login_attempts` (skrypt `11`), bo zmienna w PHP znika z końcem żądania, a licznik w sesji atakujący zeruje, usuwając ciasteczko; zamiast `sleep(2)` po 5 próbach jest blokada z opisu E5 – po 3 nieudanych próbach dla pary e-mail + IP formularz przez 5 minut odpowiada 429 (liczą się próby z ostatnich 15 minut), bo `sleep()` zajmowałby proces PHP-FPM i nie zatrzymałby równoległych żądań; licznik, hasło i zapis próby idą w transakcji z `pg_advisory_xact_lock()` dla pary e-mail + IP, a dla nieznanego e-maila hasło jest sprawdzane ze stałym hashem (B1 – równy czas odpowiedzi); próba w czasie blokady trafia do logu jako `Locked login`, ale nie do tabeli, żeby nie przedłużać blokady;
+- D2 – poza e-mailem do 100 znaków limit ma też hasło: nowe do 72 bajtów, bo bcrypt bierze tylko 72 pierwsze bajty, a resztę pomija bez ostrzeżenia (polska litera zajmuje 2 bajty), a hasło do sprawdzenia (logowanie, aktualne hasło) do 255 bajtów, żeby nie odciąć kont z dłuższym hasłem sprzed tej zmiany; e-mail w rejestracji miał wcześniej limit 255 znaków (długość kolumny), a logowanie nadal go ma, żeby konto z dłuższym adresem sprzed tej zmiany mogło się zalogować; podpowiedzi przy nowym haśle mówią o bajtach, a przeglądarka liczy je przez `TextEncoder` (`data-max-bytes`); nowe hasło z bajtem NUL daje błąd formularza zamiast strony 500, bo `password_hash()` odrzuca je wyjątkiem;
+- komunikat z C4 mówi o wysłanych instrukcjach, ale wysyłka e-maili będzie dopiero w Laboratorium 13 – zajęty adres kończy się więc tym samym przekierowaniem na logowanie i tym samym komunikatem co nowe konto: „Jeśli ten adres nie miał jeszcze konta, zostało założone. Zaloguj się e-mailem i hasłem.” (wcześniej 422 z błędem przy polu e-mail); hash hasła jest liczony także dla zajętego adresu, żeby odpowiedź nie przychodziła wyraźnie szybciej; nieużywana już metoda `RegisterForm::rejectTakenEmail()` zniknęła; imię i nazwisko sprawdza `Form::requirePlainText()` (poprawne UTF-8, bez znaków sterujących), bo baza odrzucała taki tekst dopiero przy zapisie nowego konta i strona 500 zdradzałaby wolny adres;
+- E2 używa `PASSWORD_DEFAULT` z Laboratorium 9 zamiast `PASSWORD_BCRYPT` – w PHP 8.3 to ten sam bcrypt, a gdy PHP zmieni domyślny algorytm, nowe hashe zmienią się same (kolumna ma 255 znaków);
+- E3 – `SameSite=Lax` z Laboratorium 9 zamiast `Strict` z przykładu (plansza dopuszcza oba): przy `Strict` wejście do aplikacji z linku na innej stronie wyglądałoby jak wylogowanie, a formularze i tak chroni token CSRF;
+- E4 – poza `ini_set()` w `index.php` te same ustawienia (`display_errors=Off`, `log_errors=On`) są w `docker/php/conf.d/error_reporting.ini`, bo `ini_set()` działa dopiero od początku `index.php`, a nie dla błędu wcześniej ani dla pliku PHP otwartego z pominięciem `index.php`; z tego samego powodu Nginx odpowiada 404 na adresy `/views/…` (szablon otwarty bezpośrednio pokazywał ostrzeżenia ze ścieżką pliku); reguły `/views/` i `\.php$` nie rozróżniają wielkości liter (`~*`), bo system plików macOS i Windows też ich nie rozróżnia – inaczej `/Views/login.html.php` uruchamiał szablon, a `/Index.PHP` trafiał do `location /` i Nginx wysyłał kod źródłowy;
+- A3 – poza tym, że `error_log()` nie dostaje hasła, parametry z hasłem i hashem mają atrybut `#[\SensitiveParameter]` (PHP 8.2), bo ślad stosu wyjątku zapisywany w logu przez `index.php` pokazuje argumenty funkcji, a krótkie hasło (do 15 znaków, np. `Demo1234`) byłoby w nim całe;
+- B5 – formularz jest obiektem, który widok dostaje razem z wartościami pól i błędami, więc kontroler wywołuje przed `render()` jego metodę `forgetPasswords()`, która czyści hasła; pola haseł w formularzach straciły przez to `readonly`;
+- D5 – `$_SESSION = []` z Laboratorium 9 działa tak samo jak `session_unset()` z przykładu, a `endSession()` dodatkowo usuwa ciasteczko sesji;
+- A1 i B2 – parametry idą w tablicy do `execute()` (jak w Laboratorium 7) zamiast przez `bindParam()`, a token CSRF jest w polu `csrfToken`, porównywany przez `hash_equals()` (stały czas porównania) i kończy żądanie statusem 403 zamiast `die()` – oba z Laboratorium 9.
+
 ## Znane ograniczenia
 
 Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
@@ -813,12 +899,16 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 | Formularz lokalu nie zbiera dzielnicy ani udogodnień | Lokale dodane w aplikacji nie mają dzielnicy ani udogodnień, więc ich strona nie ma sekcji „Udogodnienia”; edycja zachowuje te, które są w bazie | Pola dzielnicy i udogodnień w formularzu „Dodaj lokal” i w edycji |
 | Zdjęcia i rolki nie są zapisywane | Pola plików w formularzu lokalu nic nie zapisują, a edycja nie pokazuje wcześniejszych plików | Upload w Laboratorium 13 |
 | Prośba bez odpowiedzi gospodarza trzyma miejsca także po 24 h | Dopóki gospodarz nie odpowie, a najemca nie anuluje, godziny zostają zajęte | Zadanie CRON (Laboratorium 13) anuluje prośby starsze niż 24 h i zwalnia miejsca |
-| Widoki leżą w katalogu publicznym `public/views/` | Szablon można otworzyć bezpośrednio, np. `/views/venue.html.php` – PHP wyświetla wtedy ostrzeżenia o brakujących zmiennych razem ze ścieżką pliku | Przenieść widoki poza `public/` (np. do `src/views/`) albo zablokować `/views/` w `nginx.conf` |
+| Widoki leżą w katalogu publicznym `public/views/` | Nginx odpowiada na `/views/…` 404 bez względu na wielkość liter (Laboratorium 12), ale reguła dotyczy tylko tego katalogu | Przenieść widoki poza `public/` (np. do `src/views/`) |
 | Skrypty `add-venue.js` i `map.js` są dołączane bez czasu zmiany w adresie | Po zmianie skryptu przeglądarka może przez jakiś czas używać starej wersji z pamięci podręcznej (pomaga twarde odświeżenie) – pozostałe skrypty i arkusze mają już `?v=…` | Oba muszą się wykonać po `mapbox-gl.js` z końca widoku, więc dla nich funkcja `$asset()` z layoutu dostępna także w widokach |
 | Po błędzie 422 panel rezerwacji pokazuje zajętość z chwili wczytania strony | Gdy ktoś inny zajął w międzyczasie wybrane godziny, panel nadal pokazuje je jako wolne; serwer odrzuca prośbę z komunikatem przy godzinach albo liczbie miejsc (np. „Wolne miejsca w wybranych godzinach: 7.”) | Zwracać w odpowiedzi 422 aktualne wolne miejsca i odświeżać nimi godziny w panelu |
 | Wyszukany adres tylko przesuwa mapę | Gospodarz musi sam kliknąć wejście do lokalu – pinezka nie przeskakuje na znaleziony adres, bo darmowego wyniku geokodowania Mapbox nie wolno zapisać | Płatne geokodowanie stałe Mapbox (`permanent=true`) albo usługa, której licencja pozwala zapisać wynik (np. Nominatim z OpenStreetMap, z podpisem źródła) |
 | Fraza i grupa w panelu użytkowników nie są zapisywane w adresie strony | Po przeładowaniu strony albo powrocie do niej lista pokazuje znowu wszystkie konta | Zapisywać `q` i `group` w adresie (`history.replaceState()`) i czytać je przy starcie |
 | Wiersz zostaje w grupie po zmianie blokady | W grupie „Zablokowani” odblokowane konto jest na liście do następnego pobrania (np. „Odśwież”) | Usuwać wiersz, który przestał pasować do wybranej grupy |
+| Certyfikat HTTPS jest samopodpisany | Przeglądarka przy pierwszym wejściu ostrzega o niezaufanym połączeniu, a `curl` wymaga `-k` | Na serwerze certyfikat z zaufanego urzędu (np. Let's Encrypt); lokalnie zaufany certyfikat z `mkcert` |
+| Blokada logowania liczy próby dla pary e-mail + IP | Próby z wielu adresów IP i jedno hasło sprawdzane na wielu kontach z jednego adresu nie są ograniczane; lokalnie Docker Desktop podaje aplikacji jeden adres IP dla wszystkich żądań | Dodatkowy limit dla samego adresu IP i CAPTCHA (plansza wymienia ją przy A4) |
+| Tabela `login_attempts` rośnie | Próby starsze niż 15 minut nie mają już znaczenia, ale zostają w bazie | Zadanie CRON (Laboratorium 13) usuwa stare wiersze |
+| Żądanie `HEAD` dostaje 405 | Router porównuje metodę dokładnie, więc `HEAD /login` nie jest traktowane jak `GET` (wcześniej dawało 404) | Traktować `HEAD` jak `GET` w `Routing::dispatch()` |
 
 ## Struktura projektu
 
@@ -826,14 +916,14 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 .
 ├── AGENTS.md             # zasady pracy dla agentów AI w tym repozytorium
 ├── config.php            # dane połączenia z bazą (ze zmiennych środowiskowych)
-├── database/             # numerowane skrypty SQL: schemat (01–07), dane demo (08) i zmiany schematu (09–10), wykonywane przy starcie pustej bazy
+├── database/             # numerowane skrypty SQL: schemat (01–07), dane demo (08) i zmiany schematu (09–11), wykonywane przy starcie pustej bazy
 ├── docker-compose.yaml   # definicja usług
 ├── .env.example          # wzór zmiennych środowiskowych
 ├── .dockerignore         # pliki, które nie trafiają do obrazów (.env, .git, vendor/)
 ├── composer.json         # reguły autoloadingu PSR-4
 ├── docker/
 │   ├── db/               # obraz PostgreSQL i skrypty startowe bazy
-│   ├── nginx/            # obraz i konfiguracja Nginx
+│   ├── nginx/            # obraz i konfiguracja Nginx (HTTPS z certyfikatem samopodpisanym tworzonym przy budowaniu obrazu)
 │   └── php/              # obraz PHP-FPM z rozszerzeniami; conf.d/ – ustawienia Xdebug i raportowania błędów
 ├── public/               # katalog publiczny (document root Nginx)
 │   ├── index.php         # Front Controller – jedyny punkt wejścia
@@ -844,6 +934,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 │       └── partials/     # wspólne fragmenty widoków (nagłówek, stopka, pola formularzy) i funkcje pomocnicze
 ├── src/
 │   ├── Routing.php       # router: trasy i dopasowanie adresów (App\Routing)
+│   ├── AllowMethods.php  # atrybut #[AllowMethods] z dozwolonymi metodami HTTP akcji (App\AllowMethods)
 │   ├── Database.php      # połączenie PDO z PostgreSQL (App\Database)
 │   ├── controllers/      # AppController i kontrolery aplikacji (App\Controller)
 │   ├── forms/            # formularze i ich walidacja (App\Form)
@@ -852,7 +943,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 └── vendor/               # autoloader Composera (generowany, poza repozytorium)
 ```
 
-Przepływ żądania: przeglądarka → `localhost:8080` → kontener `server` (Nginx, port 80) → `public/index.php` przekazany przez FastCGI do `php:9000` (PHP-FPM) → router → kontroler → widok → wygenerowany HTML wraca przez Nginx do przeglądarki.
+Przepływ żądania: przeglądarka → `https://localhost:8443` (`http://localhost:8080` przekierowuje na HTTPS) → kontener `server` (Nginx, port 443) → `public/index.php` przekazany przez FastCGI do `php:9000` (PHP-FPM) → router → kontroler → widok → wygenerowany HTML wraca przez Nginx do przeglądarki.
 
 ## Zasady developmentu
 

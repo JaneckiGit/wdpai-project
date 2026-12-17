@@ -20,7 +20,7 @@ final class AccountController extends AppController
 
     public function __construct()
     {
-        $this->users = new UserRepository($this->database());
+        $this->users = UserRepository::getInstance($this->database());
     }
 
     public function password(): void
@@ -44,6 +44,8 @@ final class AccountController extends AppController
 
             http_response_code(422);
         }
+
+        $form->forgetPasswords();
 
         $this->render('account-password', [
             'pageTitle' => 'Zmień hasło – PoGodzinach',
@@ -81,6 +83,8 @@ final class AccountController extends AppController
             http_response_code(422);
         }
 
+        $form->forgetPasswords();
+
         $this->render('account-delete', [
             'pageTitle' => 'Usuń konto – PoGodzinach',
             'activeNav' => '',
@@ -89,8 +93,10 @@ final class AccountController extends AppController
         ]);
     }
 
-    /* Hasło porównane z hashem z bazy przez password_verify() – hasła nie odszyfrowujemy ani nie hashujemy ponownie. */
-    private function passwordMatches(User $user, string $password): bool
+    /* Hasło porównane z hashem z bazy przez password_verify() – hasła nie odszyfrowujemy ani nie hashujemy ponownie.
+       #[\SensitiveParameter] (Security Bingo A3): gdy w środku poleci wyjątek, np. z bazy, ślad stosu w logu pokaże
+       zamiast hasła obiekt SensitiveParameterValue. */
+    private function passwordMatches(User $user, #[\SensitiveParameter] string $password): bool
     {
         $passwordHash = $this->users->findPasswordHash($user->getId());
 

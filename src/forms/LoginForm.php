@@ -7,7 +7,7 @@ namespace App\Form;
 final class LoginForm extends Form
 {
     public readonly string $email;
-    private readonly string $password;
+    private string $password;
 
     public function __construct(array $input = [])
     {
@@ -21,12 +21,14 @@ final class LoginForm extends Form
         return $this->password;
     }
 
+    public function forgetPasswords(): void
+    {
+        $this->password = '';
+    }
+
     protected function validate(): void
     {
-        $this->requireEmail('email', $this->email);
-
-        if ($this->password === '') {
-            $this->addError('password', 'Podaj hasło.');
-        }
+        $this->requireEmail('email', $this->email, self::MAX_STORED_EMAIL_LENGTH);
+        $this->requirePassword('password', $this->password, 'Podaj hasło.');
     }
 }

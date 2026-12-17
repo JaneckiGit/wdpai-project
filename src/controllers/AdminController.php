@@ -27,7 +27,7 @@ final class AdminController extends AppController
 
     public function __construct()
     {
-        $this->users = new UserRepository($this->database());
+        $this->users = UserRepository::getInstance($this->database());
         $this->applications = new HostApplicationRepository($this->database());
         $this->venues = new VenueRepository($this->database());
         $this->reservations = new ReservationRepository($this->database());

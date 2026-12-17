@@ -55,7 +55,7 @@ abstract class AppController
             return null;
         }
 
-        $this->currentUser ??= (new UserRepository($this->database()))->find((int) $_SESSION['user_id']);
+        $this->currentUser ??= UserRepository::getInstance($this->database())->find((int) $_SESSION['user_id']);
 
         if ($this->currentUser === null || $this->currentUser->isBlocked()) {
             $this->currentUser = null;

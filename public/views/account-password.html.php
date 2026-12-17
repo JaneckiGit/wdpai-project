@@ -19,8 +19,8 @@
             </div>
             <div class="field">
                 <label for="new-password">Nowe hasło</label>
-                <input type="password" id="new-password" name="newPassword" minlength="8" autocomplete="new-password" data-differs="current-password" required <?= $form->invalidAttributes('newPassword', 'new-password-hint') ?>>
-                <p class="field__hint" id="new-password-hint">Co najmniej 8 znaków.</p>
+                <input type="password" id="new-password" name="newPassword" minlength="8" maxlength="72" data-max-bytes="72" autocomplete="new-password" data-differs="current-password" required <?= $form->invalidAttributes('newPassword', 'new-password-hint') ?>>
+                <p class="field__hint" id="new-password-hint">Od 8 znaków, najwyżej 72 bajty (polska litera zajmuje 2).</p>
             </div>
             <div class="field">
                 <label for="new-password-confirmation">Powtórz nowe hasło</label>
