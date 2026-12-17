@@ -24,19 +24,21 @@ $venueStatuses = [
     </div>
 
     <div class="host__columns">
-        <!-- Akceptuj i Odrzuć wysyła public/js/host-requests.js: POST /api/host/requests/{id} przez fetch() (Laboratorium 11). -->
+        <!-- Akceptuj i Odrzuć wysyła public/js/decisions.js: POST /api/host/requests/{id} przez fetch() (Laboratorium 11). -->
         <section
             class="card panel"
             aria-labelledby="requests-heading"
-            data-host-requests
+            data-decisions
             data-endpoint="/api/host/requests"
             data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+            data-message-accept="Rezerwacja zaakceptowana – najemca zobaczy ją jako potwierdzoną."
+            data-message-reject="Prośba o rezerwację odrzucona."
         >
-            <h2 id="requests-heading" tabindex="-1">Prośby o rezerwację <span class="count" data-requests-count><?= count($requests) ?></span></h2>
+            <h2 id="requests-heading" tabindex="-1">Prośby o rezerwację <span class="count" data-decisions-count><?= count($requests) ?></span></h2>
 
-            <p class="muted fetch-status" data-requests-status role="status" aria-live="polite"></p>
+            <p class="muted fetch-status" data-decisions-status role="status" aria-live="polite"></p>
 
-            <p class="muted" data-requests-empty<?= $requests === [] ? '' : ' hidden' ?>>Brak próśb do decyzji.</p>
+            <p class="muted" data-decisions-empty<?= $requests === [] ? '' : ' hidden' ?>>Brak próśb do decyzji.</p>
 
             <?php if ($requests !== []): ?>
                 <noscript>
@@ -44,9 +46,9 @@ $venueStatuses = [
                 </noscript>
             <?php endif; ?>
 
-            <ul class="request-list" data-requests-list>
+            <ul class="request-list" data-decisions-list>
                 <?php foreach ($requests as $request): ?>
-                    <li class="list-item" data-request-id="<?= $request['id'] ?>">
+                    <li class="list-item" data-id="<?= $request['id'] ?>">
                         <span class="initials" aria-hidden="true"><?= htmlspecialchars($initials($request['guest'])) ?></span>
                         <div>
                             <h3><?= htmlspecialchars($request['guest']) ?></h3>
