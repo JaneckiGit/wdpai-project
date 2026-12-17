@@ -87,8 +87,14 @@ $price = require __DIR__ . '/partials/price.php';
         <ul class="pending-venues" data-decisions-list>
             <?php foreach ($pendingVenues as $venue): ?>
                 <?php $windows = $venue->getWindowsByMode(); ?>
-                <li class="card pending-venue" data-id="<?= $venue->getId() ?>">
-                    <img src="<?= htmlspecialchars($venue->getCoverPhoto() ?? '/images/login-hero.svg') ?>" alt="">
+                <li class="card pending-venue<?= $venue->hasReel() ? ' pending-venue--reel' : '' ?>" data-id="<?= $venue->getId() ?>">
+                    <?php if ($venue->hasReel()): ?>
+                        <!-- Laboratorium 13: administrator ogląda rolkę przed publikacją lokalu. -->
+                        <video src="<?= htmlspecialchars((string) $venue->getReelUrl()) ?>" controls playsinline preload="metadata"
+                            poster="<?= htmlspecialchars($venue->getCoverPhoto() ?? '/images/login-hero.svg') ?>" aria-label="Rolka lokalu <?= htmlspecialchars($venue->getName()) ?>"></video>
+                    <?php else: ?>
+                        <img src="<?= htmlspecialchars($venue->getCoverPhoto() ?? '/images/login-hero.svg') ?>" alt="">
+                    <?php endif; ?>
                     <div>
                         <h3><?= htmlspecialchars($venue->getName()) ?></h3>
                         <span class="badge badge--muted"><?= $relativeTime($venue->getCreatedAt()) ?></span>

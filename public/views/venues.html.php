@@ -66,7 +66,13 @@ $pins = array_map(static fn (App\Model\Venue $venue): array => [
         <section class="reels" id="reels" aria-label="Lokale">
             <?php foreach ($venues as $venue): ?>
                 <article class="venue-card" data-venue-id="<?= $venue->getId() ?>">
-                    <img class="venue-card__image" src="<?= htmlspecialchars($venue->getCoverPhoto() ?? '/images/login-hero.svg') ?>" alt="">
+                    <?php if ($venue->hasReel()): ?>
+                        <!-- Laboratorium 13: reels.js odtwarzają bez dźwięku tylko rolkę widoczną na ekranie. -->
+                        <video class="venue-card__image" src="<?= htmlspecialchars((string) $venue->getReelUrl()) ?>" muted loop playsinline preload="none"
+                            poster="<?= htmlspecialchars($venue->getCoverPhoto() ?? '/images/login-hero.svg') ?>" data-reel aria-hidden="true"></video>
+                    <?php else: ?>
+                        <img class="venue-card__image" src="<?= htmlspecialchars($venue->getCoverPhoto() ?? '/images/login-hero.svg') ?>" alt="">
+                    <?php endif; ?>
                     <div class="venue-card__info">
                         <h2><?= htmlspecialchars($venue->getName()) ?></h2>
                         <p>

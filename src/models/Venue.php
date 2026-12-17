@@ -42,7 +42,28 @@ final class Venue
         private array $windows,
         // Laboratorium 13: ścieżka okładki (pierwszego zdjęcia) albo null, gdy lokal nie ma zdjęć.
         private ?string $coverPhoto = null,
+        // Laboratorium 13: ścieżka pliku rolki w storage/reels/ albo null, gdy lokal nie ma rolki.
+        private ?string $reelPath = null,
     ) {
+    }
+
+    public function getReelPath(): ?string
+    {
+        return $this->reelPath;
+    }
+
+    public function hasReel(): bool
+    {
+        return $this->reelPath !== null;
+    }
+
+    /* Adres rolki dla <video>: ReelController podaje plik po sprawdzeniu dostępu. Fragment nazwy pliku w ?v=
+       sprawia, że po zmianie rolki przeglądarka nie odtworzy starej z pamięci podręcznej. */
+    public function getReelUrl(): ?string
+    {
+        return $this->reelPath === null
+            ? null
+            : '/venues/' . $this->id . '/reel?v=' . substr(basename($this->reelPath, '.mp4'), 0, 8);
     }
 
     public function getCoverPhoto(): ?string

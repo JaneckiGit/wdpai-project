@@ -36,7 +36,8 @@
     background: var(--color-dark);
 }
 
-.reel img {
+.reel img,
+.reel video {
     display: block;
     width: 100%;
     height: 100%;
@@ -46,6 +47,14 @@
 .reel--host {
     aspect-ratio: 4 / 3;
     border-radius: 1.25rem;
+}
+
+/* Laboratorium 13: pionowa rolka gospodarza ma kadr 9:16 także na telefonie i tablecie; szerokość jest tak dobrana,
+   żeby rolka nie była wyższa niż 3/4 ekranu, a ramka zostaje wyśrodkowana. */
+.reel--video {
+    width: min(100%, 75vh * 9 / 16);
+    margin-inline: auto;
+    aspect-ratio: 9 / 16;
 }
 
 /* Laboratorium 13: pozostałe zdjęcia lokalu pod okładką; kliknięcie otwiera zdjęcie w pełnym rozmiarze. */

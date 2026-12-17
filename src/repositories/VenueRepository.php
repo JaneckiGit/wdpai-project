@@ -20,7 +20,7 @@ final class VenueRepository
     private const SELECT = "SELECT venues.id, venues.host_id, users.first_name || ' ' || users.last_name AS host_name,
             venues.name, venues.type, venues.street, venues.building_number, venues.unit_number, venues.postal_code,
             venues.city, venues.district, venues.latitude, venues.longitude, venues.description, venues.entry_mode,
-            venues.entry_instructions, venues.status, venues.created_at,
+            venues.entry_instructions, venues.status, venues.created_at, venues.reel_path,
             (SELECT string_agg(venue_purposes.purpose, ',' ORDER BY purposes.sort_order)
                 FROM venue_purposes
                 JOIN purposes ON purposes.code = venue_purposes.purpose
@@ -39,6 +39,7 @@ final class VenueRepository
     /**
      * Odkrywaj: opublikowane lokale, które pozwalają na wybrany cel, mają okno w wybranym trybie
      * i zawierają szukaną frazę w nazwie, dzielnicy, ulicy albo mieście (ILIKE nie rozróżnia wielkości liter).
+     * Lokale z rolką są pierwsze (Laboratorium 13: false sortuje się przed true).
      *
      * @return list<Venue>
      */
@@ -50,7 +51,7 @@ final class VenueRepository
                AND EXISTS (SELECT 1 FROM venue_purposes WHERE venue_id = venues.id AND purpose = :purpose)
                AND EXISTS (SELECT 1 FROM availability_windows WHERE venue_id = venues.id AND mode = :mode)
                AND concat_ws(' ', venues.name, venues.district, venues.street, venues.city) ILIKE :pattern
-             ORDER BY venues.id"
+             ORDER BY (venues.reel_path IS NULL), venues.id"
         );
         $statement->execute([
             'purpose' => $purpose,
@@ -199,6 +200,26 @@ final class VenueRepository
             $this->database->rollBack();
             throw $exception;
         }
+    }
+
+    /*
+     * Laboratorium 13: nowa rolka lokalu (ścieżka pliku) albo null, gdy gospodarz ją usunął. Zwraca ścieżkę poprzedniej
+     * rolki, żeby kontroler skasował jej plik dopiero po udanym zapisie. FOR UPDATE w podzapytaniu blokuje wiersz,
+     * więc dwa równoległe zapisy nie zwrócą tej samej starej ścieżki.
+     */
+    public function replaceReel(int $id, ?string $path): ?string
+    {
+        $statement = $this->database->prepare(
+            'UPDATE venues
+             SET reel_path = :path
+             FROM (SELECT id, reel_path FROM venues WHERE id = :id FOR UPDATE) AS previous
+             WHERE venues.id = previous.id
+             RETURNING previous.reel_path'
+        );
+        $statement->execute(['id' => $id, 'path' => $path]);
+        $previous = $statement->fetchColumn();
+
+        return is_string($previous) ? $previous : null;
     }
 
     /* Cele lokalu (wiersze venue_purposes) i jego okna; wywoływane wewnątrz transakcji save() albo updateDetails(). */
@@ -350,6 +371,7 @@ final class VenueRepository
             $this->findAmenities((int) $row['id']),
             $this->findWindows((int) $row['id']),
             $row['cover_photo'],
+            $row['reel_path'],
         );
     }
 

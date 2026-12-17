@@ -40,6 +40,7 @@ final class VenueController extends AppController
             'pageTitle' => 'Odkrywaj – PoGodzinach',
             'stylesheet' => 'venues',
             'activeNav' => 'venues',
+            'scripts' => ['/js/reels.js'],
             'form' => $form,
             'errors' => $form->errors(),
             'searchQuery' => $form->query,
