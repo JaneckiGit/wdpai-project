@@ -98,5 +98,14 @@ try {
         ob_end_clean();
     }
 
+    // Żądanie fetch() do /api/… dostaje błąd w JSON jak inne odpowiedzi API (Laboratorium 11), a skrypt strony pokazuje
+    // jego treść. Szczegóły wyjątku (np. treść zapytania SQL) trafiają tylko do logu.
+    if (str_starts_with((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/api/')) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => 'Błąd serwera. Spróbuj ponownie za chwilę.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     (new DefaultController())->serverError();
 }
