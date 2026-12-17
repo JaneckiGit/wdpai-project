@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\AllowMethods;
 use App\Form\LoginForm;
 use App\Form\RegisterForm;
+use App\Repository\LoginAttemptRepository;
 use App\Repository\UserRepository;
 use PDOException;
 
@@ -17,16 +18,24 @@ final class SecurityController extends AppController
     // Kod SQLSTATE naruszenia unikalności w PostgreSQL (tu: indeks users_email_unique).
     private const UNIQUE_VIOLATION = '23505';
 
+    // Security Bingo A4 i E5: po 3 nieudanych próbach (liczonych z ostatnich 15 minut) formularz logowania
+    // dla tego e-maila i adresu IP odpowiada 429 przez 5 minut.
+    private const MAX_FAILED_LOGINS = 3;
+    private const LOGIN_LOCK_MINUTES = 5;
+    private const FAILED_LOGIN_WINDOW_MINUTES = 15;
+
     private const LOGIN_STATUS_MESSAGES = [
         'registered' => 'Konto założone. Zaloguj się e-mailem i hasłem.',
         'account-deleted' => 'Konto zostało usunięte.',
     ];
 
     private UserRepository $users;
+    private LoginAttemptRepository $loginAttempts;
 
     public function __construct()
     {
         $this->users = UserRepository::getInstance($this->database());
+        $this->loginAttempts = new LoginAttemptRepository($this->database());
     }
 
     // Security Bingo A2: GET tylko wyświetla formularz, a dane logowania przyjmuje wyłącznie POST.
@@ -110,11 +119,23 @@ final class SecurityController extends AppController
             return $form->errors();
         }
 
-        $user = $this->users->findByEmail($form->email);
+        $email = $form->email;
+        $ipAddress = $_SERVER['REMOTE_ADDR'];
+
+        // Blokada sprawdzana przed hasłem, więc w czasie blokady nie da się dalej zgadywać.
+        if ($this->loginAttempts->isLocked($email, $ipAddress, self::MAX_FAILED_LOGINS, self::LOGIN_LOCK_MINUTES, self::FAILED_LOGIN_WINDOW_MINUTES)) {
+            http_response_code(429);
+            return ['Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za ' . self::LOGIN_LOCK_MINUTES . ' minut.'];
+        }
+
+        $user = $this->users->findByEmail($email);
         $passwordHash = $user === null ? null : $this->users->findPasswordHash($user->getId());
 
         // Jeden ogólny komunikat nie zdradza, czy konto z tym adresem istnieje.
         if ($user === null || $passwordHash === null || !password_verify($form->password(), $passwordHash)) {
+            $this->loginAttempts->recordFailure($email, $ipAddress);
+            // Security Bingo E5: wpis do logu kontenera (docker compose logs php) z e-mailem i adresem IP, nigdy z hasłem.
+            error_log("Failed login for $email from IP " . $_SERVER['REMOTE_ADDR']);
             http_response_code(422);
             return ['Nieprawidłowy e-mail lub hasło.'];
         }
@@ -124,6 +145,8 @@ final class SecurityController extends AppController
             http_response_code(403);
             return ['To konto jest zablokowane przez administratora.'];
         }
+
+        $this->loginAttempts->clear($email, $ipAddress);
 
         // Nowy identyfikator sesji po zalogowaniu (stara sesja jest usuwana) chroni przed session fixation.
         session_regenerate_id(true);
