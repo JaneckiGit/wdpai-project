@@ -63,20 +63,27 @@ foreach ($purposeNames as $value => $label) {
 
     <div class="venue__layout">
         <section class="venue__media" aria-label="Zdjęcia i rolki">
-            <!-- Laboratorium 13: okładka i pozostałe zdjęcia gospodarza; lokal bez zdjęć pokazuje ilustrację. -->
-            <figure class="reel reel--host">
-                <?php if ($photos === []): ?>
+            <!-- Laboratorium 13: rolka gospodarza (streaming przez ReelController) albo okładka, a pod nią miniatury
+                 pozostałych zdjęć; lokal bez rolki i zdjęć pokazuje ilustrację. -->
+            <?php $gallery = $venue->hasReel() ? $photos : array_slice($photos, 1); ?>
+            <figure class="reel reel--host<?= $venue->hasReel() ? ' reel--video' : '' ?>">
+                <?php if ($venue->hasReel()): ?>
+                    <video src="<?= htmlspecialchars((string) $venue->getReelUrl()) ?>" controls playsinline loop preload="metadata"
+                        <?= $photos === [] ? '' : 'poster="' . htmlspecialchars($photos[0]->getPath()) . '"' ?>
+                        aria-label="Rolka lokalu <?= htmlspecialchars($venue->getName()) ?>"></video>
+                <?php elseif ($photos === []): ?>
                     <img src="/images/login-hero.svg" alt="">
                 <?php else: ?>
                     <img src="<?= htmlspecialchars($photos[0]->getPath()) ?>" alt="Zdjęcie lokalu <?= htmlspecialchars($venue->getName()) ?>">
                 <?php endif; ?>
             </figure>
-            <?php if (count($photos) > 1): ?>
+            <?php if ($gallery !== []): ?>
                 <ul class="venue__photos">
-                    <?php foreach (array_slice($photos, 1) as $index => $photo): ?>
+                    <?php foreach ($gallery as $photo): ?>
+                        <?php $number = array_search($photo, $photos, true) + 1; ?>
                         <li>
                             <a href="<?= htmlspecialchars($photo->getPath()) ?>">
-                                <img src="<?= htmlspecialchars($photo->getPath()) ?>" alt="Zdjęcie <?= $index + 2 ?> z <?= count($photos) ?>" loading="lazy">
+                                <img src="<?= htmlspecialchars($photo->getPath()) ?>" alt="Zdjęcie <?= $number ?> z <?= count($photos) ?>" loading="lazy">
                             </a>
                         </li>
                     <?php endforeach; ?>

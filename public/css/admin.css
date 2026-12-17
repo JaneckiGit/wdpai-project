@@ -55,7 +55,8 @@
     border-radius: 1.25rem;
 }
 
-.pending-venue img {
+.pending-venue img,
+.pending-venue video {
     flex: none;
     width: 5rem;
     height: 7rem;
@@ -99,7 +100,8 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .pending-venue img {
+    .pending-venue img,
+    .pending-venue video {
         width: 8.25rem;
         height: 11rem;
     }
