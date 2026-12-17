@@ -88,6 +88,10 @@
                 }
 
                 setStatus(messageFor(error, 'Nie udało się zapisać decyzji.'), true);
+
+                // Komunikat jest nad listą. Przy niższej pozycji (np. na telefonie) byłby poza ekranem i po kliknięciu
+                // nic by się widocznie nie zmieniło, więc przewijamy do niego; gdy jest widoczny, strona stoi w miejscu.
+                status.scrollIntoView({ block: 'nearest' });
             }
         };
 

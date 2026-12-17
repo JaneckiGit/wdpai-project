@@ -754,6 +754,11 @@ input:focus {
     color: var(--color-danger-text);
 }
 
+/* Po błędzie decisions.js przewija do komunikatu (scrollIntoView) – odstęp, żeby nie stał przy samej krawędzi ekranu. */
+.fetch-status {
+    scroll-margin-top: var(--space-3);
+}
+
 /* Także po najechaniu myszą – reguła :hover pól ma większą szczegółowość i zmieniała ramkę błędu na zwykłą. */
 input[aria-invalid="true"],
 select[aria-invalid="true"],
