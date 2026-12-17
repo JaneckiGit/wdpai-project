@@ -1,6 +1,6 @@
 # Zadania CRON (Laboratorium 13), czas w strefie kontenera (UTC) – skrypty liczą terminy w Europe/Warsaw same.
-# Każde zadanie najpierw wczytuje zmienne z /etc/cron.env (dane bazy i poczty), a wynik dopisuje do logu kontenera.
-# Pełna ścieżka do php, bo crond uruchamia zadania bez zmiennych kontenera, także bez PATH.
+# crond przekazuje zadaniom zmienne kontenera (dane bazy i poczty z docker-compose.yaml), a wynik trafia do logu
+# kontenera (/proc/1/fd/1 to wyjście procesu crond): docker compose logs cron.
 # min godz dzień mies dzień_tyg polecenie
-*/15 * * * * . /etc/cron.env && /usr/local/bin/php /app/bin/expire-requests.php >> /proc/1/fd/1 2>&1
-30 3 * * * . /etc/cron.env && /usr/local/bin/php /app/bin/cleanup-login-attempts.php >> /proc/1/fd/1 2>&1
+*/15 * * * * php /app/bin/expire-requests.php >> /proc/1/fd/1 2>&1
+30 3 * * * php /app/bin/cleanup-login-attempts.php >> /proc/1/fd/1 2>&1

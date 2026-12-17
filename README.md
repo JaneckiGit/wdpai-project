@@ -26,7 +26,7 @@ Każde nowe konto jest kontem najemcy. Rolę gospodarza konto dostaje, gdy admin
 | Tryby rezerwacji | Gospodarz ustala dla każdego okna dostępności tryb: „Na wyłączność” (cały lokal, stawka za godzinę) albo „Miejsca do pracy” (N miejsc, cena za miejsce za godzinę) |
 | Cele | Praca, spotkania i szkolenia, sesje foto i wideo, kameralne wydarzenia – gospodarz zaznacza, na co pozwala, a najemca wybiera cel rezerwacji |
 | Okna dostępności | Dni, godziny, tryb, liczba miejsc i cena; okna tego samego lokalu nie mogą się nakładać; minimalny czas rezerwacji ustala gospodarz (domyślnie 2 h) |
-| Rezerwacja | Każda rezerwacja, także pojedynczego miejsca, jest prośbą, którą gospodarz akceptuje w ciągu 24 h; do tego czasu termin jest zablokowany, a nieprzyjęte prośby automatycznie anuluje zadanie CRON |
+| Rezerwacja | Każda rezerwacja, także pojedynczego miejsca, jest prośbą, którą gospodarz akceptuje w ciągu 24 h; do tego czasu termin jest zablokowany, a prośby bez odpowiedzi po 24 h zadanie CRON automatycznie oznacza jako wygasłe i zwalnia ich miejsca |
 | Wejście do lokalu | Gospodarz wybiera dla lokalu: pracownik na miejscu albo przekazanie klucza z instrukcją widoczną po akceptacji |
 | Interfejs | Wersje na telefon, tablet i komputer, tryb jasny i ciemny, język polski i angielski |
 
@@ -697,7 +697,7 @@ Laboratorium 13: zadania wykonywane według harmonogramu, bez żądania użytkow
 
 - **Odporność na ponowienie** – wygaszanie to jedno `UPDATE … WHERE status = 'pending' … RETURNING` (`ReservationRepository::expirePending()`): ponowne albo równoległe uruchomienie nie znajdzie już tych samych próśb, więc e-mail idzie tylko raz, a decyzja gospodarza w tej samej chwili wygrywa albo przegrywa w całości. Sprzątanie usuwa tylko wiersze, których już nie ma po pierwszym przebiegu.
 - **Log** – każde uruchomienie dopisuje do logu kontenera linię z czasem, nazwą zadania i liczbą zmian, np. `[2026-12-17 23:40:35] expire-requests: wygasłe prośby: 2 (id 1, 2)`; błąd bazy kończy skrypt kodem 1 z linią `BŁĄD …`, a nieudany e-mail jest zapisany z numerem prośby i nie cofa zmiany statusu.
-- **Zmienne środowiskowe** – `crond` uruchamia zadania bez zmiennych kontenera, więc przy starcie usługa zapisuje dane bazy i poczty do `/etc/cron.env`, a każda linia crontaba wczytuje ten plik i woła PHP pełną ścieżką.
+- **Zmienne środowiskowe** – `crond` przekazuje zadaniom zmienne kontenera, więc usługa `cron` dostaje w `docker-compose.yaml` te same dane bazy i poczty co `php`, a skrypty czytają je przez `config.php` jak aplikacja.
 - Po wygaśnięciu gospodarz dostaje na próbę decyzji 404 („…ma już decyzję albo wygasła”), a najemca na próbę anulowania 409.
 
 Sprawdzenie:
