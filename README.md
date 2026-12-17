@@ -56,7 +56,7 @@ Aplikacja działa na danych z PostgreSQL, z logowaniem, rolami i walidacją form
 |---|---|
 | Strona główna | Adres `/` przekierowuje do Odkrywaj |
 | Logowanie | E-mail i hasło z tokenem CSRF; konto z bazy, hasło sprawdzane przez `password_verify()`, jeden komunikat „Nieprawidłowy e-mail lub hasło.” bez względu na to, czy konto istnieje; zablokowane konto się nie zaloguje (komunikat dopiero po poprawnym haśle); po 3 nieudanych próbach dla tego samego e-maila i adresu IP formularz przez 5 minut odpowiada 429 (także przy wielu żądaniach wysłanych naraz), a każda nieudana i zablokowana próba trafia do logu z e-mailem i IP (bez hasła); po zalogowaniu nowy identyfikator sesji i przekierowanie do Odkrywaj, a zalogowany, który otworzy `/login`, wraca do Odkrywaj (sekcja „Logowanie i sesja”) |
-| Rejestracja | Imię, nazwisko, e-mail, hasło z powtórzeniem i zgoda na regulamin, z tokenem CSRF i walidacją po stronie serwera jak w Laboratorium 9; konto zapisuje się w bazie jako najemca z hasłem z `password_hash()`; zajęty adres (bez względu na wielkość liter) nie tworzy drugiego konta, ale kończy się tym samym przekierowaniem i komunikatem co nowe konto, więc formularz nie zdradza, czy konto istnieje (Laboratorium 12) – także gdy dwa żądania przyjdą w tej samej chwili (unikalny indeks w bazie); po wysłaniu przekierowanie na logowanie z komunikatem „Jeśli ten adres nie miał jeszcze konta, zostało założone…”; zalogowany, który otworzy `/register`, wraca do Odkrywaj |
+| Rejestracja | Imię, nazwisko, e-mail, hasło z powtórzeniem i zgoda na regulamin, z tokenem CSRF i walidacją po stronie serwera jak w Laboratorium 9; konto zapisuje się w bazie jako najemca z hasłem z `password_hash()`; zajęty adres (bez względu na wielkość liter) nie tworzy drugiego konta, ale kończy się tym samym przekierowaniem i komunikatem co nowe konto, więc formularz nie zdradza, czy konto istnieje (Laboratorium 12) – także gdy dwa żądania przyjdą w tej samej chwili (unikalny indeks w bazie); po wysłaniu nowe konto dostaje e-mail powitalny, a zajęty adres – e-mail, że konto już istnieje (Laboratorium 13, sekcja „E-mail (Mailpit)”), i przekierowanie na logowanie z komunikatem „Jeśli ten adres nie miał jeszcze konta, zostało założone. Wysłaliśmy wiadomość…”, a gdy wysyłka się nie uda – z ostrzeżeniem bez szczegółów błędu; zalogowany, który otworzy `/register`, wraca do Odkrywaj |
 | Odkrywaj | Opublikowane lokale z bazy na mapie Mapbox (pinezki z ceną w wybranym trybie) obok kolumny kart; filtry celu (ze słownika celów) i trybu jako linki (`?purpose=…&mode=…`) oraz fraza z wyszukiwarki w nagłówku (nazwa, dzielnica, ulica, miasto) – filtrowanie robi zapytanie SQL; na telefonie przełącznik „Rolki / Mapa” |
 | Moje rezerwacje | Tylko dla zalogowanego (gość trafia na logowanie): rezerwacje tego konta z bazy (nazwa lokalu z JOIN-a, termin, status: oczekuje, potwierdzona, odrzucona, anulowana); „Anuluj rezerwację” przy oczekującej lub potwierdzonej wysyła `POST /api/reservations/{id}/cancel` przez Fetch API (`reservations.js`, Laboratorium 11) i bez przeładowania strony zmienia plakietkę na „Anulowana”; cudzej rezerwacji nie da się anulować (404) |
 | Lokal i rezerwacja | Opublikowany lokal z bazy: ścieżka, adres, ilustracja, gospodarz, opis, cele, oferta (wszystkie okna dostępności z dniami, godzinami i ceną), udogodnienia z dopiskiem gospodarza (sekcji nie ma, gdy lokal nie ma udogodnień), sposób wejścia; panel rezerwacji jak w prototypie: tryb, cel, 7 kafelków dni i lista godzin z okna gospodarza, liczba miejsc z przyciskami −/+ i podsumowanie kwoty (`reservation.js`); po wyborze dnia przy każdej godzinie widać wolne miejsca liczone z zapisanych próśb (oczekujących i potwierdzonych – odrzucone i anulowane zwalniają miejsca), zajęte godziny i w pełni zajęte dni są wyłączone, dziś także godziny, które już się zaczęły („minęła”, a dzień po końcu okna – „minęło”), zaznaczony zakres godzin nie przechodzi przez zajętą, a liczba miejsc nie przekroczy wolnych w wybranych godzinach; serwer sprawdza to samo (zajęte godziny albo za dużo miejsc dają 422) w jednej transakcji z blokadą lokalu, więc dwie prośby wysłane w tej samej chwili nie zajmą tych samych miejsc; prośbę wysyła `reservation.js` przez Fetch API (`POST /api/venues/{id}/reservations`, Laboratorium 11): błędy z serwera (422) pojawiają się na tej samej liście co błędy walidacji w przeglądarce, gość dostaje komunikat, że musi się zalogować, a po zapisie panel pokazuje potwierdzenie z linkiem do Moich rezerwacji; poprawna prośba zapisuje się w bazie jako oczekująca na koncie bieżącego użytkownika; nieznane id albo lokal nieopublikowany dają 404 |
@@ -139,7 +139,7 @@ Konto `adam.nowicki@example.com` jest zablokowane, więc się nie zaloguje. Pozo
 | `php` (PHP-FPM) | – | `php:9000` | Wykonuje kod PHP przekazany przez Nginx |
 | `db` (PostgreSQL) | `localhost:5433` | `db:5432` | Baza danych |
 | `pgadmin-wdpai` | http://localhost:5050 | – | Przeglądanie bazy |
-| `mailpit` | http://localhost:8025 | SMTP: `mailpit:1025` | Skrzynka przechwytująca maile z aplikacji |
+| `mailpit` | http://localhost:8025 | SMTP: `mailpit:1025` | Skrzynka przechwytująca maile z aplikacji (e-mail po rejestracji, Laboratorium 13) – poczta nie wychodzi do internetu |
 
 Porty po stronie komputera można zmienić w `.env` (`APP_PORT`, `APP_HTTPS_PORT`, `POSTGRES_PORT`, `PGADMIN_PORT`, `MAILPIT_PORT`).
 
@@ -182,6 +182,7 @@ Klasy nie są ładowane ręcznie przez `require_once`. `index.php` wczytuje tylk
 | `App\Form\` | `src/forms/` | `App\Form\LoginForm` → `src/forms/LoginForm.php` |
 | `App\Model\` | `src/models/` | `App\Model\Reservation` → `src/models/Reservation.php` |
 | `App\Repository\` | `src/repositories/` | `App\Repository\ReservationRepository` → `src/repositories/ReservationRepository.php` |
+| `App\Service\` | `src/services/` | `App\Service\MailService` → `src/services/MailService.php` (Laboratorium 13) |
 | `App\` | `src/` | `App\Routing` → `src/Routing.php`, `App\Database` → `src/Database.php` |
 
 Bardziej szczegółowe reguły (np. `App\Controller\`, `App\Model\`) mają pierwszeństwo – katalogi zapisane małymi literami potrzebują ich, bo sama reguła `App\` szukałaby np. `src/Model/`. Nowa klasa jest odnajdywana bez zmian w `index.php`, jeśli jej namespace i nazwa pliku odpowiadają tym regułom.
@@ -189,12 +190,13 @@ Bardziej szczegółowe reguły (np. `App\Controller\`, `App\Model\`) mają pierw
 | Element | Plik | Odpowiedzialność |
 |---|---|---|
 | Front Controller | `public/index.php` | Konfiguracja błędów i strefy czasowej, start sesji z bezpiecznym ciasteczkiem (Laboratorium 9), rejestracja tras, uruchomienie routera, obsługa 404 i 500 |
-| Router | `src/Routing.php`, `src/AllowMethods.php` | Dopasowanie metody (`get()`, `post()`, a od Laboratorium 11 także `patch()` i `delete()`) i adresu do kontrolera i akcji; atrybut `#[AllowMethods]` nad akcją ogranicza jej metody HTTP, a znany adres z inną metodą dostaje 405 (Laboratorium 12) |
+| Router | `src/Routing.php`, `src/AllowMethods.php` | Dopasowanie metody (`get()`, `post()`, a od Laboratorium 11 także `patch()` i `delete()`) i adresu do kontrolera i akcji; atrybut `#[AllowMethods]` nad akcją ogranicza jej metody HTTP, a znany adres z inną metodą dostaje 405 (Laboratorium 12); kontroler z zależnościami tworzy funkcja z `public/index.php` przekazana przez `controllerFactory()` (Laboratorium 13), a pozostałe router tworzy przez `new` |
 | Kontroler bazowy | `src/controllers/AppController.php` | Wspólne renderowanie widoków i stron błędów, `isPost()`, `redirect()`, komunikaty statusu; odpowiedzi API z Laboratorium 11: `json()` (kod, nagłówek `Content-Type: application/json` i treść) i `noContent()` (204 bez treści); jedno połączenie z bazą na żądanie (`database()`); sesja z Laboratorium 9: `requireLogin()`, `csrfToken()`, `isCsrfTokenValid()`, `requireCsrfToken()` (strona 403 dla `POST` bez poprawnego tokenu), `postedCsrfToken()`, `denyAccess()` (strona 403 i koniec żądania), `endSession()` (koniec sesji przy wylogowaniu i usunięciu konta), `currentUser()` (konto z `$_SESSION['user_id']` wczytane z bazy albo `null` dla gościa) i `loggedInUser()` (to samo konto dla stron wymagających logowania – gościa przekierowuje na `/login`); każdy widok dostaje `$currentUser` (nagłówek, menu konta, powitanie w panelu) i `$csrfToken`; strona błędu serwera dostaje `null`, bo nie może zależeć od bazy, która mogła zawieść |
 | Kontrolery | `src/controllers/*Controller.php` | Wybór widoku i danych dla danej trasy, koordynacja formularza i przekierowania; `UserApiController`, `HostRequestApiController`, `AdminApiController` i `ReservationApiController` nie renderują widoku, tylko odpowiadają JSON-em (endpointy `/api/users`, `/api/host/requests/{id}`, `/api/admin/applications/{id}`, `/api/admin/venues/{id}`, `/api/venues/{id}/reservations` i `/api/reservations/{id}/cancel`) |
 | Formularze | `src/forms/*Form.php` | Dane wpisane przez użytkownika i reguły ich walidacji |
 | Połączenie z bazą | `config.php`, `src/Database.php` | Dane połączenia (ze zmiennych środowiskowych) i utworzenie obiektu PDO z wyjątkami, wynikami jako tablice asocjacyjne i natywnymi prepared statements |
 | Repozytoria | `src/repositories/*Repository.php` | Cały SQL danej tabeli i zamiana wierszy na modele |
+| Serwisy | `src/services/MailService.php` | Wysyłka poczty przez SMTP (Laboratorium 13); kontroler wywołuje serwis i nie zna poleceń SMTP |
 | Modele | `src/models/*.php` | Dane jednego rekordu z typami; nie znają PDO ani SQL |
 | Layout | `public/views/layout.html.php` | Wspólny dokument HTML: `<head>`, skrypt motywu, arkusze stylów (opcjonalny arkusz widoku ze zmiennej `$stylesheet`), `form-validation.js` z `defer`, skrypty strony z tablicy `$scripts` przekazanej przez kontroler (w `<head>` z `defer`, Laboratorium 11), przełącznik motywu, `theme.js` |
 | Widoki | `public/views/*.html.php` | Semantyczny HTML z danymi od kontrolera |
@@ -631,7 +633,7 @@ Laboratorium 12 to plansza 25 zabezpieczeń logowania i rejestracji (kolumny A�
 | E3 | Ciasteczko sesji z `SameSite=Lax` | `public/index.php` |
 | A4 | Limit prób logowania: po 3 nieudanych próbach dla tego samego e-maila i adresu IP formularz przez 5 minut odpowiada 429 (liczą się próby z ostatnich 15 minut, zapisane w tabeli `login_attempts`); udane logowanie czyści licznik; sprawdzenie i zapis próby idą w transakcji z blokadą pary e-mail + IP, więc równoległe żądania nie sprawdzą więcej haseł | `LoginAttemptRepository`, `SecurityController::attemptLogin()` |
 | B4 | Nowe hasło ma co najmniej 8 znaków (rejestracja i zmiana hasła) | `Form::requireNewPassword()` |
-| C4 | Rejestracja sprawdza, czy e-mail jest w bazie, ale zajęty adres kończy się tym samym przekierowaniem i komunikatem co nowe konto; imię i nazwisko z błędnym UTF-8 albo znakami sterującymi dostają błąd formularza, zanim kontroler zajrzy do bazy (inaczej zapis nowego konta kończyłby się stroną 500 tylko dla wolnego adresu) | `SecurityController::attemptRegistration()` |
+| C4 | Rejestracja sprawdza, czy e-mail jest w bazie, ale zajęty adres kończy się tym samym przekierowaniem i komunikatem co nowe konto, a właściciel adresu dostaje e-mail, że konto już istnieje (od Laboratorium 13; status wysyłki w adresie jest taki sam dla obu przypadków); imię i nazwisko z błędnym UTF-8 albo znakami sterującymi dostają błąd formularza, zanim kontroler zajrzy do bazy (inaczej zapis nowego konta kończyłby się stroną 500 tylko dla wolnego adresu) | `SecurityController::attemptRegistration()` |
 | D4 | Dane w widokach przechodzą przez `htmlspecialchars()` (ochrona przed XSS) | wszystkie widoki |
 | E4 | Bez stack trace dla użytkownika: `display_errors=Off` i `log_errors=On` w konfiguracji PHP oraz `ini_set('display_errors', '0')`; błąd to strona 500 bez szczegółów, a bezpośredni adres szablonu (`/views/…`, także `/Views/…`) – 404 | `docker/php/conf.d/error_reporting.ini`, `public/index.php`, `docker/nginx/nginx.conf` |
 | A5 | Sensowne kody HTTP: 303, 400, 403, 404, 405, 409, 422, 429, 500 | tabela w sekcji „Formularze i obsługa błędów” |
@@ -651,6 +653,29 @@ curl -ik https://localhost:8443/logout
 ```
 
 Blokadę logowania widać w przeglądarce: po trzech próbach ze złym hasłem czwarta, nawet z poprawnym, kończy się komunikatem „Zbyt wiele nieudanych prób logowania…” (status 429), a `docker compose logs php` pokazuje trzy wpisy `Failed login for … from IP …` i jeden `Locked login for … from IP …`.
+
+## E-mail (Mailpit)
+
+Laboratorium 13: po rejestracji aplikacja wysyła e-mail przez SMTP. Lokalnie odbiera go Mailpit (usługa `mailpit` w `docker-compose.yaml`), więc wiadomość nie wychodzi do internetu i można używać dowolnych testowych adresów.
+
+```
+formularz rejestracji
+    → SecurityController
+    → UserRepository → PostgreSQL
+    → MailService → SMTP mailpit:1025
+    → skrzynka Mailpit → http://localhost:8025
+```
+
+- `src/services/MailService.php` (kod z instrukcji) otwiera gniazdo `fsockopen()` do `MAIL_HOST:MAIL_PORT`, wysyła kolejno `EHLO`, `MAIL FROM`, `RCPT TO`, `DATA`, wiadomość i `QUIT`, a po każdym poleceniu sprawdza kod odpowiedzi (`expect()` czyta też wieloliniową odpowiedź po `EHLO`). Kod spoza listy oczekiwanych, zerwane połączenie albo brak serwera kończą się `RuntimeException`. Temat i nadawca są kodowane `=?UTF-8?B?…?=` (polskie znaki), treść ma `Content-Type: text/plain; charset=UTF-8`, a kropka na początku linii jest podwajana (dot-stuffing).
+- Konfiguracja pochodzi ze zmiennych środowiskowych (`MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `MAIL_FROM_NAME`, `APP_URL` w `.env.example` i `docker-compose.yaml`), odczytywanych w `config.php`; bez nich obowiązują wartości lokalne (`mailpit`, `1025`, `noreply@pogodzinach.local`, `PoGodzinach`, `https://localhost:8443`).
+- `SecurityController` dostaje gotowy `MailService` w konstruktorze: tworzy go `public/index.php` i przekazuje routerowi przez `controllerFactory()`, więc kontroler nie zna poleceń SMTP.
+- Konto jest zapisywane przed wysyłką, więc błąd poczty go nie cofa. Nowe konto dostaje wiadomość „Witaj w PoGodzinach” z imieniem i nazwiskiem, a zajęty adres – „Masz już konto w PoGodzinach” z linkiem do logowania pod `APP_URL` (Security Bingo C4: wysyłka trwa tyle samo, a status jest wspólny). Przekierowanie ma `mail=sent` albo `mail=failed`; strona logowania porównuje wartość tylko z `failed` i wtedy pokazuje ostrzeżenie bez szczegółów, a pełny błąd SMTP trafia do `docker compose logs php`.
+
+Sprawdzenie (kroki 10–11 instrukcji):
+
+1. Zarejestruj konto z nowym adresem: przekierowanie na `/login?status=registered&mail=sent`, a w http://localhost:8025 wiadomość „Witaj w PoGodzinach” – w zakładce źródła (Raw) nagłówki `From`, `To`, `Subject` i `Content-Type`.
+2. Zarejestruj się na adres istniejącego konta (np. `anna.kowalska@example.com`): ten sam komunikat, a w Mailpit „Masz już konto w PoGodzinach”.
+3. `docker compose stop mailpit` i rejestracja z kolejnym adresem: konto jest w bazie (można się zalogować), adres kończy się `mail=failed`, strona pokazuje ostrzeżenie, a `docker compose logs php` – „Połączenie SMTP nie powiodło się…”. Na koniec `docker compose start mailpit`.
 
 ## Style CSS
 
@@ -879,7 +904,7 @@ Laboratorium 12 (Security Bingo) – kod z części „Wyjaśnienie” jest prze
 - adnotacja z A2 to atrybut PHP 8 `#[AllowMethods(['GET', 'POST'])]` (klasa `App\AllowMethods`) nad akcjami `login()`, `register()` i `logout()`, odczytywany przez `ReflectionMethod::getAttributes()` w `Routing::dispatch()`, zanim router utworzy kontroler; adres znanej trasy z inną metodą (np. `PUT /login`, `GET /logout`) dostaje 405 z nagłówkiem `Allow` zamiast dotychczasowego 404; `isGet()` / `isPost()` z przykładu to istniejący wzorzec `isPost()` z Laboratorium 9;
 - licznik `$failures` z A4 jest w tabeli `login_attempts` (skrypt `11`), bo zmienna w PHP znika z końcem żądania, a licznik w sesji atakujący zeruje, usuwając ciasteczko; zamiast `sleep(2)` po 5 próbach jest blokada z opisu E5 – po 3 nieudanych próbach dla pary e-mail + IP formularz przez 5 minut odpowiada 429 (liczą się próby z ostatnich 15 minut), bo `sleep()` zajmowałby proces PHP-FPM i nie zatrzymałby równoległych żądań; licznik, hasło i zapis próby idą w transakcji z `pg_advisory_xact_lock()` dla pary e-mail + IP, a dla nieznanego e-maila hasło jest sprawdzane ze stałym hashem (B1 – równy czas odpowiedzi); próba w czasie blokady trafia do logu jako `Locked login`, ale nie do tabeli, żeby nie przedłużać blokady;
 - D2 – poza e-mailem do 100 znaków limit ma też hasło: nowe do 72 bajtów, bo bcrypt bierze tylko 72 pierwsze bajty, a resztę pomija bez ostrzeżenia (polska litera zajmuje 2 bajty), a hasło do sprawdzenia (logowanie, aktualne hasło) do 255 bajtów, żeby nie odciąć kont z dłuższym hasłem sprzed tej zmiany; e-mail w rejestracji miał wcześniej limit 255 znaków (długość kolumny), a logowanie nadal go ma, żeby konto z dłuższym adresem sprzed tej zmiany mogło się zalogować; podpowiedzi przy nowym haśle mówią o bajtach, a przeglądarka liczy je przez `TextEncoder` (`data-max-bytes`); nowe hasło z bajtem NUL daje błąd formularza zamiast strony 500, bo `password_hash()` odrzuca je wyjątkiem;
-- komunikat z C4 mówi o wysłanych instrukcjach, ale wysyłka e-maili będzie dopiero w Laboratorium 13 – zajęty adres kończy się więc tym samym przekierowaniem na logowanie i tym samym komunikatem co nowe konto: „Jeśli ten adres nie miał jeszcze konta, zostało założone. Zaloguj się e-mailem i hasłem.” (wcześniej 422 z błędem przy polu e-mail); hash hasła jest liczony także dla zajętego adresu, żeby odpowiedź nie przychodziła wyraźnie szybciej; nieużywana już metoda `RegisterForm::rejectTakenEmail()` zniknęła; imię i nazwisko sprawdza `Form::requirePlainText()` (poprawne UTF-8, bez znaków sterujących), bo baza odrzucała taki tekst dopiero przy zapisie nowego konta i strona 500 zdradzałaby wolny adres;
+- zajęty adres z C4 kończy się tym samym przekierowaniem na logowanie i tym samym komunikatem co nowe konto (wcześniej 422 z błędem przy polu e-mail); „wysłane instrukcje” z komunikatu instrukcji działają od Laboratorium 13 – właściciel zajętego adresu dostaje e-mail, że konto już istnieje, a komunikat brzmi „Jeśli ten adres nie miał jeszcze konta, zostało założone. Wysłaliśmy wiadomość na podany adres…”; hash hasła jest liczony także dla zajętego adresu, żeby odpowiedź nie przychodziła wyraźnie szybciej; nieużywana już metoda `RegisterForm::rejectTakenEmail()` zniknęła; imię i nazwisko sprawdza `Form::requirePlainText()` (poprawne UTF-8, bez znaków sterujących), bo baza odrzucała taki tekst dopiero przy zapisie nowego konta i strona 500 zdradzałaby wolny adres;
 - E2 używa `PASSWORD_DEFAULT` z Laboratorium 9 zamiast `PASSWORD_BCRYPT` – w PHP 8.3 to ten sam bcrypt, a gdy PHP zmieni domyślny algorytm, nowe hashe zmienią się same (kolumna ma 255 znaków);
 - E3 – `SameSite=Lax` z Laboratorium 9 zamiast `Strict` z przykładu (plansza dopuszcza oba): przy `Strict` wejście do aplikacji z linku na innej stronie wyglądałoby jak wylogowanie, a formularze i tak chroni token CSRF;
 - E4 – poza `ini_set()` w `index.php` te same ustawienia (`display_errors=Off`, `log_errors=On`) są w `docker/php/conf.d/error_reporting.ini`, bo `ini_set()` działa dopiero od początku `index.php`, a nie dla błędu wcześniej ani dla pliku PHP otwartego z pominięciem `index.php`; z tego samego powodu Nginx odpowiada 404 na adresy `/views/…` (szablon otwarty bezpośrednio pokazywał ostrzeżenia ze ścieżką pliku); reguły `/views/` i `\.php$` nie rozróżniają wielkości liter (`~*`), bo system plików macOS i Windows też ich nie rozróżnia – inaczej `/Views/login.html.php` uruchamiał szablon, a `/Index.PHP` trafiał do `location /` i Nginx wysyłał kod źródłowy;
@@ -887,6 +912,15 @@ Laboratorium 12 (Security Bingo) – kod z części „Wyjaśnienie” jest prze
 - B5 – formularz jest obiektem, który widok dostaje razem z wartościami pól i błędami, więc kontroler wywołuje przed `render()` jego metodę `forgetPasswords()`, która czyści hasła; pola haseł w formularzach straciły przez to `readonly`;
 - D5 – `$_SESSION = []` z Laboratorium 9 działa tak samo jak `session_unset()` z przykładu, a `endSession()` dodatkowo usuwa ciasteczko sesji;
 - A1 i B2 – parametry idą w tablicy do `execute()` (jak w Laboratorium 7) zamiast przez `bindParam()`, a token CSRF jest w polu `csrfToken`, porównywany przez `hash_equals()` (stały czas porównania) i kończy żądanie statusem 403 zamiast `die()` – oba z Laboratorium 9.
+
+Laboratorium 13 (Mailpit) – usługa `mailpit` w `docker-compose.yaml` była już od Laboratorium 1 (ten sam obraz, port `${MAILPIT_PORT:-8025}:8025` i sieć `pg-network` co `php`), a `src/services/MailService.php`, wpis `App\Service\` w `composer.json`, wysyłka po `create()` w `try`/`catch (RuntimeException)` z `error_log()` i statusem `mail=sent|failed` oraz porównanie `mail` z zamkniętą listą są przeniesione z instrukcji. Świadome różnice:
+
+- nazwa projektu zamiast LATO2026 (temat, stopka, `EHLO pogodzinach.local`, nadawca `noreply@pogodzinach.local`);
+- stałe `MAIL_*` są w `config.php`, ale przez `define()` ze zmiennych środowiskowych zamiast `const` z wartościami – kryterium oceny wymaga konfiguracji poczty z env, a instrukcja zaleca to dla produkcji; wartości z instrukcji zostały domyślnymi;
+- `MailService` ma drugą wiadomość, `sendAccountExistsEmail()`, wysyłaną na zajęty adres (Security Bingo C4 z Laboratorium 12), bo inaczej `mail=sent` pojawiałoby się tylko dla nowego konta i zdradzało, czy adres jest zajęty; link w niej pochodzi z `APP_URL`, a nie z nagłówka `Host` żądania, który ustawia klient;
+- router tworzył kontroler przez `new` bez argumentów, więc – jak dopuszcza instrukcja – `public/index.php` przekazuje mu funkcję tworzącą `SecurityController` (`Routing::controllerFactory()`); konstruktor dostaje tylko `MailService`, a repozytoria kontroler bierze dalej z jednego połączenia z bazą na żądanie (`AppController::database()`), bo `UserRepository` jest singletonem z Laboratorium 12, a osobne połączenie z `index.php` dawałoby dwa połączenia w jednym żądaniu;
+- przekierowanie ma `status=registered&mail=…` zamiast `registered=1&mail=…`, bo strona logowania pokazuje komunikaty statusu z listy w kontrolerze od Laboratorium 9; ostrzeżenie (`.status-message--warning`) zastępuje wtedy zwykły komunikat i nie mówi „wiadomości powitalnej”, bo zajęty adres dostaje inną wiadomość;
+- e-mail powitalny ma imię i nazwisko (`$fullName` z instrukcji), bo formularz rejestracji ma oba pola.
 
 ## Znane ograniczenia
 
@@ -908,6 +942,8 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 | Certyfikat HTTPS jest samopodpisany | Przeglądarka przy pierwszym wejściu ostrzega o niezaufanym połączeniu, a `curl` wymaga `-k` | Na serwerze certyfikat z zaufanego urzędu (np. Let's Encrypt); lokalnie zaufany certyfikat z `mkcert` |
 | Blokada logowania liczy próby dla pary e-mail + IP | Próby z wielu adresów IP i jedno hasło sprawdzane na wielu kontach z jednego adresu nie są ograniczane; lokalnie Docker Desktop podaje aplikacji jeden adres IP dla wszystkich żądań | Dodatkowy limit dla samego adresu IP i CAPTCHA (plansza wymienia ją przy A4) |
 | Tabela `login_attempts` rośnie | Próby starsze niż 15 minut nie mają już znaczenia, ale zostają w bazie | Zadanie CRON (Laboratorium 13) usuwa stare wiersze |
+| E-mail jest wysyłany w trakcie żądania rejestracji | Przy wolnym serwerze SMTP rejestracja czeka (do 10 s na połączenie), a nieudanej wysyłki nikt nie ponawia – zostaje tylko wpis w logu | Kolejka zadań wykonywanych w tle z ponawianiem, jak radzi instrukcja |
+| E-mail powitalny nie potwierdza adresu | Konto działa od razu, także z adresem, którego właściciel go nie zakładał | Jednorazowy token w linku i stan aktywacji konta |
 | Żądanie `HEAD` dostaje 405 | Router porównuje metodę dokładnie, więc `HEAD /login` nie jest traktowane jak `GET` (wcześniej dawało 404) | Traktować `HEAD` jak `GET` w `Routing::dispatch()` |
 
 ## Struktura projektu
@@ -939,7 +975,8 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 │   ├── controllers/      # AppController i kontrolery aplikacji (App\Controller)
 │   ├── forms/            # formularze i ich walidacja (App\Form)
 │   ├── models/           # modele danych: Venue, AvailabilityWindow, Reservation, Occupancy, User, HostApplication (App\Model)
-│   └── repositories/     # zapytania SQL i mapowanie wierszy na modele (App\Repository)
+│   ├── repositories/     # zapytania SQL i mapowanie wierszy na modele (App\Repository)
+│   └── services/         # MailService – wysyłka poczty przez SMTP (App\Service)
 └── vendor/               # autoloader Composera (generowany, poza repozytorium)
 ```
 
