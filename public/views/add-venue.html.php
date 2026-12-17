@@ -91,7 +91,11 @@ $failedSteps = array_filter($steps, static fn (array $step): bool => array_inter
                         <?php endif; ?>
                         <input type="hidden" name="latitude" value="<?= htmlspecialchars($form->latitude) ?>">
                         <input type="hidden" name="longitude" value="<?= htmlspecialchars($form->longitude) ?>">
-                        <p class="field__hint">Przeciągnij pinezkę na wejście do lokalu. Najemcy zobaczą przybliżoną lokalizację.</p>
+                        <p class="field__hint">Po wpisaniu adresu mapa pokaże okolicę – kliknij wejście do lokalu albo przeciągnij tam pinezkę. Najemcy zobaczą przybliżoną lokalizację.</p>
+                        <?php if ($mapbox['token'] !== ''): ?>
+                            <!-- Wynik wyszukiwania adresu z add-venue.js (fetch() do Mapbox, Laboratorium 11). -->
+                            <p class="field__hint fetch-status" data-map-status role="status" aria-live="polite"></p>
+                        <?php endif; ?>
                     </div>
 
                     <div class="field form-grid__wide">
