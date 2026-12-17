@@ -2,7 +2,7 @@
 -- (usunięte ciasteczko) nie może go wyzerować. Hasła nie zapisujemy.
 -- Bez klucza obcego do users: próba na nieistniejący e-mail liczy się tak samo, więc blokada nie zdradza, czy konto istnieje.
 CREATE TABLE login_attempts (
-    id BIGSERIAL PRIMARY KEY,
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     email VARCHAR(255) NOT NULL,
     ip_address INET NOT NULL,
     attempted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
