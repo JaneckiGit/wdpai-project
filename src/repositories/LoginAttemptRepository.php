@@ -25,6 +25,18 @@ final class LoginAttemptRepository
         $statement->execute(['pair' => $email . ' ' . $ipAddress]);
     }
 
+    /* Zadanie CRON (Laboratorium 13, bin/cleanup-login-attempts.php): próby starsze niż okno liczenia nie wpływają
+       już na blokadę, więc można je usunąć. Zwraca liczbę usuniętych wierszy. */
+    public function deleteOlderThan(int $minutes): int
+    {
+        $statement = $this->database->prepare(
+            'DELETE FROM login_attempts WHERE attempted_at < CURRENT_TIMESTAMP - make_interval(mins => :minutes)'
+        );
+        $statement->execute(['minutes' => $minutes]);
+
+        return $statement->rowCount();
+    }
+
     public function recordFailure(string $email, string $ipAddress): void
     {
         $statement = $this->database->prepare(

@@ -26,7 +26,8 @@ final class SecurityController extends AppController
     // dla tego e-maila i adresu IP odpowiada 429 przez 5 minut.
     private const MAX_FAILED_LOGINS = 3;
     private const LOGIN_LOCK_MINUTES = 5;
-    private const FAILED_LOGIN_WINDOW_MINUTES = 15;
+    // Publiczna, bo to samo okno sprząta zadanie CRON bin/cleanup-login-attempts.php (Laboratorium 13).
+    public const FAILED_LOGIN_WINDOW_MINUTES = 15;
 
     // Security Bingo B1: hash losowego tekstu z password_hash(…, PASSWORD_DEFAULT) z tym samym kosztem (10) co hashe
     // kont. Dla nieznanego e-maila hasło jest sprawdzane z nim, więc odpowiedź nie przychodzi szybciej niż dla konta.
