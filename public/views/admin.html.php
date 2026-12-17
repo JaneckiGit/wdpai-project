@@ -87,7 +87,7 @@ $price = require __DIR__ . '/partials/price.php';
         <ul class="pending-venues" data-decisions-list>
             <?php foreach ($pendingVenues as $venue): ?>
                 <?php $windows = $venue->getWindowsByMode(); ?>
-                <li class="card pending-venue" data-id="<?= $venue->getId() ?>">
+                <li class="card pending-venue<?= $venue->hasReel() ? ' pending-venue--reel' : '' ?>" data-id="<?= $venue->getId() ?>">
                     <?php if ($venue->hasReel()): ?>
                         <!-- Laboratorium 13: administrator ogląda rolkę przed publikacją lokalu. -->
                         <video src="<?= htmlspecialchars((string) $venue->getReelUrl()) ?>" controls playsinline preload="metadata"

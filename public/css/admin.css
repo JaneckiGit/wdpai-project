@@ -55,8 +55,7 @@
     border-radius: 1.25rem;
 }
 
-.pending-venue img,
-.pending-venue video {
+.pending-venue img {
     flex: none;
     width: 5rem;
     height: 7rem;
@@ -71,6 +70,25 @@
     align-content: flex-start;
     align-items: center;
     gap: 0.5rem;
+}
+
+/* Laboratorium 13: lokal z rolką – odtwarzacz w kadrze 9:16, na tyle duży, żeby kontrolki były wygodne; na telefonie
+   nad opisem, od 64rem obok niego. */
+.pending-venue--reel {
+    flex-wrap: wrap;
+}
+
+.pending-venue--reel video {
+    flex: none;
+    width: 10rem;
+    aspect-ratio: 9 / 16;
+    border-radius: 0.75rem;
+    background: var(--color-dark);
+    object-fit: cover;
+}
+
+.pending-venue--reel > div {
+    flex-basis: 100%;
 }
 
 .pending-venue h3 {
@@ -100,9 +118,16 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .pending-venue img,
-    .pending-venue video {
+    .pending-venue img {
         width: 8.25rem;
         height: 11rem;
+    }
+
+    .pending-venue--reel {
+        flex-wrap: nowrap;
+    }
+
+    .pending-venue--reel > div {
+        flex-basis: auto;
     }
 }
