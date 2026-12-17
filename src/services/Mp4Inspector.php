@@ -9,7 +9,9 @@ namespace App\Service;
  * (box): 4 bajty rozmiaru, 4 bajty typu i treść. Długość jest w moov/mvhd (duration / timescale), a wymiary ścieżki
  * wideo w moov/trak/tkhd (liczby 16.16) – ścieżkę wideo rozpoznajemy po moov/trak/mdia/hdlr = 'vide'.
  * Telefon często zapisuje pionowy film jako poziomy z macierzą obrotu o 90°, więc przy takim obrocie zamieniamy
- * szerokość z wysokością. Zwraca null, gdy pliku nie da się odczytać jako MP4 z filmem.
+ * szerokość z wysokością. Zwraca null, gdy pliku nie da się odczytać jako MP4 z filmem – także przy długości albo
+ * wymiarze równym 0: tak zapisuje mvhd np. MP4 pofragmentowany (do streamingu na żywo), w którym długości nie da się
+ * odczytać z jednego miejsca, a 0 przeszłoby przez limit 60 s.
  */
 final class Mp4Inspector
 {
@@ -45,7 +47,7 @@ final class Mp4Inspector
             }
         }
 
-        if ($duration === null || $video === null) {
+        if ($duration === null || $duration <= 0 || $video === null || $video[0] <= 0 || $video[1] <= 0) {
             return null;
         }
 
