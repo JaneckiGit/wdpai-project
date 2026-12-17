@@ -6,20 +6,12 @@ namespace App\Controller;
 
 use App\Form\ReservationForm;
 use App\Form\VenueFilterForm;
-use App\Model\Occupancy;
-use App\Model\Reservation;
-use App\Model\Venue;
 use App\Repository\DictionaryRepository;
 use App\Repository\ReservationRepository;
 use App\Repository\VenueRepository;
-use DateTimeImmutable;
 
 final class VenueController extends AppController
 {
-    private const VENUE_STATUS_MESSAGES = [
-        'request-sent' => 'Prośba o rezerwację wysłana. Gospodarz ma 24 h na odpowiedź – status sprawdzisz w „Moich rezerwacjach”.',
-    ];
-
     private VenueRepository $venues;
     private ReservationRepository $reservations;
     private DictionaryRepository $dictionaries;
@@ -54,90 +46,24 @@ final class VenueController extends AppController
         ]);
     }
 
-    public function show(int $id): void
-    {
-        $venue = $this->findPublishedVenue($id);
-
-        if ($venue === null) {
-            $this->renderVenueNotFound();
-            return;
-        }
-
-        $occupancy = $this->findOccupancy($id);
-        $this->renderVenue($venue, $occupancy, new ReservationForm($venue, $occupancy));
-    }
-
     /*
-     * Sprawdzenie wolnych miejsc i zapis prośby idą w jednej transakcji z blokadą lokalu. Bez niej dwie prośby
-     * wysłane w tej samej chwili sprawdziłyby zajętość, zanim którakolwiek się zapisze, i obie zajęłyby te same miejsca.
+     * Strona lokalu z panelem rezerwacji. Prośbę wysyła reservation.js przez fetch() do POST /api/venues/{id}/reservations
+     * (ReservationApiController, Laboratorium 11), więc ta akcja tylko wyświetla stronę.
      */
-    public function requestReservation(int $id): void
-    {
-        // Lokale przegląda każdy, ale prośbę o rezerwację wysyła tylko zalogowane konto.
-        $user = $this->loggedInUser();
-        $this->requireCsrfToken();
-        $venue = $this->findPublishedVenue($id);
-
-        if ($venue === null) {
-            $this->renderVenueNotFound();
-            return;
-        }
-
-        $database = $this->database();
-        $database->beginTransaction();
-
-        try {
-            // Zajętość czytamy dopiero po blokadzie – wtedy widać już prośbę, na którą czekaliśmy.
-            $this->venues->lockForReservation($id);
-            $occupancy = $this->findOccupancy($id);
-            $form = new ReservationForm($venue, $occupancy, $_POST);
-
-            if ($form->isValid()) {
-                // Zaznaczone godziny idą jedna po drugiej, np. [18, 19, 20], więc rezerwacja kończy się o 21:00.
-                $this->reservations->save(new Reservation(
-                    null,
-                    $id,
-                    $user->getId(),
-                    $form->mode,
-                    $form->purpose,
-                    new DateTimeImmutable($form->date),
-                    $form->hours[0],
-                    $form->hours[count($form->hours) - 1] + 1,
-                    $form->mode === 'seats' ? (int) $form->seats : null,
-                    'pending',
-                ));
-                $database->commit();
-                $this->redirect('/venues/' . $id . '?status=request-sent');
-            }
-
-            $database->rollBack();
-        } catch (\Throwable $exception) {
-            $database->rollBack();
-            throw $exception;
-        }
-
-        http_response_code(422);
-        $this->renderVenue($venue, $occupancy, $form);
-    }
-
-    /* Odkrywaj i strona lokalu pokazują tylko lokale opublikowane – szkic albo lokal w weryfikacji daje 404. */
-    private function findPublishedVenue(int $id): ?Venue
+    public function show(int $id): void
     {
         $venue = $this->venues->find($id);
 
-        return $venue !== null && $venue->isPublished() ? $venue : null;
-    }
+        // Odkrywaj i strona lokalu pokazują tylko lokale opublikowane – szkic albo lokal w weryfikacji daje 404.
+        if ($venue === null || !$venue->isPublished()) {
+            $this->renderError(404, 'Nie znaleziono lokalu', 'Taki lokal nie istnieje.');
+            return;
+        }
 
-    /* Zajętość lokalu w dniach, które można zarezerwować (dziś i 6 kolejnych). */
-    private function findOccupancy(int $venueId): Occupancy
-    {
+        // Zajętość lokalu w dniach, które można zarezerwować (dziś i 6 kolejnych).
         $days = ReservationForm::bookableDays();
+        $occupancy = $this->reservations->findOccupancy($id, $days[0], $days[count($days) - 1]);
 
-        return $this->reservations->findOccupancy($venueId, $days[0], $days[count($days) - 1]);
-    }
-
-    private function renderVenue(Venue $venue, Occupancy $occupancy, ReservationForm $form): void
-    {
         $this->render('venue', [
             'pageTitle' => $venue->getName() . ' – PoGodzinach',
             'stylesheet' => 'venue',
@@ -145,16 +71,9 @@ final class VenueController extends AppController
             'venue' => $venue,
             'purposeNames' => $this->dictionaries->purposes(),
             'amenityNames' => $this->dictionaries->amenities(),
-            'days' => ReservationForm::bookableDays(),
+            'days' => $days,
             'occupancy' => $occupancy,
-            'form' => $form,
-            'errors' => $form->errors(),
-            'statusMessage' => $this->statusMessage(self::VENUE_STATUS_MESSAGES),
+            'form' => new ReservationForm($venue, $occupancy),
         ]);
-    }
-
-    private function renderVenueNotFound(): void
-    {
-        $this->renderError(404, 'Nie znaleziono lokalu', 'Taki lokal nie istnieje.');
     }
 }

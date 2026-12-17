@@ -178,6 +178,19 @@
     margin-top: 1.125rem;
 }
 
+/* Pusty komunikat fetch() nie dokłada odstępu między notatką a przyciskiem – ujemny margines znosi gap formularza. */
+.reservation-panel form > .fetch-status:empty {
+    margin-top: -1.125rem;
+}
+
+/* Po wysłaniu prośby (reservation.js) w miejscu formularza: komunikat i przyciski jeden pod drugim. */
+.reservation-panel__sent {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1.125rem;
+}
+
 /* min-width: 0 pozwala przewijać kafelki dni w poziomie zamiast poszerzać panel. */
 .reservation-panel fieldset {
     min-width: 0;
@@ -271,7 +284,9 @@
 }
 
 .slots[hidden],
-.summary[hidden] {
+.summary[hidden],
+.reservation-panel form[hidden],
+.reservation-panel__sent[hidden] {
     display: none;
 }
 

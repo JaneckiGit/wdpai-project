@@ -8,6 +8,7 @@ use App\Controller\AdminController;
 use App\Controller\DefaultController;
 use App\Controller\HostController;
 use App\Controller\HostRequestApiController;
+use App\Controller\ReservationApiController;
 use App\Controller\ReservationController;
 use App\Controller\SecurityController;
 use App\Controller\UserApiController;
@@ -59,7 +60,6 @@ $routing->post('/register', SecurityController::class, 'register');
 $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/venues', VenueController::class, 'index');
 $routing->get('/venues/{id}', VenueController::class, 'show');
-$routing->post('/venues/{id}/reservations', VenueController::class, 'requestReservation');
 $routing->get('/reservations', ReservationController::class, 'index');
 $routing->post('/reservations/{id}/cancel', ReservationController::class, 'cancel');
 $routing->get('/host', HostController::class, 'dashboard');
@@ -78,6 +78,7 @@ $routing->delete('/api/users/{id}', UserApiController::class, 'delete');
 $routing->post('/api/host/requests/{id}', HostRequestApiController::class, 'decide');
 $routing->post('/api/admin/applications/{id}', AdminApiController::class, 'decideApplication');
 $routing->post('/api/admin/venues/{id}', AdminApiController::class, 'decideVenue');
+$routing->post('/api/venues/{id}/reservations', ReservationApiController::class, 'create');
 
 try {
     $routeFound = $routing->dispatch(

@@ -1,5 +1,5 @@
 /* Panel rezerwacji: pokazuje dni i godziny wybranego trybu, wolne miejsca w godzinach wybranego dnia,
-   zaznacza ciągły zakres godzin, obsługuje −/+ i liczy kwotę. */
+   zaznacza ciągły zakres godzin, obsługuje −/+, liczy kwotę i wysyła prośbę przez fetch() (Laboratorium 11). */
 const panel = document.querySelector('.reservation-panel');
 const form = panel.querySelector('form');
 const money = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
@@ -151,12 +151,131 @@ form.addEventListener('change', (event) => {
     updateSummary();
 });
 
-// stepUp/stepDown pilnują atrybutów min i max pola liczby miejsc.
+// stepUp/stepDown pilnują atrybutów min i max pola liczby miejsc. Same nie wysyłają zdarzenia, więc wysyłamy change:
+// przelicza podsumowanie (nasłuch wyżej), a po pierwszej próbie wysłania – także błędy z form-validation.js.
 form.querySelectorAll('[data-step]').forEach((button) => {
     button.addEventListener('click', () => {
-        activeSlots().querySelector('[name="seats"]').stepUp(Number(button.dataset.step));
-        updateSummary();
+        const seats = activeSlots().querySelector('[name="seats"]');
+
+        seats.stepUp(Number(button.dataset.step));
+        seats.dispatchEvent(new Event('change', { bubbles: true }));
     });
+});
+
+// Wysłanie prośby przez fetch() do POST /api/venues/{id}/reservations: pola formularza jako JSON, token CSRF
+// w nagłówku. Budowa jak decide() w decisions.js: przycisk wyłączony na czas żądania, komunikat nad przyciskiem.
+// aria-busy dostaje sam przycisk, a nie formularz – komunikat w formularzu jest regionem role="status", a czytnik
+// ekranu może wstrzymać ogłaszanie zmian wewnątrz elementu oznaczonego jako zajęty.
+const requestStatus = form.querySelector('[data-request-status]');
+const submitButton = form.querySelector('[type="submit"]');
+const sentBox = panel.querySelector('[data-request-sent]');
+
+function setRequestStatus(message, isError = false) {
+    requestStatus.textContent = message;
+    requestStatus.classList.toggle('is-error', isError);
+}
+
+// Te same pola, które wysłałby formularz: FormData pomija pola wyłączone, więc bierze tylko dzień, godziny
+// i liczbę miejsc wybranego trybu (w trybie na wyłączność seats ma wartość null i serwer jej nie czyta).
+function reservationRequestBody() {
+    const data = new FormData(form);
+
+    return {
+        mode: data.get('mode'),
+        purpose: data.get('purpose'),
+        date: data.get('date'),
+        hours: data.getAll('hours[]'),
+        seats: data.get('seats'),
+    };
+}
+
+// Błędy z API pod nazwami pól, np. {"hours": "…"}, w kształcie błędów z form-validation.js: pole do oznaczenia
+// czerwoną ramką (zaznaczone, a gdy nic nie zaznaczono – pierwsze dostępne pole tej nazwy) i komunikat.
+function serverFieldErrors(errors) {
+    const slots = activeSlots();
+
+    return Object.entries(errors).map(([name, message]) => {
+        const fieldName = name === 'hours' ? 'hours[]' : name;
+        const field = slots.querySelector(`[name="${fieldName}"]:checked`)
+            || slots.querySelector(`[name="${fieldName}"]:not(:disabled)`)
+            || form.querySelector(`[name="${fieldName}"]`);
+
+        return { field, message };
+    });
+}
+
+async function sendReservationRequest() {
+    const hadFocus = document.activeElement === submitButton;
+
+    submitButton.setAttribute('aria-busy', 'true');
+    submitButton.disabled = true;
+    setRequestStatus('Wysyłanie prośby…');
+
+    try {
+        const response = await fetch(form.dataset.endpoint, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': form.dataset.csrfToken,
+            },
+            body: JSON.stringify(reservationRequestBody()),
+        });
+        // Błąd PHP w /api/ to też JSON (public/index.php); catch() zostaje na odpowiedź bez JSON-a, np. 502 z nginx –
+        // wtedy komunikat z kodem odpowiedzi.
+        const payload = await response.json().catch(() => null);
+
+        if (response.ok) {
+            // Formularz znika z wolnymi miejscami sprzed wysłania; fokus przechodzi na komunikat, żeby czytnik go odczytał.
+            form.hidden = true;
+            sentBox.hidden = false;
+            sentBox.focus();
+            return;
+        }
+
+        if (response.status === 422 && payload?.errors) {
+            // Lista błędów i czerwone ramki jak przy walidacji w przeglądarce (renderErrors i markFields
+            // z form-validation.js), a fokus na pierwszym błędnym polu.
+            const errors = serverFieldErrors(payload.errors);
+
+            setRequestStatus('');
+            markFields(form, errors);
+            renderErrors(form, errors);
+            errors.find((error) => error.field)?.field.focus();
+            return;
+        }
+
+        setRequestStatus(payload?.error ?? `Błąd HTTP ${response.status}.`, true);
+    } catch {
+        setRequestStatus('Nie udało się wysłać prośby. Sprawdź połączenie i spróbuj ponownie.', true);
+    } finally {
+        submitButton.removeAttribute('aria-busy');
+        submitButton.disabled = false;
+    }
+
+    // Wyłączony przycisk traci fokus – wraca na niego, jeśli w czasie żądania użytkownik nie przeszedł gdzie indziej.
+    if (hadFocus && document.activeElement === document.body) {
+        submitButton.focus();
+    }
+}
+
+// Nasłuch walidacji z form-validation.js jest dodany wcześniej: przy błędach w polach zatrzymał już wysłanie.
+form.addEventListener('submit', (event) => {
+    if (event.defaultPrevented) {
+        return;
+    }
+
+    event.preventDefault();
+
+    // Kolejne wysłanie w trakcie żądania (np. powtórzony Enter) pomijamy.
+    if (submitButton.getAttribute('aria-busy') !== 'true') {
+        sendReservationRequest();
+    }
+});
+
+// Nowa prośba to nowa strona: przeładowanie pokazuje wolne miejsca już po właśnie wysłanej prośbie.
+panel.querySelector('[data-new-request]').addEventListener('click', () => {
+    window.location.reload();
 });
 
 showFreeSeats();
