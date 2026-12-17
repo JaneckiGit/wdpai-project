@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Form\AvailabilityWindowForm;
 use App\Form\HostApplicationForm;
 use App\Form\VenueForm;
+use App\Form\VenuePhotosForm;
 use App\Model\AvailabilityWindow;
 use App\Model\HostApplication;
 use App\Model\Reservation;
@@ -15,7 +16,9 @@ use App\Model\Venue;
 use App\Repository\DictionaryRepository;
 use App\Repository\HostApplicationRepository;
 use App\Repository\ReservationRepository;
+use App\Repository\VenuePhotoRepository;
 use App\Repository\VenueRepository;
+use App\Service\PhotoStorage;
 
 final class HostController extends AppController
 {
@@ -35,9 +38,13 @@ final class HostController extends AppController
     private ReservationRepository $reservations;
     private DictionaryRepository $dictionaries;
     private HostApplicationRepository $applications;
+    private VenuePhotoRepository $photos;
+    private PhotoStorage $photoStorage;
 
     public function __construct()
     {
+        $this->photos = new VenuePhotoRepository($this->database());
+        $this->photoStorage = new PhotoStorage();
         $this->applications = new HostApplicationRepository($this->database());
         $this->venues = new VenueRepository($this->database());
         $this->reservations = new ReservationRepository($this->database());
@@ -191,18 +198,56 @@ final class HostController extends AppController
         $this->requireCsrfToken();
 
         $form = new VenueForm($this->isPost() ? $_POST : [], array_keys($this->dictionaries->venueTypes()), array_keys($this->dictionaries->purposes()));
+        $photos = new VenuePhotosForm($_FILES['photos'] ?? [], $_POST, [], !$form->isDraft());
 
         if ($this->isPost()) {
-            if ($form->isValid()) {
-                // TODO: Laboratorium 13 – upload zdjęć i rolki.
-                $this->venues->save($this->venueFromForm($form));
+            // Oba formularze są sprawdzane zawsze, żeby gospodarz zobaczył od razu wszystkie błędy.
+            $isValid = $form->isValid();
+
+            if ($photos->isValid() && $isValid) {
+                $venue = $this->venueFromForm($form);
+                $this->saveWithPhotos($photos, function () use ($venue): int {
+                    $this->venues->save($venue);
+
+                    return (int) $venue->getId();
+                });
                 $this->redirect('/host?status=' . ($form->isDraft() ? 'venue-draft' : 'venue-submitted'));
             }
 
             http_response_code(422);
         }
 
-        $this->renderVenueForm($form, 'Dodaj lokal', '/host/venues/new');
+        $this->renderVenueForm($form, $photos, 'Dodaj lokal', '/host/venues/new');
+    }
+
+    /*
+     * Laboratorium 13: zapis lokalu razem ze zdjęciami. Pliki trafiają na dysk przed zapisem w bazie, bo baza dostaje
+     * ich ścieżki; gdy zapis w bazie się nie uda, nowe pliki są kasowane, żeby nie zostały bez wiersza. Pliki usuniętych
+     * zdjęć znikają z dysku dopiero po udanym zapisie – wcześniej lokal wciąż by ich używał.
+     *
+     * @param callable(): int $saveVenue zapisuje lokal i zwraca jego id
+     */
+    private function saveWithPhotos(VenuePhotosForm $photos, callable $saveVenue): void
+    {
+        $stored = [];
+
+        try {
+            foreach ($photos->acceptedFiles() as $file) {
+                $stored[] = $this->photoStorage->store($file['tmp_name'], $file['extension']);
+            }
+
+            $removed = $this->photos->replace($saveVenue(), $photos->removeIds, $stored);
+        } catch (\Throwable $exception) {
+            foreach ($stored as $path) {
+                $this->photoStorage->delete($path);
+            }
+
+            throw $exception;
+        }
+
+        foreach ($removed as $path) {
+            $this->photoStorage->delete($path);
+        }
     }
 
     /*
@@ -224,21 +269,28 @@ final class HostController extends AppController
         $venueTypes = array_keys($this->dictionaries->venueTypes());
         $purposes = array_keys($this->dictionaries->purposes());
         $form = $this->isPost() ? new VenueForm($_POST, $venueTypes, $purposes) : VenueForm::fromVenue($venue, $venueTypes, $purposes);
+        $photos = new VenuePhotosForm($_FILES['photos'] ?? [], $_POST, $this->photos->findByVenue($id), !$form->isDraft());
 
         if ($this->isPost()) {
-            if ($form->isValid()) {
-                $this->venues->updateDetails($this->venueFromForm($form, $venue));
+            $isValid = $form->isValid();
+
+            if ($photos->isValid() && $isValid) {
+                $this->saveWithPhotos($photos, function () use ($form, $venue, $id): int {
+                    $this->venues->updateDetails($this->venueFromForm($form, $venue));
+
+                    return $id;
+                });
                 $this->redirect('/host?status=' . ($form->isDraft() ? 'venue-draft' : 'venue-submitted'));
             }
 
             http_response_code(422);
         }
 
-        $this->renderVenueForm($form, 'Edytuj lokal', '/host/venues/' . $id . '/edit', $venue);
+        $this->renderVenueForm($form, $photos, 'Edytuj lokal', '/host/venues/' . $id . '/edit', $venue);
     }
 
     /* Ten sam widok formularza dla „Dodaj lokal” i edycji; różnią się nagłówkiem, adresem wysyłki i uwagą o publikacji. */
-    private function renderVenueForm(VenueForm $form, string $heading, string $formAction, ?Venue $edited = null): void
+    private function renderVenueForm(VenueForm $form, VenuePhotosForm $photos, string $heading, string $formAction, ?Venue $edited = null): void
     {
         $this->render('add-venue', [
             'pageTitle' => $heading . ' – PoGodzinach',
@@ -252,7 +304,11 @@ final class HostController extends AppController
             'purposeNames' => $this->dictionaries->purposes(),
             'venueTypes' => $this->dictionaries->venueTypes(),
             'form' => $form,
-            'errors' => $form->errors(),
+            'errors' => $form->errors() + $photos->errors(),
+            // Laboratorium 13: zapisane zdjęcia z polami „Usuń” i liczba nowych, które jeszcze można dodać.
+            'savedPhotos' => $edited === null ? [] : $this->photos->findByVenue((int) $edited->getId()),
+            'removePhotoIds' => $photos->removeIds,
+            'photosToReselect' => $photos->hasUploads() && $this->isPost(),
             'statusMessage' => $edited !== null && $edited->isPublished()
                 ? 'Ten lokal jest opublikowany. Po zapisaniu zmian wróci do weryfikacji i zniknie z Odkrywaj, dopóki administrator go nie zatwierdzi.'
                 : null,

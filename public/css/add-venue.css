@@ -138,6 +138,29 @@
 }
 
 /* Pole pliku w ramce z przerywaną linią; przycisk wyboru pliku ma wygląd przycisku drugorzędnego. */
+/* Laboratorium 13: zapisane zdjęcia lokalu z polem „Usuń” pod każdą miniaturą. */
+.photo-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+    padding: 0;
+    list-style: none;
+}
+
+.photo-picker__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.photo-picker__item img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 0.625rem;
+    object-fit: cover;
+}
+
 .dropzone {
     display: flex;
     flex-direction: column;

@@ -6,7 +6,7 @@ $daySets = ['mon-fri' => 'pon–pt', 'mon-sat' => 'pon–sob', 'mon-sun' => 'pon
 $steps = [
     'basics' => ['Podstawowe', ['name', 'type', 'street', 'buildingNumber', 'unitNumber', 'postalCode', 'city', 'location', 'description']],
     'purposes' => ['Dozwolone cele', ['purposes']],
-    'photos' => ['Zdjęcia', []],
+    'photos' => ['Zdjęcia', ['photos']],
     'reel' => ['Rolka', []],
     'windows' => ['Okna dostępności', ['windows']],
     'entry' => ['Wejście do lokalu', ['entryMode', 'entryInstructions']],
@@ -120,15 +120,31 @@ $failedSteps = array_filter($steps, static fn (array $step): bool => array_inter
                 </div>
             </section>
 
-            <!-- TODO: Laboratorium 13 – zapis zdjęć i rolki na serwerze oraz ich podgląd. -->
+            <!-- Laboratorium 13: zdjęcia zapisuje HostController::saveWithPhotos(), a sprawdza VenuePhotosForm. -->
             <section class="card form-section" id="photos">
                 <h2><span>3</span> Zdjęcia</h2>
+                <?php if ($savedPhotos !== []): ?>
+                    <ul class="photo-picker" aria-label="Zapisane zdjęcia">
+                        <?php foreach ($savedPhotos as $index => $photo): ?>
+                            <li class="photo-picker__item">
+                                <img src="<?= htmlspecialchars($photo->getPath()) ?>" alt="Zdjęcie <?= $index + 1 ?><?= $index === 0 ? ' (okładka)' : '' ?>">
+                                <label class="checkbox">
+                                    <input type="checkbox" name="removePhotos[]" value="<?= $photo->getId() ?>" <?= in_array($photo->getId(), $removePhotoIds, true) ? 'checked' : '' ?>>
+                                    Usuń zdjęcie <?= $index + 1 ?>
+                                </label>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
                 <label class="dropzone">
                     <i class="fa-regular fa-image" aria-hidden="true"></i>
                     <strong>Dodaj zdjęcia</strong>
-                    <span class="field__hint">JPG/PNG, maks. 5 MB · pierwsze zdjęcie jest okładką</span>
-                    <input type="file" name="photos[]" accept="image/jpeg,image/png" multiple>
+                    <span class="field__hint" id="photos-hint">JPG/PNG, maks. 5 MB, razem do <?= App\Form\VenuePhotosForm::MAX_PHOTOS ?> zdjęć · pierwsze jest okładką · do weryfikacji co najmniej jedno</span>
+                    <input type="file" name="photos[]" accept="image/jpeg,image/png" multiple data-field-label="Zdjęcia" data-max-file-bytes="<?= App\Form\VenuePhotosForm::MAX_BYTES ?>" data-max-files="<?= App\Form\VenuePhotosForm::MAX_PHOTOS ?>" <?= in_array('photos', $errorFields, true) ? 'aria-invalid="true" aria-describedby="photos-hint form-errors"' : 'aria-describedby="photos-hint"' ?>>
                 </label>
+                <?php if ($photosToReselect): ?>
+                    <p class="field__hint">Przeglądarka nie pamięta plików po błędzie – wybierz zdjęcia ponownie.</p>
+                <?php endif; ?>
             </section>
 
             <section class="card form-section" id="reel">
