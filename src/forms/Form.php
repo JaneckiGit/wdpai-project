@@ -13,6 +13,14 @@ abstract class Form
     protected const MODES = ['seats', 'exclusive'];
     protected const MIN_PASSWORD_LENGTH = 8;
 
+    // Security Bingo D2 (Laboratorium 12): górne limity długości chronią przed bardzo długim wejściem. Jak w instrukcji
+    // liczymy bajty przez strlen(). E-mail: 100 jak w instrukcji. Nowe hasło: 72 bajty, bo bcrypt (PASSWORD_DEFAULT)
+    // bierze tylko 72 pierwsze bajty i resztę pomija bez ostrzeżenia. Hasło podawane do sprawdzenia (logowanie, aktualne
+    // hasło) ma większy limit, żeby nie odciąć kont, których hasło sprzed tej zmiany jest dłuższe niż 72 bajty.
+    protected const MAX_EMAIL_LENGTH = 100;
+    protected const MAX_NEW_PASSWORD_BYTES = 72;
+    protected const MAX_PASSWORD_BYTES = 255;
+
     /** @var array<string, string> pole => komunikat błędu */
     private array $errors = [];
 
@@ -89,19 +97,40 @@ abstract class Form
         }
     }
 
+    protected function requireMaxBytes(string $field, string $value, int $max, string $message): void
+    {
+        if (strlen($value) > $max) {
+            $this->addError($field, $message);
+        }
+    }
+
     protected function requireEmail(string $field, string $value): void
     {
+        $this->requireMaxBytes($field, $value, self::MAX_EMAIL_LENGTH, 'Adres e-mail może mieć najwyżej ' . self::MAX_EMAIL_LENGTH . ' znaków.');
+
         if (filter_var($value, FILTER_VALIDATE_EMAIL) === false) {
             $this->addError($field, 'Podaj poprawny adres e-mail.');
         }
     }
 
-    /* Nowe hasło przy rejestracji i zmianie hasła: co najmniej 8 znaków i takie samo powtórzenie. */
+    /* Hasło do sprawdzenia z hashem w bazie (logowanie, aktualne hasło): niepuste i nie dłuższe niż limit. */
+    protected function requirePassword(string $field, string $password, string $missingMessage): void
+    {
+        if ($password === '') {
+            $this->addError($field, $missingMessage);
+        }
+
+        $this->requireMaxBytes($field, $password, self::MAX_PASSWORD_BYTES, 'Hasło jest za długie.');
+    }
+
+    /* Nowe hasło przy rejestracji i zmianie hasła: co najmniej 8 znaków, najwyżej 72 bajty i takie samo powtórzenie. */
     protected function requireNewPassword(string $field, string $password, string $confirmationField, string $confirmation): void
     {
         if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
             $this->addError($field, 'Hasło musi mieć co najmniej ' . self::MIN_PASSWORD_LENGTH . ' znaków.');
         }
+
+        $this->requireMaxBytes($field, $password, self::MAX_NEW_PASSWORD_BYTES, 'Hasło może mieć najwyżej ' . self::MAX_NEW_PASSWORD_BYTES . ' bajty (polska litera zajmuje 2).');
 
         if ($password !== $confirmation) {
             $this->addError($confirmationField, 'Hasła nie są takie same.');

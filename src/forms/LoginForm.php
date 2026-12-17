@@ -24,9 +24,6 @@ final class LoginForm extends Form
     protected function validate(): void
     {
         $this->requireEmail('email', $this->email);
-
-        if ($this->password === '') {
-            $this->addError('password', 'Podaj hasło.');
-        }
+        $this->requirePassword('password', $this->password, 'Podaj hasło.');
     }
 }

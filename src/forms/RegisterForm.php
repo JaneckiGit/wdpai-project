@@ -7,12 +7,12 @@ namespace App\Form;
 /*
  * Pola jak w rejestracji z Laboratorium 9, z dwiema zmianami: imię i nazwisko to dwa pola, bo tabela users
  * przechowuje je w osobnych kolumnach (dane atomowe), i doszła zgoda na regulamin. Limity długości są takie
- * jak kolumny w bazie, więc za długi tekst daje błąd formularza zamiast błędu zapisu.
+ * jak kolumny w bazie, więc za długi tekst daje błąd formularza zamiast błędu zapisu; e-mail ma limit 100 znaków
+ * z Laboratorium 12 (Security Bingo D2), krótszy niż kolumna.
  */
 final class RegisterForm extends Form
 {
     private const MAX_NAME_LENGTH = 60;
-    private const MAX_EMAIL_LENGTH = 255;
 
     public readonly string $firstName;
     public readonly string $lastName;
@@ -56,7 +56,6 @@ final class RegisterForm extends Form
         $this->requireMaxLength('firstName', $this->firstName, self::MAX_NAME_LENGTH, 'Imię może mieć najwyżej ' . self::MAX_NAME_LENGTH . ' znaków.');
         $this->requireMaxLength('lastName', $this->lastName, self::MAX_NAME_LENGTH, 'Nazwisko może mieć najwyżej ' . self::MAX_NAME_LENGTH . ' znaków.');
         $this->requireEmail('email', $this->email);
-        $this->requireMaxLength('email', $this->email, self::MAX_EMAIL_LENGTH, 'Adres e-mail może mieć najwyżej ' . self::MAX_EMAIL_LENGTH . ' znaków.');
         $this->requireNewPassword('password', $this->password, 'passwordConfirmation', $this->passwordConfirmation);
 
         if (!$this->termsAccepted) {

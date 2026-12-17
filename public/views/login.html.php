@@ -12,7 +12,7 @@
 
             <div class="field">
                 <label for="email">E-mail</label>
-                <input type="email" id="email" name="email" value="<?= htmlspecialchars($form->email) ?>" autocomplete="email" required <?= $form->invalidAttributes('email') ?>>
+                <input type="email" id="email" name="email" value="<?= htmlspecialchars($form->email) ?>" autocomplete="email" maxlength="100" required <?= $form->invalidAttributes('email') ?>>
             </div>
 
             <div class="field">

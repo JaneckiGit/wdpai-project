@@ -30,9 +30,7 @@ final class DeleteAccountForm extends Form
 
     protected function validate(): void
     {
-        if ($this->password === '') {
-            $this->addError('password', 'Podaj aktualne hasło.');
-        }
+        $this->requirePassword('password', $this->password, 'Podaj aktualne hasło.');
 
         if (!$this->confirmed) {
             $this->addError('confirmed', 'Potwierdź, że rozumiesz, że usunięcia konta nie da się cofnąć.');

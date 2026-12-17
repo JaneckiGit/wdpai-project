@@ -37,10 +37,7 @@ final class ChangePasswordForm extends Form
 
     protected function validate(): void
     {
-        if ($this->currentPassword === '') {
-            $this->addError('currentPassword', 'Podaj aktualne hasło.');
-        }
-
+        $this->requirePassword('currentPassword', $this->currentPassword, 'Podaj aktualne hasło.');
         $this->requireNewPassword('newPassword', $this->newPassword, 'newPasswordConfirmation', $this->newPasswordConfirmation);
 
         if ($this->currentPassword !== '' && $this->newPassword === $this->currentPassword) {
