@@ -749,6 +749,12 @@ input:focus {
     color: var(--color-success-text);
 }
 
+/* Ostrzeżenie po rejestracji, gdy nie udało się wysłać e-maila (Laboratorium 13) – kolory plakietki ostrzeżenia. */
+.status-message--warning {
+    background: var(--color-exclusive-bg);
+    color: var(--color-exclusive-text);
+}
+
 /* Komunikat żądania fetch() (Laboratorium 11) w panelu użytkowników i w prośbach gospodarza – błąd na czerwono. */
 .fetch-status.is-error {
     color: var(--color-danger-text);

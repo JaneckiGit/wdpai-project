@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App;
 
 use App\Controller\AppController;
+use Closure;
 use ReflectionMethod;
 
 final class Routing
 {
     private array $routes = [];
+
+    /** @var array<class-string, Closure(): AppController> kontrolery, które dostają zależności z public/index.php */
+    private array $controllerFactories = [];
 
     /** @var list<string> metody, którymi można wywołać znaleziony adres, gdy metoda żądania do niego nie pasuje */
     private array $allowedMethods = [];
@@ -32,6 +36,14 @@ final class Routing
     public function delete(string $path, string $controller, string $action): void
     {
         $this->add('DELETE', $path, $controller, $action);
+    }
+
+    /* Laboratorium 13: zależności kontrolera (np. MailService) tworzy brzeg aplikacji – public/index.php – i przekazuje
+       je przez tę funkcję. Router wywołuje ją dopiero dla pasującej trasy, więc inne strony nie tworzą tych obiektów.
+       Kontroler bez fabryki router tworzy jak dotąd przez new. */
+    public function controllerFactory(string $controller, Closure $factory): void
+    {
+        $this->controllerFactories[$controller] = $factory;
     }
 
     private function add(
@@ -109,7 +121,9 @@ final class Routing
             );
 
             $controllerClass = $route['controller'];
-            $controller = new $controllerClass();
+            $controller = isset($this->controllerFactories[$controllerClass])
+                ? ($this->controllerFactories[$controllerClass])()
+                : new $controllerClass();
 
             if (!$controller instanceof AppController) {
                 throw new \RuntimeException('Invalid controller');

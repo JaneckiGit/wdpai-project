@@ -10,7 +10,9 @@ use App\Form\RegisterForm;
 use App\Model\User;
 use App\Repository\LoginAttemptRepository;
 use App\Repository\UserRepository;
+use App\Service\MailService;
 use PDOException;
+use RuntimeException;
 use Throwable;
 
 final class SecurityController extends AppController
@@ -31,14 +33,15 @@ final class SecurityController extends AppController
     private const DUMMY_PASSWORD_HASH = '$2y$10$1xmWi0edWtlIFwNh9fw3nuTrJZfSmDOb/FG.q91Lf9kUWrySeAyYK';
 
     private const LOGIN_STATUS_MESSAGES = [
-        'registered' => 'Jeśli ten adres nie miał jeszcze konta, zostało założone. Zaloguj się e-mailem i hasłem.',
+        'registered' => 'Jeśli ten adres nie miał jeszcze konta, zostało założone. Wysłaliśmy wiadomość na podany adres – zaloguj się e-mailem i hasłem.',
         'account-deleted' => 'Konto zostało usunięte.',
     ];
 
     private UserRepository $users;
     private LoginAttemptRepository $loginAttempts;
 
-    public function __construct()
+    // Laboratorium 13: serwis pocztowy przychodzi z public/index.php (Routing::controllerFactory()).
+    public function __construct(private MailService $mailer)
     {
         $this->users = UserRepository::getInstance($this->database());
         $this->loginAttempts = new LoginAttemptRepository($this->database());
@@ -66,6 +69,9 @@ final class SecurityController extends AppController
             'form' => $form,
             'errors' => $errors,
             'statusMessage' => $this->statusMessage(self::LOGIN_STATUS_MESSAGES),
+            // Laboratorium 13: wartość z adresu porównujemy tylko z 'failed' (zamknięta lista), a szczegóły błędu SMTP
+            // zostają w logu. Komunikat jest ten sam dla nowego i zajętego adresu (Security Bingo C4).
+            'mailFailed' => ($_GET['status'] ?? null) === 'registered' && ($_GET['mail'] ?? null) === 'failed',
         ]);
     }
 
@@ -219,23 +225,41 @@ final class SecurityController extends AppController
 
         // Security Bingo C4 (Laboratorium 12): sprawdzamy, czy e-mail jest już w bazie, ale zajęty adres kończy się
         // tym samym przekierowaniem i komunikatem co nowe konto, więc odpowiedź nie zdradza, czy konto istnieje.
-        if ($this->users->findByEmail($form->email) === null) {
-            $this->createAccount($form, $passwordHash);
+        $created = $this->users->findByEmail($form->email) === null && $this->createAccount($form, $passwordHash);
+
+        // Laboratorium 13: konto jest już zapisane, więc błąd poczty go nie cofa. Nowe konto dostaje wiadomość
+        // powitalną, a zajęty adres – wiadomość, że konto już istnieje; w obu przypadkach wysyłka trwa podobnie,
+        // a status w adresie (mail=sent albo mail=failed) nie mówi, która to była wiadomość.
+        try {
+            if ($created) {
+                $this->mailer->sendWelcomeEmail($form->email, $form->firstName . ' ' . $form->lastName);
+            } else {
+                $this->mailer->sendAccountExistsEmail($form->email);
+            }
+
+            $mailStatus = 'sent';
+        } catch (RuntimeException $exception) {
+            error_log($exception->getMessage());
+            $mailStatus = 'failed';
         }
 
-        $this->redirect('/login?status=registered');
+        $this->redirect('/login?status=registered&mail=' . $mailStatus);
     }
 
-    /* Zapis konta. Gdy ten adres zajęło w tej samej chwili inne żądanie (oba przeszły sprawdzenie findByEmail()),
-       unikalny indeks users_email_unique odrzuca drugi zapis, a odpowiedź jest taka sama jak dla zajętego adresu. */
-    private function createAccount(RegisterForm $form, #[\SensitiveParameter] string $passwordHash): void
+    /* Zapis konta; false, gdy ten adres zajęło w tej samej chwili inne żądanie (oba przeszły sprawdzenie
+       findByEmail()) – unikalny indeks users_email_unique odrzuca wtedy drugi zapis i adres traktujemy jak zajęty. */
+    private function createAccount(RegisterForm $form, #[\SensitiveParameter] string $passwordHash): bool
     {
         try {
             $this->users->create($form->firstName, $form->lastName, $form->email, $passwordHash);
+
+            return true;
         } catch (PDOException $exception) {
             if ($exception->getCode() !== self::UNIQUE_VIOLATION) {
                 throw $exception;
             }
+
+            return false;
         }
     }
 }
