@@ -13,8 +13,8 @@ use DateTimeImmutable;
 use JsonException;
 
 /*
- * Endpoint JSON najemcy (Laboratorium 11): prośba o rezerwację ze strony lokalu przez fetch() bez przeładowania
- * strony. Budowa jak decide() w HostRequestApiController:
+ * Endpointy JSON najemcy (Laboratorium 11): prośba o rezerwację ze strony lokalu i anulowanie rezerwacji
+ * w „Moich rezerwacjach” przez fetch() bez przeładowania strony. Budowa jak decide() w HostRequestApiController:
  * token w nagłówku X-CSRF-Token, JSON w body, błędy w JSON.
  */
 final class ReservationApiController extends AppController
@@ -36,7 +36,7 @@ final class ReservationApiController extends AppController
      */
     public function create(int $id): never
     {
-        $user = $this->requireLoggedInApi();
+        $user = $this->requireLoggedInApi('Zaloguj się, aby rezerwować lokale.');
         $this->requireValidCsrfToken();
         $input = $this->readFormInput();
         $venue = $this->venues->find($id);
@@ -104,14 +104,42 @@ final class ReservationApiController extends AppController
         );
     }
 
+    /* Bez body – adres mówi, którą rezerwację anulować. */
+    public function cancel(int $id): never
+    {
+        $user = $this->requireLoggedInApi('Zaloguj się ponownie, aby anulować rezerwację.');
+        $this->requireValidCsrfToken();
+        $reservation = $this->reservations->find($id);
+
+        // Cudza rezerwacja wygląda jak nieistniejąca – nie zdradzamy, że taki numer jest w bazie.
+        if ($reservation === null || $reservation->getUserId() !== $user->getId()) {
+            $this->json(['error' => 'Rezerwacja nie istnieje.'], 404);
+        }
+
+        if (!$reservation->isCancellable()) {
+            $this->json(['error' => 'Ta rezerwacja jest już odrzucona albo anulowana.'], 409);
+        }
+
+        // Rezerwacja zostaje w bazie ze statusem „anulowana”, żeby obie strony widziały historię.
+        $reservation->setStatus('cancelled');
+        $this->reservations->update($reservation);
+
+        $this->json([
+            'data' => [
+                'id' => $id,
+                'status' => $reservation->getStatus(),
+            ],
+        ]);
+    }
+
     /*
      * Gość i konto zablokowane (currentUser() zwraca wtedy null) dostają 403 w JSON, jak w tabeli kodów
      * z Laboratorium 11. Przekierowanie na logowanie z loggedInUser() nie nadaje się dla fetch(): przeglądarka
-     * poszłaby za nim i dostała stronę HTML z kodem 200.
+     * poszłaby za nim i dostała stronę HTML z kodem 200. Komunikat podaje akcja, bo skrypty pokazują go użytkownikowi.
      */
-    private function requireLoggedInApi(): User
+    private function requireLoggedInApi(string $message): User
     {
-        return $this->currentUser() ?? $this->json(['error' => 'Zaloguj się, aby rezerwować lokale.'], 403);
+        return $this->currentUser() ?? $this->json(['error' => $message], 403);
     }
 
     // Kopia metody z UserApiController (Laboratorium 11) – token z nagłówka X-CSRF-Token zamiast pola formularza.

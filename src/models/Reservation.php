@@ -98,6 +98,12 @@ final class Reservation
         $this->status = $status;
     }
 
+    // Anulować można prośbę bez decyzji gospodarza i rezerwację już potwierdzoną.
+    public function isCancellable(): bool
+    {
+        return in_array($this->status, ['pending', 'accepted'], true);
+    }
+
     public function getCreatedAt(): ?DateTimeImmutable
     {
         return $this->createdAt;

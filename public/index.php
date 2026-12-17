@@ -61,7 +61,6 @@ $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/venues', VenueController::class, 'index');
 $routing->get('/venues/{id}', VenueController::class, 'show');
 $routing->get('/reservations', ReservationController::class, 'index');
-$routing->post('/reservations/{id}/cancel', ReservationController::class, 'cancel');
 $routing->get('/host', HostController::class, 'dashboard');
 $routing->get('/host/apply', HostController::class, 'apply');
 $routing->post('/host/apply', HostController::class, 'apply');
@@ -79,6 +78,7 @@ $routing->post('/api/host/requests/{id}', HostRequestApiController::class, 'deci
 $routing->post('/api/admin/applications/{id}', AdminApiController::class, 'decideApplication');
 $routing->post('/api/admin/venues/{id}', AdminApiController::class, 'decideVenue');
 $routing->post('/api/venues/{id}/reservations', ReservationApiController::class, 'create');
+$routing->post('/api/reservations/{id}/cancel', ReservationApiController::class, 'cancel');
 
 try {
     $routeFound = $routing->dispatch(
