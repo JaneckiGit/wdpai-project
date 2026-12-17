@@ -26,7 +26,7 @@ Każde nowe konto jest kontem najemcy. Rolę gospodarza konto dostaje, gdy admin
 | Tryby rezerwacji | Gospodarz ustala dla każdego okna dostępności tryb: „Na wyłączność” (cały lokal, stawka za godzinę) albo „Miejsca do pracy” (N miejsc, cena za miejsce za godzinę) |
 | Cele | Praca, spotkania i szkolenia, sesje foto i wideo, kameralne wydarzenia – gospodarz zaznacza, na co pozwala, a najemca wybiera cel rezerwacji |
 | Okna dostępności | Dni, godziny, tryb, liczba miejsc i cena; okna tego samego lokalu nie mogą się nakładać; minimalny czas rezerwacji ustala gospodarz (domyślnie 2 h) |
-| Rezerwacja | Każda rezerwacja, także pojedynczego miejsca, jest prośbą, którą gospodarz akceptuje w ciągu 24 h; do tego czasu termin jest zablokowany, a nieprzyjęte prośby automatycznie anuluje zadanie CRON |
+| Rezerwacja | Każda rezerwacja, także pojedynczego miejsca, jest prośbą, którą gospodarz akceptuje w ciągu 24 h; do tego czasu termin jest zablokowany, a prośby bez odpowiedzi po 24 h zadanie CRON automatycznie oznacza jako wygasłe i zwalnia ich miejsca |
 | Wejście do lokalu | Gospodarz wybiera dla lokalu: pracownik na miejscu albo przekazanie klucza z instrukcją widoczną po akceptacji |
 | Interfejs | Wersje na telefon, tablet i komputer, tryb jasny i ciemny, język polski i angielski |
 
@@ -58,7 +58,7 @@ Aplikacja działa na danych z PostgreSQL, z logowaniem, rolami i walidacją form
 | Logowanie | E-mail i hasło z tokenem CSRF; konto z bazy, hasło sprawdzane przez `password_verify()`, jeden komunikat „Nieprawidłowy e-mail lub hasło.” bez względu na to, czy konto istnieje; zablokowane konto się nie zaloguje (komunikat dopiero po poprawnym haśle); po 3 nieudanych próbach dla tego samego e-maila i adresu IP formularz przez 5 minut odpowiada 429 (także przy wielu żądaniach wysłanych naraz), a każda nieudana i zablokowana próba trafia do logu z e-mailem i IP (bez hasła); po zalogowaniu nowy identyfikator sesji i przekierowanie do Odkrywaj, a zalogowany, który otworzy `/login`, wraca do Odkrywaj (sekcja „Logowanie i sesja”) |
 | Rejestracja | Imię, nazwisko, e-mail, hasło z powtórzeniem i zgoda na regulamin, z tokenem CSRF i walidacją po stronie serwera jak w Laboratorium 9; konto zapisuje się w bazie jako najemca z hasłem z `password_hash()`; zajęty adres (bez względu na wielkość liter) nie tworzy drugiego konta, ale kończy się tym samym przekierowaniem i komunikatem co nowe konto, więc formularz nie zdradza, czy konto istnieje (Laboratorium 12) – także gdy dwa żądania przyjdą w tej samej chwili (unikalny indeks w bazie); po wysłaniu nowe konto dostaje e-mail powitalny, a zajęty adres – e-mail, że konto już istnieje (Laboratorium 13, sekcja „E-mail (Mailpit)”), i przekierowanie na logowanie z komunikatem „Jeśli ten adres nie miał jeszcze konta, zostało założone. Wysłaliśmy wiadomość…”, a gdy wysyłka się nie uda – z ostrzeżeniem bez szczegółów błędu; zalogowany, który otworzy `/register`, wraca do Odkrywaj |
 | Odkrywaj | Opublikowane lokale z bazy na mapie Mapbox (pinezki z ceną w wybranym trybie) obok kolumny kart; filtry celu (ze słownika celów) i trybu jako linki (`?purpose=…&mode=…`) oraz fraza z wyszukiwarki w nagłówku (nazwa, dzielnica, ulica, miasto) – filtrowanie robi zapytanie SQL; na telefonie przełącznik „Rolki / Mapa” |
-| Moje rezerwacje | Tylko dla zalogowanego (gość trafia na logowanie): rezerwacje tego konta z bazy (nazwa lokalu z JOIN-a, termin, status: oczekuje, potwierdzona, odrzucona, anulowana); „Anuluj rezerwację” przy oczekującej lub potwierdzonej wysyła `POST /api/reservations/{id}/cancel` przez Fetch API (`reservations.js`, Laboratorium 11) i bez przeładowania strony zmienia plakietkę na „Anulowana”; cudzej rezerwacji nie da się anulować (404) |
+| Moje rezerwacje | Tylko dla zalogowanego (gość trafia na logowanie): rezerwacje tego konta z bazy (nazwa lokalu z JOIN-a, termin, status: oczekuje, potwierdzona, odrzucona, anulowana, wygasła); „Anuluj rezerwację” przy oczekującej lub potwierdzonej wysyła `POST /api/reservations/{id}/cancel` przez Fetch API (`reservations.js`, Laboratorium 11) i bez przeładowania strony zmienia plakietkę na „Anulowana”; cudzej rezerwacji nie da się anulować (404) |
 | Lokal i rezerwacja | Opublikowany lokal z bazy: ścieżka, adres, ilustracja, gospodarz, opis, cele, oferta (wszystkie okna dostępności z dniami, godzinami i ceną), udogodnienia z dopiskiem gospodarza (sekcji nie ma, gdy lokal nie ma udogodnień), sposób wejścia; panel rezerwacji jak w prototypie: tryb, cel, 7 kafelków dni i lista godzin z okna gospodarza, liczba miejsc z przyciskami −/+ i podsumowanie kwoty (`reservation.js`); po wyborze dnia przy każdej godzinie widać wolne miejsca liczone z zapisanych próśb (oczekujących i potwierdzonych – odrzucone i anulowane zwalniają miejsca), zajęte godziny i w pełni zajęte dni są wyłączone, dziś także godziny, które już się zaczęły („minęła”, a dzień po końcu okna – „minęło”), zaznaczony zakres godzin nie przechodzi przez zajętą, a liczba miejsc nie przekroczy wolnych w wybranych godzinach; serwer sprawdza to samo (zajęte godziny albo za dużo miejsc dają 422) w jednej transakcji z blokadą lokalu, więc dwie prośby wysłane w tej samej chwili nie zajmą tych samych miejsc; prośbę wysyła `reservation.js` przez Fetch API (`POST /api/venues/{id}/reservations`, Laboratorium 11): błędy z serwera (422) pojawiają się na tej samej liście co błędy walidacji w przeglądarce, gość dostaje komunikat, że musi się zalogować, a po zapisie panel pokazuje potwierdzenie z linkiem do Moich rezerwacji; poprawna prośba zapisuje się w bazie jako oczekująca na koncie bieżącego użytkownika; nieznane id albo lokal nieopublikowany dają 404 |
 | Panel gospodarza | Tylko dla zalogowanego gospodarza – gość trafia na logowanie, a pozostali do wniosku o rolę (rola z konta w bazie, sprawdzana przy każdym żądaniu, także przy decyzji o prośbie – wtedy gość i inne konto dostają 403 w JSON). Powitanie gospodarza i przycisk „Dodaj lokal”; oczekujące prośby w lokalach gospodarza (lista przewijana w karcie) z imieniem i nazwiskiem najemcy, terminem, czasem do wygaśnięcia (24 h od wysłania), celem, trybem i kwotą liczoną z ceny okna; Akceptuj / Odrzuć wysyłają decyzję przez Fetch API (`POST /api/host/requests/{id}`, `decisions.js`) bez przeładowania strony: na czas żądania przyciski są wyłączone, a komunikat pokazuje „Zapisywanie decyzji…”, po sukcesie prośba znika z listy, licznik maleje i pojawia się komunikat, a po błędzie (np. prośba ma już decyzję albo brak sieci) wiersz zostaje i komunikat jest czerwony; bez JavaScriptu karta pokazuje notkę, że decyzje go wymagają; kafelki wszystkich lokali gospodarza ze statusem (szkic, czeka na weryfikację, opublikowany, odrzucony) i cenami trybów – do strony lokalu prowadzi nazwa tylko opublikowanych, a „Edytuj” przy każdym kafelku otwiera edycję lokalu |
 | Zostań gospodarzem | Adres `/host/apply` (tylko dla zalogowanego konta, które nie jest gospodarzem): wniosek w czterech kartach – dane kontaktowe (imię, nazwisko i e-mail z konta tylko do odczytu, telefon), firma z NIP-em, pierwszy lokal (nazwa, typ ze słownika, adres w osobnych polach: ulica, numer budynku, numer lokalu, kod pocztowy, miasto), opis z licznikiem znaków – zgoda na regulamin i karta „Jak to działa”; poprawny wniosek zapisuje się w bazie razem z firmą (jedna transakcja) i trafia do panelu administratora; konto z oczekującym wnioskiem widzi „Wniosek czeka na decyzję”, a ponowne wysłanie daje 409 |
@@ -113,6 +113,12 @@ Baza sprzed Laboratorium 12 potrzebuje tylko skryptu z tabelą nieudanych logowa
 docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/11-create-login-attempts.sql
 ```
 
+Baza sprzed Laboratorium 13 potrzebuje skryptu ze statusem „Wygasła” – bez niego zadanie CRON co 15 minut zapisuje w logu błąd ograniczenia `reservations_status_check`:
+
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/12-add-reservation-expired.sql
+```
+
 Jeśli wolumen `pg-data` powstał wcześniej z innym hasłem, PostgreSQL pomija inicjalizację, a strony z rezerwacjami kończą się błędem 500 (`password authentication failed` w `docker compose logs php`) – wtedy `docker compose down -v` (usuwa dane bazy) i ponowny start, który wykona wszystkie skrypty od nowa.
 
 Katalog `vendor/` nie jest w repozytorium. Kontener `php` przy każdym starcie wykonuje `composer dump-autoload` (`command` w `docker-compose.yaml`) i dopiero potem uruchamia `php-fpm`, więc po sklonowaniu wystarczy `docker compose up` – bez tego kroku aplikacja kończyłaby się błędem `Fatal error` (brak `vendor/autoload.php`). Projekt nie ma zależności z Packagist, więc start nie potrzebuje internetu.
@@ -139,6 +145,7 @@ Konto `adam.nowicki@example.com` jest zablokowane, więc się nie zaloguje. Pozo
 | `php` (PHP-FPM) | – | `php:9000` | Wykonuje kod PHP przekazany przez Nginx |
 | `db` (PostgreSQL) | `localhost:5433` | `db:5432` | Baza danych |
 | `pgadmin-wdpai` | http://localhost:5050 | – | Przeglądanie bazy |
+| `cron` | – | – | Zadania CRON (Laboratorium 13): wygaszanie próśb bez odpowiedzi i sprzątanie prób logowania; wynik w `docker compose logs cron` |
 | `mailpit` | http://localhost:8025 | SMTP: `mailpit:1025` | Skrzynka przechwytująca maile z aplikacji (e-mail po rejestracji, Laboratorium 13) – poczta nie wychodzi do internetu |
 
 Porty po stronie komputera można zmienić w `.env` (`APP_PORT`, `APP_HTTPS_PORT`, `POSTGRES_PORT`, `PGADMIN_PORT`, `MAILPIT_PORT`).
@@ -222,6 +229,7 @@ PostgreSQL 17 działa w usłudze `db`, a PHP łączy się z nią przez PDO (`pdo
 | `09-add-dictionary-order.sql` | Kolejność pozycji słowników na stronach (`sort_order`) |
 | `10-add-reservation-user.sql` | Najemca rezerwacji (`user_id`, klucz obcy do `users`); wcześniejsze rezerwacje dostają konto demo |
 | `11-create-login-attempts.sql` | Nieudane próby logowania (e-mail, adres IP, czas) do limitu prób – Security Bingo A4 i E5 (Laboratorium 12) |
+| `12-add-reservation-expired.sql` | Status rezerwacji `expired` („Wygasła”) dla próśb zamkniętych przez zadanie CRON (Laboratorium 13) |
 
 ```mermaid
 erDiagram
@@ -341,7 +349,7 @@ erDiagram
         smallint start_hour
         smallint end_hour
         smallint seats "tylko w trybie seats"
-        varchar status "pending | accepted | rejected | cancelled"
+        varchar status "pending | accepted | rejected | cancelled | expired"
         timestamptz created_at
         timestamptz updated_at "ustawia wyzwalacz"
     }
@@ -414,6 +422,7 @@ Statusy zmieniają akcje aplikacji:
 | Najemca wysyła prośbę ze strony lokalu | `POST /api/venues/{id}/reservations` (Fetch API) | nowa rezerwacja `pending` |
 | Gospodarz akceptuje albo odrzuca prośbę w swoim lokalu | `POST /api/host/requests/{id}` (Fetch API) | `pending` → `accepted` / `rejected` jednym `UPDATE` z warunkiem na status i właściciela lokalu |
 | Najemca anuluje rezerwację | `POST /api/reservations/{id}/cancel` (Fetch API) | `pending` / `accepted` → `cancelled` |
+| Gospodarz nie odpowiedział w 24 h albo termin już się zaczął | zadanie CRON `bin/expire-requests.php` co 15 minut (Laboratorium 13) | `pending` → `expired` jednym `UPDATE … WHERE status = 'pending'` |
 
 Przepływ od żądania do danych: przeglądarka → `public/index.php` i router → kontroler → repozytorium → PDO → PostgreSQL → wiersz tablicy (`FETCH_ASSOC`) → model → kontroler i widok, który korzysta z getterów modelu. Repozytoria i modele:
 
@@ -677,6 +686,32 @@ Sprawdzenie (kroki 10–11 instrukcji):
 2. Zarejestruj się na adres istniejącego konta (np. `anna.kowalska@example.com`): ten sam komunikat, a w Mailpit „Masz już konto w PoGodzinach”.
 3. `docker compose stop mailpit` i rejestracja z kolejnym adresem: konto jest w bazie (można się zalogować), adres kończy się `mail=failed`, strona pokazuje ostrzeżenie, a `docker compose logs php` – „Połączenie SMTP nie powiodło się…”. Na koniec `docker compose start mailpit`.
 
+## Zadania CRON
+
+Laboratorium 13: zadania wykonywane według harmonogramu, bez żądania użytkownika. Uruchamia je usługa `cron` – kontener z tego samego obrazu co `php` (ten sam kod przez wolumen `.:/app`, te same rozszerzenia), w którym zamiast PHP-FPM działa `crond` z Alpine. Harmonogram jest w `docker/cron/crontab`, a skrypty w `bin/`.
+
+| Zadanie | Kiedy | Co robi |
+|---|---|---|
+| `bin/expire-requests.php` | co 15 minut | Prośby `pending` złożone co najmniej 24 h temu albo z terminem, który już się zaczął (czas w Europe/Warsaw), dostają status `expired` („Wygasła”) i przestają zajmować miejsca; najemca dostaje e-mail „Twoja prośba o rezerwację wygasła” z lokalem, terminem i linkiem do Odkrywaj |
+| `bin/cleanup-login-attempts.php` | codziennie o 3:30 UTC | Usuwa nieudane próby logowania starsze niż 15 minut – okno, w którym `SecurityController` liczy próby do blokady (`SecurityController::FAILED_LOGIN_WINDOW_MINUTES`) |
+
+- **Odporność na ponowienie** – wygaszanie to jedno `UPDATE … WHERE status = 'pending' … RETURNING` (`ReservationRepository::expirePending()`): ponowne albo równoległe uruchomienie nie znajdzie już tych samych próśb, więc e-mail idzie tylko raz, a decyzja gospodarza w tej samej chwili wygrywa albo przegrywa w całości. Sprzątanie usuwa tylko wiersze, których już nie ma po pierwszym przebiegu.
+- **Log** – każde uruchomienie dopisuje do logu kontenera linię z czasem, nazwą zadania i liczbą zmian, np. `[2026-12-17 23:40:35] expire-requests: wygasłe prośby: 2 (id 1, 2)`; błąd bazy kończy skrypt kodem 1 z linią `BŁĄD …`, a nieudany e-mail jest zapisany z numerem prośby i nie cofa zmiany statusu.
+- **Zmienne środowiskowe** – `crond` przekazuje zadaniom zmienne kontenera, więc usługa `cron` dostaje w `docker-compose.yaml` te same dane bazy i poczty co `php`, a skrypty czytają je przez `config.php` jak aplikacja.
+- Po wygaśnięciu gospodarz dostaje na próbę decyzji 404 („…ma już decyzję albo wygasła”), a najemca na próbę anulowania 409.
+
+Sprawdzenie:
+
+```bash
+docker compose logs -f cron
+```
+
+```bash
+docker compose exec cron php bin/expire-requests.php
+```
+
+Ręczne uruchomienie od razu wygasza prośby, które spełniają warunek; drugie uruchomienie pokazuje `wygasłe prośby: 0`. Żeby zobaczyć wygaszanie na świeżej prośbie, można ją postarzyć w `psql`: `UPDATE reservations SET created_at = NOW() - INTERVAL '25 hours' WHERE id = …;`, a wiadomość do najemcy pojawi się w http://localhost:8025.
+
 ## Style CSS
 
 | Plik | Zawartość |
@@ -760,13 +795,14 @@ Ustaw breakpoint i odśwież stronę – edytor zatrzyma wykonanie w tym miejscu
 
 ## Różnice względem konfiguracji z laboratorium
 
-Pliki `docker-compose.yaml`, `docker/php/Dockerfile` i `docker/nginx/*` są zgodne z instrukcjami z laboratorium, z pięcioma wyjątkami:
+Pliki `docker-compose.yaml`, `docker/php/Dockerfile` i `docker/nginx/*` są zgodne z instrukcjami z laboratorium, z sześcioma wyjątkami:
 
 - usługa `php` ma `command: sh -c "composer dump-autoload && exec php-fpm"` – wolumen `.:/app` przykrywa katalog `/app` z obrazu, a `vendor/` nie jest w repozytorium, więc bez tego świeżo sklonowany projekt kończył się błędem o brakującym `vendor/autoload.php`; `exec` sprawia, że `php-fpm` zostaje głównym procesem kontenera (dostaje sygnał zatrzymania od `docker compose stop`); dodatkowo `.dockerignore` nie wpuszcza do obrazów `.env`, `.git` i `vendor/` (instrukcja go nie przewiduje, a `COPY . .` kopiowało hasła z `.env` do obrazu PHP);
 - z usługi `ollama` usunięto `gpus: all`, bo Docker Desktop na macOS zwraca błąd `could not select device driver "" with capabilities: [[gpu]]` i kontener nie startuje;
 - usługa `php` dostaje `MAPBOX_TOKEN` i `MAPBOX_STYLE` z `.env` (`environment`, jak `db` dostaje `POSTGRES_*`); PHP odczytuje je przez `getenv()`, więc token nie trafia do repozytorium;
 - usługa `ollama` i wolumen `ollama_data` są zakomentowane – uruchamianie modeli językowych w kontenerze (na CPU) wymaga kilku GB pamięci RAM, a Docker ma na tym komputerze do dyspozycji 7,7 GB. Usługa została dodana i uruchomiona zgodnie z zadaniem, a następnie wyłączona;
-- usługa `server` ma od Laboratorium 12 drugi port (`${APP_HTTPS_PORT:-8443}:443`) i zmienną `APP_HTTPS_PORT`, a `docker/nginx/` – certyfikat i serwer HTTPS (opis przy Laboratorium 12 niżej).
+- usługa `server` ma od Laboratorium 12 drugi port (`${APP_HTTPS_PORT:-8443}:443`) i zmienną `APP_HTTPS_PORT`, a `docker/nginx/` – certyfikat i serwer HTTPS (opis przy Laboratorium 12 niżej);
+- od Laboratorium 13 jest usługa `cron` (opis przy Laboratorium 13 niżej).
 
 `docker/db/Dockerfile` (`FROM postgres:17-alpine`) jest wymagany przez `docker-compose.yaml`, ale instrukcja nie podaje jego treści.
 
@@ -922,6 +958,13 @@ Laboratorium 13 (Mailpit) – usługa `mailpit` w `docker-compose.yaml` była ju
 - przekierowanie ma `status=registered&mail=…` zamiast `registered=1&mail=…`, bo strona logowania pokazuje komunikaty statusu z listy w kontrolerze od Laboratorium 9; ostrzeżenie (`.status-message--warning`) zastępuje wtedy zwykły komunikat i nie mówi „wiadomości powitalnej”, bo zajęty adres dostaje inną wiadomość;
 - e-mail powitalny ma imię i nazwisko (`$fullName` z instrukcji), bo formularz rejestracji ma oba pola.
 
+Laboratorium 13 (CRON) – materiały wymieniają zadania CRON wśród tematów laboratorium, ale nie podają kodu, więc rozwiązanie jest własne (opis w sekcji „Zadania CRON”):
+
+- osobna usługa `cron` z obrazu `php` zamiast crontaba na komputerze – działa tak samo na każdym komputerze z Dockerem i ma dostęp do bazy i Mailpit przez sieć `pg-network`;
+- prośba, która wygasła, ma nowy status `expired` (skrypt `12-add-reservation-expired.sql`), a nie `cancelled`, bo „Anulowana” znaczy, że najemca sam zrezygnował; Moje rezerwacje pokazują plakietkę „Wygasła”, a komunikaty 404 i 409 z API wymieniają ten przypadek;
+- poza 24 h od złożenia wygasa też prośba, której termin już się zaczął – gospodarz nie może już na nią sensownie odpowiedzieć;
+- drugie zadanie sprząta tabelę `login_attempts` z Laboratorium 12 (wcześniej w znanych ograniczeniach).
+
 ## Znane ograniczenia
 
 Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
@@ -932,7 +975,6 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 | Panel rezerwacji pokazuje dni, godziny i cenę z pierwszego okna każdego trybu | Gdy gospodarz ma kilka okien w jednym trybie (np. miejsca rano i wieczorem), strona lokalu wymienia je w „Ofercie”, ale panel pozwala wybrać godziny tylko z pierwszego; walidacja na serwerze sprawdza okno, które obejmuje wybrany dzień i godzinę | Godziny w panelu zależne od wybranego dnia (np. pobierane przez Fetch API) |
 | Formularz lokalu nie zbiera dzielnicy ani udogodnień | Lokale dodane w aplikacji nie mają dzielnicy ani udogodnień, więc ich strona nie ma sekcji „Udogodnienia”; edycja zachowuje te, które są w bazie | Pola dzielnicy i udogodnień w formularzu „Dodaj lokal” i w edycji |
 | Zdjęcia i rolki nie są zapisywane | Pola plików w formularzu lokalu nic nie zapisują, a edycja nie pokazuje wcześniejszych plików | Upload w Laboratorium 13 |
-| Prośba bez odpowiedzi gospodarza trzyma miejsca także po 24 h | Dopóki gospodarz nie odpowie, a najemca nie anuluje, godziny zostają zajęte | Zadanie CRON (Laboratorium 13) anuluje prośby starsze niż 24 h i zwalnia miejsca |
 | Widoki leżą w katalogu publicznym `public/views/` | Nginx odpowiada na `/views/…` 404 bez względu na wielkość liter (Laboratorium 12), ale reguła dotyczy tylko tego katalogu | Przenieść widoki poza `public/` (np. do `src/views/`) |
 | Skrypty `add-venue.js` i `map.js` są dołączane bez czasu zmiany w adresie | Po zmianie skryptu przeglądarka może przez jakiś czas używać starej wersji z pamięci podręcznej (pomaga twarde odświeżenie) – pozostałe skrypty i arkusze mają już `?v=…` | Oba muszą się wykonać po `mapbox-gl.js` z końca widoku, więc dla nich funkcja `$asset()` z layoutu dostępna także w widokach |
 | Po błędzie 422 panel rezerwacji pokazuje zajętość z chwili wczytania strony | Gdy ktoś inny zajął w międzyczasie wybrane godziny, panel nadal pokazuje je jako wolne; serwer odrzuca prośbę z komunikatem przy godzinach albo liczbie miejsc (np. „Wolne miejsca w wybranych godzinach: 7.”) | Zwracać w odpowiedzi 422 aktualne wolne miejsca i odświeżać nimi godziny w panelu |
@@ -941,7 +983,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 | Wiersz zostaje w grupie po zmianie blokady | W grupie „Zablokowani” odblokowane konto jest na liście do następnego pobrania (np. „Odśwież”) | Usuwać wiersz, który przestał pasować do wybranej grupy |
 | Certyfikat HTTPS jest samopodpisany | Przeglądarka przy pierwszym wejściu ostrzega o niezaufanym połączeniu, a `curl` wymaga `-k` | Na serwerze certyfikat z zaufanego urzędu (np. Let's Encrypt); lokalnie zaufany certyfikat z `mkcert` |
 | Blokada logowania liczy próby dla pary e-mail + IP | Próby z wielu adresów IP i jedno hasło sprawdzane na wielu kontach z jednego adresu nie są ograniczane; lokalnie Docker Desktop podaje aplikacji jeden adres IP dla wszystkich żądań | Dodatkowy limit dla samego adresu IP i CAPTCHA (plansza wymienia ją przy A4) |
-| Tabela `login_attempts` rośnie | Próby starsze niż 15 minut nie mają już znaczenia, ale zostają w bazie | Zadanie CRON (Laboratorium 13) usuwa stare wiersze |
+| Zadania CRON działają tylko przy włączonym Dockerze | Gdy kontenery są zatrzymane, prośby nie wygasają; po starcie pierwsze uruchomienie (w ciągu 15 minut) nadrabia zaległe | Harmonogram poza komputerem dewelopera, np. na serwerze |
 | E-mail jest wysyłany w trakcie żądania rejestracji | Przy wolnym serwerze SMTP rejestracja czeka (do 10 s na połączenie), a nieudanej wysyłki nikt nie ponawia – zostaje tylko wpis w logu | Kolejka zadań wykonywanych w tle z ponawianiem, jak radzi instrukcja |
 | E-mail powitalny nie potwierdza adresu | Konto działa od razu, także z adresem, którego właściciel go nie zakładał | Jednorazowy token w linku i stan aktywacji konta |
 | Żądanie `HEAD` dostaje 405 | Router porównuje metodę dokładnie, więc `HEAD /login` nie jest traktowane jak `GET` (wcześniej dawało 404) | Traktować `HEAD` jak `GET` w `Routing::dispatch()` |
@@ -952,12 +994,14 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 .
 ├── AGENTS.md             # zasady pracy dla agentów AI w tym repozytorium
 ├── config.php            # dane połączenia z bazą (ze zmiennych środowiskowych)
-├── database/             # numerowane skrypty SQL: schemat (01–07), dane demo (08) i zmiany schematu (09–11), wykonywane przy starcie pustej bazy
+├── database/             # numerowane skrypty SQL: schemat (01–07), dane demo (08) i zmiany schematu (09–12), wykonywane przy starcie pustej bazy
 ├── docker-compose.yaml   # definicja usług
 ├── .env.example          # wzór zmiennych środowiskowych
 ├── .dockerignore         # pliki, które nie trafiają do obrazów (.env, .git, vendor/)
 ├── composer.json         # reguły autoloadingu PSR-4
+├── bin/                  # skrypty zadań CRON (expire-requests.php, cleanup-login-attempts.php)
 ├── docker/
+│   ├── cron/             # crontab usługi cron
 │   ├── db/               # obraz PostgreSQL i skrypty startowe bazy
 │   ├── nginx/            # obraz i konfiguracja Nginx (HTTPS z certyfikatem samopodpisanym tworzonym przy budowaniu obrazu)
 │   └── php/              # obraz PHP-FPM z rozszerzeniami; conf.d/ – ustawienia Xdebug i raportowania błędów

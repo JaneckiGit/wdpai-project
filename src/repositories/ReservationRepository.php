@@ -186,6 +186,52 @@ final class ReservationRepository
     }
 
     /*
+     * Zadanie CRON (Laboratorium 13, bin/expire-requests.php): prośby bez decyzji gospodarza złożone co najmniej
+     * $hours godzin temu albo takie, których termin już się zaczął (data i godzina w strefie Europe/Warsaw), dostają
+     * status 'expired' i przestają zajmować miejsca (findOccupancy() liczy tylko 'pending' i 'accepted').
+     * Jedno UPDATE … WHERE status = 'pending' działa także przy ponownym albo równoległym uruchomieniu: prośba
+     * wygasa tylko raz, a decyzja gospodarza w tej samej chwili wygrywa albo przegrywa w całości.
+     * Zwraca wygasłe prośby z danymi najemcy i lokalu do e-maila.
+     *
+     * @return list<array{id: int, email: string, first_name: string, venue_name: string, reservation_date: string, start_hour: int, end_hour: int}>
+     */
+    public function expirePending(int $hours): array
+    {
+        $statement = $this->database->prepare(
+            "WITH expired AS (
+                 UPDATE reservations
+                 SET status = 'expired',
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE status = 'pending'
+                   AND (created_at <= CURRENT_TIMESTAMP - make_interval(hours => :hours)
+                        OR (reservation_date + make_interval(hours => start_hour)) AT TIME ZONE 'Europe/Warsaw'
+                           <= CURRENT_TIMESTAMP)
+                 RETURNING id, user_id, venue_id, reservation_date, start_hour, end_hour
+             )
+             SELECT expired.id, users.email, users.first_name, venues.name AS venue_name,
+                    expired.reservation_date, expired.start_hour, expired.end_hour
+             FROM expired
+             JOIN users ON users.id = expired.user_id
+             JOIN venues ON venues.id = expired.venue_id
+             ORDER BY expired.id"
+        );
+        $statement->execute(['hours' => $hours]);
+
+        return array_map(
+            static fn (array $row): array => [
+                'id' => (int) $row['id'],
+                'email' => (string) $row['email'],
+                'first_name' => (string) $row['first_name'],
+                'venue_name' => (string) $row['venue_name'],
+                'reservation_date' => (string) $row['reservation_date'],
+                'start_hour' => (int) $row['start_hour'],
+                'end_hour' => (int) $row['end_hour'],
+            ],
+            $statement->fetchAll(),
+        );
+    }
+
+    /*
      * Prośby czekające na decyzję gospodarza, któremu odebrano rolę, są odrzucane – bez roli nie ma panelu,
      * więc nikt by na nie nie odpowiedział. Potwierdzone rezerwacje zostają bez zmian.
      */

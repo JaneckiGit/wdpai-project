@@ -52,6 +52,34 @@ final class MailService
         $this->send($to, $subject, $body);
     }
 
+    /* Zadanie CRON (Laboratorium 13): prośba o rezerwację wygasła, bo gospodarz nie odpowiedział w 24 h albo termin
+       już się zaczął. Nazwa lokalu pochodzi od gospodarza, więc znaki nowej linii są z niej usuwane jak z imienia. */
+    public function sendRequestExpiredEmail(
+        string $to,
+        string $firstName,
+        string $venueName,
+        string $date,
+        int $startHour,
+        int $endHour,
+    ): void {
+        if (filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
+            throw new RuntimeException('Nieprawidłowy adres odbiorcy.');
+        }
+
+        $safeName = str_replace(["\r", "\n"], ' ', trim($firstName));
+        $safeVenue = str_replace(["\r", "\n"], ' ', trim($venueName));
+        $term = sprintf('%s, %02d:00–%02d:00', $date, $startHour, $endHour);
+        $subject = 'Twoja prośba o rezerwację wygasła';
+        $body = "Cześć {$safeName},\r\n\r\n"
+            . "gospodarz lokalu „{$safeVenue}” nie odpowiedział na Twoją prośbę o rezerwację na {$term} w ciągu 24 godzin"
+            . " albo termin już się zaczął, więc prośba wygasła, a miejsca zostały zwolnione.\r\n"
+            . 'Możesz wybrać inny termin albo lokal: ' . APP_URL . "/venues\r\n\r\n"
+            . "Pozdrawiamy,\r\n"
+            . "Zespół PoGodzinach";
+
+        $this->send($to, $subject, $body);
+    }
+
     private function send(string $to, string $subject, string $body): void
     {
         $errorCode = 0;

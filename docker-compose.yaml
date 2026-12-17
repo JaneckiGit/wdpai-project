@@ -61,6 +61,30 @@ services:
     networks:
       - pg-network
   
+  # Laboratorium 13: zadania CRON w osobnym kontenerze z tego samego obrazu co php – zamiast PHP-FPM działa crond
+  # z Alpine z harmonogramem z docker/cron/crontab. Wynik zadań trafia do docker compose logs cron.
+  cron:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    command: sh -c "cp /app/docker/cron/crontab /etc/crontabs/root && exec crond -f -l 8"
+    environment:
+      APP_URL: ${APP_URL:-https://localhost:8443}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_FROM: ${MAIL_FROM:-noreply@pogodzinach.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PoGodzinach}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - .:/app
+    depends_on:
+      - php
+      - db
+    networks:
+      - pg-network
+
   # ollama:
   #   image: ollama/ollama:latest
   #   ports:
