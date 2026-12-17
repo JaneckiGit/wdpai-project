@@ -150,6 +150,7 @@ final class HostController extends AppController
             'pageTitle' => 'Zostań gospodarzem – PoGodzinach',
             'stylesheet' => 'host-application',
             'activeNav' => 'host',
+            'scripts' => ['/js/char-count.js'],
             'venueTypes' => $venueTypes,
             'hasPendingApplication' => $user->hasPendingApplication(),
             'form' => $form,
@@ -243,6 +244,8 @@ final class HostController extends AppController
             'pageTitle' => $heading . ' – PoGodzinach',
             'stylesheet' => 'add-venue',
             'activeNav' => 'host',
+            // add-venue.js zostaje na końcu widoku: tworzy mapę, więc musi działać po mapbox-gl.js z CDN.
+            'scripts' => ['/js/char-count.js'],
             'heading' => $heading,
             'formAction' => $formAction,
             'mapbox' => $this->mapbox(),

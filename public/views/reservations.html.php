@@ -7,13 +7,20 @@ $statusLabels = [
     'rejected' => ['Odrzucona', 'danger'],
     'cancelled' => ['Anulowana', 'muted'],
 ];
+$hasCancellable = array_filter($reservations, static fn (App\Model\Reservation $reservation): bool => $reservation->isCancellable()) !== [];
 ?>
 <?php require __DIR__ . '/partials/header.html.php'; ?>
 
-<main class="reservations">
+<!-- Anulowanie wysyła reservations.js przez fetch() do POST /api/reservations/{id}/cancel (Laboratorium 11). -->
+<main class="reservations" data-reservations data-csrf-token="<?= htmlspecialchars($csrfToken) ?>">
     <h1>Moje rezerwacje</h1>
 
-    <?php require __DIR__ . '/partials/status-message.html.php'; ?>
+    <p class="muted fetch-status" data-reservations-status role="status" aria-live="polite"></p>
+    <?php if ($hasCancellable): ?>
+        <noscript>
+            <p class="muted">Anulowanie rezerwacji wymaga włączonego JavaScriptu.</p>
+        </noscript>
+    <?php endif; ?>
 
     <?php if ($reservations === []): ?>
         <p class="muted">Nie masz jeszcze rezerwacji. <a href="/venues">Znajdź lokal w Odkrywaj</a>.</p>
@@ -22,15 +29,12 @@ $statusLabels = [
     <ul class="reservation-list">
         <?php foreach ($reservations as $reservation): ?>
             <?php $date = $reservation->getDate(); ?>
-            <li class="card reservation">
+            <li class="card reservation" data-id="<?= $reservation->getId() ?>">
                 <a href="/venues/<?= $reservation->getVenueId() ?>"><?= htmlspecialchars((string) $reservation->getVenueName()) ?></a>
                 <span class="muted"><?= $dayNames[(int) $date->format('N')] . ' ' . $date->format('d.m') ?>, <?= $reservation->getStartHour() ?>:00–<?= $reservation->getEndHour() ?>:00</span>
-                <span class="badge badge--<?= $statusLabels[$reservation->getStatus()][1] ?>"><?= $statusLabels[$reservation->getStatus()][0] ?></span>
-                <?php if (in_array($reservation->getStatus(), $cancellableStatuses, true)): ?>
-                    <form method="post" action="/reservations/<?= $reservation->getId() ?>/cancel">
-                        <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
-                        <button type="submit">Anuluj rezerwację</button>
-                    </form>
+                <span class="badge badge--<?= $statusLabels[$reservation->getStatus()][1] ?>" data-status-badge><?= $statusLabels[$reservation->getStatus()][0] ?></span>
+                <?php if ($reservation->isCancellable()): ?>
+                    <button type="button" data-cancel>Anuluj rezerwację</button>
                 <?php endif; ?>
             </li>
         <?php endforeach; ?>

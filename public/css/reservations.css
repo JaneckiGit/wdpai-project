@@ -14,7 +14,8 @@
     list-style: none;
 }
 
-.reservations .status-message {
+/* Komunikat fetch() pod nagłówkiem (reservations.js) – odstęp tylko wtedy, gdy ma tekst. */
+.reservations .fetch-status:not(:empty) {
     margin-top: var(--space-2);
 }
 
@@ -41,4 +42,10 @@
     font-weight: 600;
     text-decoration: underline;
     cursor: pointer;
+}
+
+/* Na czas żądania anulowania przycisk jest wyłączony i przygaszony jak .button:disabled. */
+.reservation button:disabled {
+    cursor: wait;
+    opacity: 0.55;
 }

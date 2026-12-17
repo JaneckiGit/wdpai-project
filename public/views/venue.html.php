@@ -45,8 +45,6 @@ foreach ($purposeNames as $value => $label) {
 <?php require __DIR__ . '/partials/header.html.php'; ?>
 
 <main class="page venue">
-    <?php require __DIR__ . '/partials/status-message.html.php'; ?>
-
     <nav class="breadcrumbs" aria-label="Ścieżka">
         <ol>
             <li><a href="/venues">Odkrywaj</a></li>
@@ -139,9 +137,9 @@ foreach ($purposeNames as $value => $label) {
                 <p><strong data-price><?= $price($windows[$activeMode]->getPrice()) ?> zł/h</strong> <span data-unit><?= $modes[$activeMode]['unit'] ?></span></p>
             </div>
 
-            <form class="app-form" action="/venues/<?= $venue->getId() ?>/reservations#reservation" method="post" data-validate>
-                <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
-                <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
+            <!-- reservation.js wysyła formularz przez fetch() do API (Laboratorium 11) z tokenem CSRF w nagłówku, dlatego
+                 formularz nie ma action, method ani ukrytego pola tokenu. Bez JavaScriptu przycisk tylko odświeża stronę. -->
+            <form class="app-form" data-validate data-endpoint="/api/venues/<?= $venue->getId() ?>/reservations" data-csrf-token="<?= htmlspecialchars($csrfToken) ?>">
 
                 <fieldset class="mode-switch">
                     <legend class="visually-hidden">Tryb rezerwacji</legend>
@@ -157,7 +155,7 @@ foreach ($purposeNames as $value => $label) {
                     <label for="purpose">Cel</label>
                     <div class="select">
                         <i class="fa-solid <?= $purposeIcons[$form->purpose][0] ?? 'fa-circle' ?>" aria-hidden="true" data-purpose-icon></i>
-                        <select id="purpose" name="purpose" <?= $form->invalidAttributes('purpose') ?>>
+                        <select id="purpose" name="purpose">
                             <?php foreach ($venue->getPurposes() as $purpose): ?>
                                 <option value="<?= $purpose ?>" data-icon="<?= $purposeIcons[$purpose][0] ?? 'fa-circle' ?>" <?= $form->purpose === $purpose ? 'selected' : '' ?>><?= htmlspecialchars($purposeNames[$purpose]) ?></option>
                             <?php endforeach; ?>
@@ -167,18 +165,15 @@ foreach ($purposeNames as $value => $label) {
                 </div>
 
                 <!-- Dni i godziny każdego trybu; pola niewybranego trybu są wyłączone (disabled), więc formularz ich nie wysyła. -->
+                <!-- Strona startuje bez zaznaczonego dnia i godzin (błędy z serwera pokazuje reservation.js bez przeładowania),
+                     więc godziny mają na starcie całe okno – wolne miejsca wybranego dnia wpisuje skrypt. -->
                 <?php foreach ($windows as $mode => $window): ?>
-                    <?php
-                    // Wolne miejsca i pierwsza godzina do rezerwacji w dniu wybranym w formularzu (po błędzie walidacji).
-                    $selectedFree = null;
-                    $selectedFirstHour = 0;
-                    ?>
                     <fieldset class="slots" data-mode="<?= $mode ?>" data-capacity="<?= $window->getCapacity() ?>" <?= $mode === $activeMode ? '' : 'disabled hidden' ?>>
                         <div class="slots__header">
                             <span id="date-<?= $mode ?>">Data</span>
                             <span class="muted"><?= $monthNames[(int) $days[0]->format('n')] ?></span>
                         </div>
-                        <div class="day-chips" role="group" aria-labelledby="date-<?= $mode ?>" <?= $form->invalidAttributes('date') ?>>
+                        <div class="day-chips" role="group" aria-labelledby="date-<?= $mode ?>">
                             <?php foreach ($days as $day): ?>
                                 <?php
                                 $date = $day->format('Y-m-d');
@@ -191,16 +186,9 @@ foreach ($purposeNames as $value => $label) {
                                 $upcomingFree = array_slice($freeSeats, max(0, $firstHour - $window->getStartHour()));
                                 $isOver = $isOpen && $upcomingFree === [];
                                 $isFull = $isOpen && !$isOver && max($upcomingFree) === 0;
-                                // Dni obu trybów to jedna grupa radio (name="date"), więc dzień z formularza zaznacza tylko wybrany tryb –
-                                // przy dwóch zaznaczonych przeglądarka zostawiłaby ostatni, w ukrytym trybie.
-                                $isSelected = $mode === $activeMode && $form->date === $date;
-                                if ($isOpen && $isSelected) {
-                                    $selectedFree = $freeSeats;
-                                    $selectedFirstHour = $firstHour;
-                                }
                                 ?>
                                 <label class="day-chip">
-                                    <input type="radio" name="date" value="<?= $date ?>" data-required-group="Data" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" data-free="<?= implode(',', $freeSeats) ?>" data-first-hour="<?= $firstHour ?>" <?= $isOpen && !$isOver && !$isFull ? '' : 'disabled' ?> <?= $isSelected ? 'checked' : '' ?>>
+                                    <input type="radio" name="date" value="<?= $date ?>" data-required-group="Data" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" data-free="<?= implode(',', $freeSeats) ?>" data-first-hour="<?= $firstHour ?>" <?= $isOpen && !$isOver && !$isFull ? '' : 'disabled' ?>>
                                     <?= $dayNames[(int) $day->format('N')] ?>
                                     <strong><?= $day->format('j') ?></strong>
                                     <span><?= match (true) { !$isOpen => '—', $isOver => 'minęło', $isFull => 'zajęte', default => 'wolne' } ?></span>
@@ -212,16 +200,12 @@ foreach ($purposeNames as $value => $label) {
                             <span id="hours-<?= $mode ?>">Godziny</span>
                             <span class="muted" data-selected></span>
                         </div>
-                        <div class="hour-list" role="group" aria-labelledby="hours-<?= $mode ?>" <?= $form->invalidAttributes('hours') ?>>
+                        <div class="hour-list" role="group" aria-labelledby="hours-<?= $mode ?>">
                             <?php for ($hour = $window->getStartHour(); $hour < $window->getEndHour(); $hour++): ?>
-                                <?php
-                                $hasStarted = $hour < $selectedFirstHour;
-                                $free = $hasStarted ? 0 : ($selectedFree[$hour - $window->getStartHour()] ?? $window->getCapacity());
-                                ?>
                                 <label class="hour-row">
-                                    <input type="checkbox" name="hours[]" value="<?= $hour ?>" data-required-group="Godziny" data-min-checked="<?= $window->getMinHours() ?>" <?= $free === 0 ? 'disabled' : (in_array($hour, $form->hours, true) ? 'checked' : '') ?>>
+                                    <input type="checkbox" name="hours[]" value="<?= $hour ?>" data-required-group="Godziny" data-min-checked="<?= $window->getMinHours() ?>">
                                     <strong><?= $hour ?>:00</strong>
-                                    <span class="muted" data-free-label>· <?= $hasStarted ? 'minęła' : $freeLabel($window, $free) ?></span>
+                                    <span class="muted" data-free-label>· <?= $freeLabel($window, $window->getCapacity()) ?></span>
                                     <span class="hour-row__bar" aria-hidden="true"></span>
                                 </label>
                             <?php endfor; ?>
@@ -235,7 +219,7 @@ foreach ($purposeNames as $value => $label) {
                                 </label>
                                 <div class="stepper">
                                     <button type="button" data-step="-1" aria-label="Mniej miejsc"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-                                    <input type="number" id="seats" name="seats" data-field-label="Liczba miejsc" min="1" max="<?= $window->getCapacity() ?>" value="<?= htmlspecialchars($form->seats) ?>" <?= $form->invalidAttributes('seats', 'seats-hint') ?>>
+                                    <input type="number" id="seats" name="seats" data-field-label="Liczba miejsc" min="1" max="<?= $window->getCapacity() ?>" value="<?= htmlspecialchars($form->seats) ?>" aria-describedby="seats-hint">
                                     <button type="button" data-step="1" aria-label="Więcej miejsc"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
                                 </div>
                             </div>
@@ -254,12 +238,23 @@ foreach ($purposeNames as $value => $label) {
                     Gospodarz potwierdza w ciągu 24 h. Do tego czasu miejsce jest zarezerwowane dla Ciebie.
                 </p>
 
+                <p class="muted fetch-status" data-request-status role="status" aria-live="polite"></p>
+                <noscript>
+                    <p class="muted">Wysłanie prośby o rezerwację wymaga włączonego JavaScriptu.</p>
+                </noscript>
+
                 <button class="button" type="submit">Wyślij prośbę o rezerwację</button>
             </form>
+
+            <!-- Po odpowiedzi 201 reservation.js chowa formularz i pokazuje ten blok. Kolejna prośba przeładowuje stronę,
+                 żeby wolne miejsca uwzględniały właśnie wysłaną. -->
+            <div class="reservation-panel__sent" data-request-sent tabindex="-1" hidden>
+                <p class="status-message">Prośba o rezerwację wysłana. Gospodarz ma 24 h na odpowiedź – status sprawdzisz w „Moich rezerwacjach”.</p>
+                <a class="button" href="/reservations">Moje rezerwacje</a>
+                <button class="button button--secondary" type="button" data-new-request>Wyślij kolejną prośbę</button>
+            </div>
         </aside>
     </div>
 </main>
 
 <?php require __DIR__ . '/partials/footer.html.php'; ?>
-
-<script src="/js/reservation.js" defer></script>

@@ -8,6 +8,7 @@ use App\Controller\AdminController;
 use App\Controller\DefaultController;
 use App\Controller\HostController;
 use App\Controller\HostRequestApiController;
+use App\Controller\ReservationApiController;
 use App\Controller\ReservationController;
 use App\Controller\SecurityController;
 use App\Controller\UserApiController;
@@ -59,9 +60,7 @@ $routing->post('/register', SecurityController::class, 'register');
 $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/venues', VenueController::class, 'index');
 $routing->get('/venues/{id}', VenueController::class, 'show');
-$routing->post('/venues/{id}/reservations', VenueController::class, 'requestReservation');
 $routing->get('/reservations', ReservationController::class, 'index');
-$routing->post('/reservations/{id}/cancel', ReservationController::class, 'cancel');
 $routing->get('/host', HostController::class, 'dashboard');
 $routing->get('/host/apply', HostController::class, 'apply');
 $routing->post('/host/apply', HostController::class, 'apply');
@@ -78,6 +77,8 @@ $routing->delete('/api/users/{id}', UserApiController::class, 'delete');
 $routing->post('/api/host/requests/{id}', HostRequestApiController::class, 'decide');
 $routing->post('/api/admin/applications/{id}', AdminApiController::class, 'decideApplication');
 $routing->post('/api/admin/venues/{id}', AdminApiController::class, 'decideVenue');
+$routing->post('/api/venues/{id}/reservations', ReservationApiController::class, 'create');
+$routing->post('/api/reservations/{id}/cancel', ReservationApiController::class, 'cancel');
 
 try {
     $routeFound = $routing->dispatch(
@@ -95,6 +96,15 @@ try {
     // Usuwa niedokończony widok z bufora, żeby na stronie błędu nie został jego fragment.
     while (ob_get_level() > 0) {
         ob_end_clean();
+    }
+
+    // Żądanie fetch() do /api/… dostaje błąd w JSON jak inne odpowiedzi API (Laboratorium 11), a skrypt strony pokazuje
+    // jego treść. Szczegóły wyjątku (np. treść zapytania SQL) trafiają tylko do logu.
+    if (str_starts_with((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/api/')) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => 'Błąd serwera. Spróbuj ponownie za chwilę.'], JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     (new DefaultController())->serverError();
