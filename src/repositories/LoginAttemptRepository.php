@@ -16,6 +16,15 @@ final class LoginAttemptRepository
     {
     }
 
+    /* Blokada pary e-mail + IP do końca bieżącej transakcji (pg_advisory_xact_lock z liczbą z hashtext()): drugie
+       logowanie na ten sam e-mail z tego samego adresu czeka, aż pierwsze zapisze swoją próbę i zakończy transakcję.
+       Wiersza do zablokowania przez FOR UPDATE nie ma (e-mail może nie mieć konta), więc blokujemy samą parę. */
+    public function lock(string $email, string $ipAddress): void
+    {
+        $statement = $this->database->prepare('SELECT pg_advisory_xact_lock(hashtext(:pair))');
+        $statement->execute(['pair' => $email . ' ' . $ipAddress]);
+    }
+
     public function recordFailure(string $email, string $ipAddress): void
     {
         $statement = $this->database->prepare(

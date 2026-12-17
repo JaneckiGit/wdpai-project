@@ -7,9 +7,11 @@ namespace App\Controller;
 use App\AllowMethods;
 use App\Form\LoginForm;
 use App\Form\RegisterForm;
+use App\Model\User;
 use App\Repository\LoginAttemptRepository;
 use App\Repository\UserRepository;
 use PDOException;
+use Throwable;
 
 final class SecurityController extends AppController
 {
@@ -23,6 +25,10 @@ final class SecurityController extends AppController
     private const MAX_FAILED_LOGINS = 3;
     private const LOGIN_LOCK_MINUTES = 5;
     private const FAILED_LOGIN_WINDOW_MINUTES = 15;
+
+    // Security Bingo B1: hash losowego tekstu z password_hash(…, PASSWORD_DEFAULT) z tym samym kosztem (10) co hashe
+    // kont. Dla nieznanego e-maila hasło jest sprawdzane z nim, więc odpowiedź nie przychodzi szybciej niż dla konta.
+    private const DUMMY_PASSWORD_HASH = '$2y$10$1xmWi0edWtlIFwNh9fw3nuTrJZfSmDOb/FG.q91Lf9kUWrySeAyYK';
 
     private const LOGIN_STATUS_MESSAGES = [
         'registered' => 'Jeśli ten adres nie miał jeszcze konta, zostało założone. Zaloguj się e-mailem i hasłem.',
@@ -109,8 +115,9 @@ final class SecurityController extends AppController
         }
     }
 
-    /* Sprawdza token, formularz i hasło. Po sukcesie zapisuje konto w sesji i przekierowuje do Odkrywaj,
-       a inaczej ustawia status odpowiedzi i zwraca komunikaty do wyświetlenia nad formularzem. */
+    /* Sprawdza token i formularz, a potem blokadę i hasło (verifyCredentials()). Po sukcesie zapisuje konto w sesji
+       i przekierowuje do Odkrywaj, a inaczej ustawia status odpowiedzi i zwraca komunikaty do wyświetlenia
+       nad formularzem. */
     private function attemptLogin(LoginForm $form): array
     {
         if (!$this->isCsrfTokenValid($this->postedCsrfToken())) {
@@ -123,11 +130,46 @@ final class SecurityController extends AppController
             return $form->errors();
         }
 
-        $email = $form->email;
-        $ipAddress = $_SERVER['REMOTE_ADDR'];
+        // Blokada, hasło i zapis nieudanej próby idą w jednej transakcji z blokadą tej pary e-mail + IP (jak blokada
+        // lokalu przy rezerwacji): równoległe żądania czekają na siebie, więc każde widzi próby zapisane przez
+        // poprzednie i nawet wiele żądań wysłanych naraz nie sprawdzi więcej niż 3 haseł.
+        $database = $this->database();
+        $database->beginTransaction();
 
+        try {
+            $this->loginAttempts->lock($form->email, $_SERVER['REMOTE_ADDR']);
+            $user = $this->verifyCredentials($form, $form->email, $_SERVER['REMOTE_ADDR']);
+            $database->commit();
+        } catch (Throwable $exception) {
+            if ($database->inTransaction()) {
+                $database->rollBack();
+            }
+
+            throw $exception;
+        }
+
+        if (!$user instanceof User) {
+            return $user;
+        }
+
+        // Nowy identyfikator sesji po zalogowaniu (stara sesja jest usuwana) chroni przed session fixation.
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = $user->getId();
+        $_SESSION['user_email'] = $user->getEmail();
+        $_SESSION['user_name'] = $user->getFullName();
+        $_SESSION['logged_in_at'] = time();
+
+        $this->users->markSeen($user->getId());
+        $this->redirect('/venues');
+    }
+
+    /* Konto dla poprawnego e-maila i hasła albo komunikaty błędu (status odpowiedzi jest już ustawiony). */
+    private function verifyCredentials(LoginForm $form, string $email, string $ipAddress): User|array
+    {
         // Blokada sprawdzana przed hasłem, więc w czasie blokady nie da się dalej zgadywać.
         if ($this->loginAttempts->isLocked($email, $ipAddress, self::MAX_FAILED_LOGINS, self::LOGIN_LOCK_MINUTES, self::FAILED_LOGIN_WINDOW_MINUTES)) {
+            // Próba w czasie blokady trafia do logu, ale nie do tabeli – inaczej każda przedłużałaby blokadę.
+            error_log("Locked login for $email from IP " . $_SERVER['REMOTE_ADDR']);
             http_response_code(429);
             return ['Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za ' . self::LOGIN_LOCK_MINUTES . ' minut.'];
         }
@@ -135,8 +177,11 @@ final class SecurityController extends AppController
         $user = $this->users->findByEmail($email);
         $passwordHash = $user === null ? null : $this->users->findPasswordHash($user->getId());
 
-        // Jeden ogólny komunikat nie zdradza, czy konto z tym adresem istnieje.
-        if ($user === null || $passwordHash === null || !password_verify($form->password(), $passwordHash)) {
+        // Security Bingo B1: password_verify() działa także dla nieznanego e-maila (na stałym hashu), więc ani komunikat,
+        // ani czas odpowiedzi nie zdradzają, czy konto z tym adresem istnieje.
+        $passwordMatches = password_verify($form->password(), $passwordHash ?? self::DUMMY_PASSWORD_HASH);
+
+        if ($user === null || $passwordHash === null || !$passwordMatches) {
             $this->loginAttempts->recordFailure($email, $ipAddress);
             // Security Bingo E5: wpis do logu kontenera (docker compose logs php) z e-mailem i adresem IP, nigdy z hasłem.
             error_log("Failed login for $email from IP " . $_SERVER['REMOTE_ADDR']);
@@ -152,15 +197,7 @@ final class SecurityController extends AppController
 
         $this->loginAttempts->clear($email, $ipAddress);
 
-        // Nowy identyfikator sesji po zalogowaniu (stara sesja jest usuwana) chroni przed session fixation.
-        session_regenerate_id(true);
-        $_SESSION['user_id'] = $user->getId();
-        $_SESSION['user_email'] = $user->getEmail();
-        $_SESSION['user_name'] = $user->getFullName();
-        $_SESSION['logged_in_at'] = time();
-
-        $this->users->markSeen($user->getId());
-        $this->redirect('/venues');
+        return $user;
     }
 
     /* Sprawdza token i formularz, zapisuje konto najemcy, jeśli adres jest wolny, i przekierowuje na logowanie; inaczej
