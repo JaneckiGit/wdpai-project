@@ -41,8 +41,6 @@ final class ReelController extends AppController
         header('Content-Type: video/mp4');
         header('Accept-Ranges: bytes');
         header('X-Content-Type-Options: nosniff');
-        // Nginx przekazuje kawałki filmu od razu, zamiast zbierać całą odpowiedź PHP w swoim buforze.
-        header('X-Accel-Buffering: no');
         // Lokal w weryfikacji widzi tylko gospodarz i administrator, więc pośrednie pamięci podręczne nie mogą go trzymać.
         header('Cache-Control: ' . ($venue->isPublished() ? 'public, max-age=86400' : 'private, no-store'));
 
@@ -94,7 +92,12 @@ final class ReelController extends AppController
         return $start >= $size || $start > $end ? false : [$start, $end];
     }
 
-    /* Wysyła bajty od $start do $end kawałkami, bez wczytywania całego filmu do pamięci. */
+    /*
+     * Wysyła bajty od $start do $end kawałkami, bez wczytywania całego filmu do pamięci. Nginx zbiera odpowiedź w swoim
+     * buforze (a większą w pliku tymczasowym) i sam oddaje ją przeglądarce w jej tempie, więc proces PHP-FPM kończy pracę
+     * od razu, nawet gdy widz ma wolne łącze albo wstrzymał film – inaczej kilka takich pobrań zajęłoby wszystkie procesy
+     * PHP i reszta strony przestałaby odpowiadać.
+     */
     private function sendBytes(string $file, int $start, int $end): void
     {
         $handle = fopen($file, 'rb');

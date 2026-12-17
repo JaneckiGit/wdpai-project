@@ -747,7 +747,7 @@ Plik leży w `storage/reels/`, poza katalogiem `public/` (i poza repozytorium), 
 
 - **dostęp**: rolkę opublikowanego lokalu może obejrzeć każdy; lokalu w szkicu albo w weryfikacji – tylko jego gospodarz i administrator (inni dostają 404, jak przy nieistniejącym lokalu);
 - **streaming z `Range`** (RFC 9110): przeglądarka prosi o kawałek pliku (`Range: bytes=0-`), a serwer odpowiada `206 Partial Content` z `Content-Range` – film zaczyna grać przed pobraniem całości, a przewinięcie pobiera tylko potrzebny fragment; obsługiwane są postacie `bytes=a-b`, `bytes=a-` i `bytes=-n`, zakres poza plikiem daje `416`, a brak nagłówka albo kilka zakresów naraz – cały plik z `200`;
-- plik jest wysyłany kawałkami po 256 KB (`fread()` + `flush()`), bez wczytywania całego filmu do pamięci; `session_write_close()` zwalnia sesję, żeby inne żądania tej osoby nie czekały do końca filmu, a `X-Accel-Buffering: no` każe Nginx przekazywać kawałki od razu;
+- plik jest wysyłany kawałkami po 256 KB (`fread()` + `flush()`), bez wczytywania całego filmu do pamięci; `session_write_close()` zwalnia sesję, żeby inne żądania tej osoby nie czekały do końca filmu; Nginx buforuje odpowiedź (domyślne `fastcgi_buffering`), więc proces PHP-FPM kończy pracę od razu, a widz z wolnym łączem pobiera film już od Nginx – bez buforowania sześć wolnych pobrań zajęło w teście wszystkie 5 procesów PHP i `/login` przestał odpowiadać;
 - nagłówki: `Accept-Ranges: bytes`, `Content-Type: video/mp4`, `X-Content-Type-Options: nosniff`, a `Cache-Control` publiczny tylko dla opublikowanego lokalu;
 - w adresie jest `?v=` z fragmentem nazwy pliku, więc po zmianie rolki przeglądarka nie odtworzy starej z pamięci podręcznej.
 
