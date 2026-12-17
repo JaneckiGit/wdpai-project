@@ -40,7 +40,14 @@ final class Venue
         private array $purposes,
         private array $amenities,
         private array $windows,
+        // Laboratorium 13: ścieżka okładki (pierwszego zdjęcia) albo null, gdy lokal nie ma zdjęć.
+        private ?string $coverPhoto = null,
     ) {
+    }
+
+    public function getCoverPhoto(): ?string
+    {
+        return $this->coverPhoto;
     }
 
     public function getId(): ?int

@@ -88,7 +88,7 @@ $price = require __DIR__ . '/partials/price.php';
             <?php foreach ($pendingVenues as $venue): ?>
                 <?php $windows = $venue->getWindowsByMode(); ?>
                 <li class="card pending-venue" data-id="<?= $venue->getId() ?>">
-                    <img src="/images/login-hero.svg" alt="">
+                    <img src="<?= htmlspecialchars($venue->getCoverPhoto() ?? '/images/login-hero.svg') ?>" alt="">
                     <div>
                         <h3><?= htmlspecialchars($venue->getName()) ?></h3>
                         <span class="badge badge--muted"><?= $relativeTime($venue->getCreatedAt()) ?></span>

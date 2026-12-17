@@ -66,7 +66,7 @@ $pins = array_map(static fn (App\Model\Venue $venue): array => [
         <section class="reels" id="reels" aria-label="Lokale">
             <?php foreach ($venues as $venue): ?>
                 <article class="venue-card" data-venue-id="<?= $venue->getId() ?>">
-                    <img class="venue-card__image" src="/images/login-hero.svg" alt="">
+                    <img class="venue-card__image" src="<?= htmlspecialchars($venue->getCoverPhoto() ?? '/images/login-hero.svg') ?>" alt="">
                     <div class="venue-card__info">
                         <h2><?= htmlspecialchars($venue->getName()) ?></h2>
                         <p>

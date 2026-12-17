@@ -63,10 +63,25 @@ foreach ($purposeNames as $value => $label) {
 
     <div class="venue__layout">
         <section class="venue__media" aria-label="Zdjęcia i rolki">
-            <!-- TODO: Laboratorium 13 – wideo rolki i zdjęcia dodane przez gospodarza zamiast ilustracji. -->
+            <!-- Laboratorium 13: okładka i pozostałe zdjęcia gospodarza; lokal bez zdjęć pokazuje ilustrację. -->
             <figure class="reel reel--host">
-                <img src="/images/login-hero.svg" alt="">
+                <?php if ($photos === []): ?>
+                    <img src="/images/login-hero.svg" alt="">
+                <?php else: ?>
+                    <img src="<?= htmlspecialchars($photos[0]->getPath()) ?>" alt="Zdjęcie lokalu <?= htmlspecialchars($venue->getName()) ?>">
+                <?php endif; ?>
             </figure>
+            <?php if (count($photos) > 1): ?>
+                <ul class="venue__photos">
+                    <?php foreach (array_slice($photos, 1) as $index => $photo): ?>
+                        <li>
+                            <a href="<?= htmlspecialchars($photo->getPath()) ?>">
+                                <img src="<?= htmlspecialchars($photo->getPath()) ?>" alt="Zdjęcie <?= $index + 2 ?> z <?= count($photos) ?>" loading="lazy">
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
         </section>
 
         <div class="venue__details">

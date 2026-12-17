@@ -8,6 +8,7 @@ use App\Form\ReservationForm;
 use App\Form\VenueFilterForm;
 use App\Repository\DictionaryRepository;
 use App\Repository\ReservationRepository;
+use App\Repository\VenuePhotoRepository;
 use App\Repository\VenueRepository;
 
 final class VenueController extends AppController
@@ -15,12 +16,14 @@ final class VenueController extends AppController
     private VenueRepository $venues;
     private ReservationRepository $reservations;
     private DictionaryRepository $dictionaries;
+    private VenuePhotoRepository $photos;
 
     public function __construct()
     {
         $this->venues = new VenueRepository($this->database());
         $this->reservations = new ReservationRepository($this->database());
         $this->dictionaries = new DictionaryRepository($this->database());
+        $this->photos = new VenuePhotoRepository($this->database());
     }
 
     public function index(): void
@@ -70,6 +73,7 @@ final class VenueController extends AppController
             'activeNav' => 'venues',
             'scripts' => ['/js/reservation.js'],
             'venue' => $venue,
+            'photos' => $this->photos->findByVenue($id),
             'purposeNames' => $this->dictionaries->purposes(),
             'amenityNames' => $this->dictionaries->amenities(),
             'days' => $days,
