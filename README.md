@@ -133,7 +133,7 @@ docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d 
 
 Jeśli wolumen `pg-data` powstał wcześniej z innym hasłem, PostgreSQL pomija inicjalizację, a strony z rezerwacjami kończą się błędem 500 (`password authentication failed` w `docker compose logs php`) – wtedy `docker compose down -v` (usuwa dane bazy) i ponowny start, który wykona wszystkie skrypty od nowa.
 
-Katalog `vendor/` nie jest w repozytorium. Kontener `php` przy każdym starcie wykonuje `composer dump-autoload` (`command` w `docker-compose.yaml`) i dopiero potem uruchamia `php-fpm`, więc po sklonowaniu wystarczy `docker compose up` – bez tego kroku aplikacja kończyłaby się błędem `Fatal error` (brak `vendor/autoload.php`). Projekt nie ma zależności z Packagist, więc start nie potrzebuje internetu.
+Katalog `vendor/` nie jest w repozytorium. Kontener `php` przy każdym starcie wykonuje `composer dump-autoload` (`command` w `docker-compose.yaml`) i dopiero potem uruchamia `php-fpm`, więc po sklonowaniu wystarczy `docker compose up` – bez tego kroku aplikacja kończyłaby się błędem `Fatal error` (brak `vendor/autoload.php`). Aplikacja nie ma zależności z Packagist – jedyną jest PHPUnit w `require-dev`, instalowany tylko do testów (sekcja „Testy”) – więc start nie potrzebuje internetu.
 
 Bez pliku `.env` zmienne `POSTGRES_*` i `PGADMIN_*` są puste (Docker Compose pokazuje tylko ostrzeżenia), więc baza i pgAdmin nie wystartują.
 
@@ -176,6 +176,8 @@ Przydatne polecenia:
 | `docker compose logs -f` | Logi wszystkich kontenerów na żywo |
 | `docker compose exec php php -v` | Wersja PHP w kontenerze |
 | `docker compose exec php php -m` | Lista modułów PHP |
+| `docker compose exec php composer install` | Instaluje PHPUnit do `vendor/` według `composer.lock` – raz przed pierwszym uruchomieniem testów (potrzebny internet) |
+| `docker compose exec -e XDEBUG_MODE=off php vendor/bin/phpunit` | Uruchamia testy jednostkowe (sekcja „Testy”) |
 | `docker compose exec php composer dump-autoload` | Generuje autoloader Composera ponownie – po zmianie sekcji `autoload` w `composer.json` (przy starcie kontenera `php` dzieje się to samo) |
 | `docker compose build --no-cache` | Przebudowa obrazów bez cache |
 | `docker compose down` | Zatrzymanie i usunięcie kontenerów oraz sieci (dane bazy zostają w wolumenie `pg-data`; `down -v` usuwa także je) |
@@ -787,6 +789,31 @@ docker compose exec cron php bin/expire-requests.php
 
 Ręczne uruchomienie od razu wygasza prośby, które spełniają warunek; drugie uruchomienie pokazuje `wygasłe prośby: 0`. Żeby zobaczyć wygaszanie na świeżej prośbie, można ją postarzyć w `psql`: `UPDATE reservations SET created_at = NOW() - INTERVAL '25 hours' WHERE id = …;`, a wiadomość do najemcy pojawi się w http://localhost:8025.
 
+## Testy
+
+Laboratorium 14, kryterium 31: testy jednostkowe PHPUnit 12 w katalogu `tests/` (namespace `App\Tests`, `autoload-dev` w `composer.json`). Nie łączą się z bazą, siecią ani Mailpitem, więc są izolowane i dają ten sam wynik przy każdym uruchomieniu. Każda klasa ma przypadki poprawne i błędne.
+
+Uruchomienie (stos z `docker compose up` działa):
+
+```bash
+docker compose exec php composer install
+```
+
+```bash
+docker compose exec -e XDEBUG_MODE=off php vendor/bin/phpunit
+```
+
+`composer install` jest potrzebny raz – pobiera PHPUnit w wersji z `composer.lock`. `XDEBUG_MODE=off` wyłącza Xdebug na czas testów, bo inaczej przy każdym uruchomieniu wypisuje ostrzeżenie o braku połączenia z IDE. Oczekiwany wynik: `OK (35 tests, 68 assertions)`.
+
+| Klasa testów | Co sprawdza |
+|---|---|
+| `tests/Form/RegisterFormTest.php` | Poprawne dane przechodzą, a e-mail jest zamieniany na małe litery; odrzucane są: pusty i błędny e-mail, e-mail wysłany jako tablica, hasło krótsze niż 8 znaków i dłuższe niż 72 bajty (polska litera = 2 bajty), różne hasła, brak zgody na regulamin, znak sterujący w imieniu – każdy z dokładnym komunikatem; `forgetPasswords()` czyści hasło przed widokiem |
+| `tests/Form/AvailabilityWindowFormTest.php` | Poprawne okno (dni, godziny, cena z przecinkiem); odrzucane: koniec przed początkiem, niepełna godzina, cena 0, z trzema miejscami po przecinku i nieliczbowa, minimum dłuższe niż okno, nieznany zestaw dni; nakładanie się okien (wspólny dzień i przecinające się godziny) i brak nakładania (okna stykające się, inne dni) |
+| `tests/RoutingTest.php` | Trasa statyczna, adres z parametrami zapytania, parametr `{id}` przekazany jako `int`, `/venues/abc` i nieznany adres bez trasy (404), zła metoda z listą dozwolonych (405), `#[AllowMethods]` blokuje akcję, zanim powstanie kontroler, fabryka kontrolera z `public/index.php` – na kontrolerze testowym, bez bazy |
+| `tests/Service/Mp4InspectorTest.php` | Długość i wymiary pionowego filmu, zamiana wymiarów filmu z obrotem o 90° (telefon), `moov` na końcu pliku; nieczytelne: długość 0 (MP4 pofragmentowany), plik bez ścieżki wideo, plik tekstowy, brak pliku – pliki MP4 test składa sam z pudełek (`pack()`), bez prawdziwego filmu |
+
+Czego testy jednostkowe nie obejmują: repozytoriów i kontrolerów, które wymagają bazy (sprawdzane ręcznie na osobnym stosie `-p wdpai-test`, opisanym przy kolejnych laboratoriach), oraz ścieżki zapisu wgranych plików – `is_uploaded_file()` zwraca `false` poza prawdziwym żądaniem HTTP.
+
 ## Style CSS
 
 | Plik | Zawartość |
@@ -884,7 +911,7 @@ Pliki `docker-compose.yaml`, `docker/php/Dockerfile` i `docker/nginx/*` są zgod
 
 Xdebug z Laboratorium 6 jest dodany 1:1 według artykułu podlinkowanego w materiałach: `pecl install xdebug` i `docker-php-ext-enable xdebug` w `docker/php/Dockerfile`, pliki `xdebug.ini` i `error_reporting.ini` z artykułu w `docker/php/conf.d/` (do `error_reporting.ini` doszły w Laboratorium 12 `display_errors=Off` i `log_errors=On`) i te same dwa wolumeny w usłudze `php`. Różnice wynikają z obrazu projektu: artykuł używa `php:7.4-fpm` (Debian), a projekt `php:8.3-fpm-alpine`, w którym `pecl` potrzebuje narzędzi kompilacji (`$PHPIZE_DEPS`, `linux-headers`) – są instalowane tylko na czas instalacji i usuwane w tym samym kroku `RUN`. Kod jest w kontenerze w `/app` zamiast `/var/www/html`, dlatego edytor potrzebuje mapowania ścieżek. Artykuł opisuje PhpStorm; konfiguracja VS Code jest w sekcji „Konfiguracja PHP”, bo katalog `.vscode/` jest w `.gitignore`.
 
-Szkielet MVC (`src/Routing.php`, `src/controllers/`, `public/views/`, `public/index.php`) i `composer.json` są zgodne 1:1 z instrukcjami z Laboratorium 2, z wyjątkiem zmian wymaganych przez wspólny layout z Laboratorium 5 (opisanych niżej). Composer jest w obrazie PHP od Laboratorium 1, a `.gitignore` już zawierał wpis `vendor/`, który obejmuje `/vendor/` z instrukcji.
+Szkielet MVC (`src/Routing.php`, `src/controllers/`, `public/views/`, `public/index.php`) i sekcja `autoload` w `composer.json` są zgodne 1:1 z instrukcjami z Laboratorium 2 (`autoload-dev` i `require-dev` z PHPUnit doszły w Laboratorium 14), z wyjątkiem zmian wymaganych przez wspólny layout z Laboratorium 5 (opisanych niżej). Composer jest w obrazie PHP od Laboratorium 1, a `.gitignore` już zawierał wpis `vendor/`, który obejmuje `/vendor/` z instrukcji.
 
 Kontrolery `SecurityController`, `VenueController` i `HostController`, widoki PoGodzinach i katalog `public/views/partials/` powstały w ramach zadań 2 i 3 z Laboratorium 2 (własny kontroler, trasy, szablony widoków z prototypu). Pliki z instrukcji nie zostały zmienione – w `public/index.php` doszły tylko nowe trasy i instrukcje `use`. Wyjątkiem jest widok `not-found.html.php`: zadanie 4 z Laboratorium 4 wymaga nawigacji dołączanej do każdego widoku, więc dostał wspólny nagłówek, stopkę i klasy układu strony z komunikatem; jego treść (nagłówek „404”, zdanie i link na stronę główną) jest taka sama jak w instrukcji. Nazwy `SecurityController` i `login.html.php` są takie same jak w Laboratorium 9, w którym powstaje logowanie.
 
@@ -1043,6 +1070,8 @@ Laboratorium 13 (CRON) – materiały wymieniają zadania CRON wśród tematów 
 
 Laboratorium 13 (upload zdjęć) – materiały wymieniają upload plików wśród tematów laboratorium, ale nie podają kodu; rozwiązanie spełnia kryterium 34 (limit rozmiaru, realny MIME, rozszerzenie, unikalna nazwa, w bazie tylko ścieżka) i jest opisane w sekcji „Zdjęcia lokali (upload)”. Laboratorium 13 (streaming wideo) – podobnie bez kodu w materiałach: rolka jest podawana przez PHP z obsługą nagłówka `Range`, a długość i kadr filmu czyta własna klasa `Mp4Inspector` zamiast ffmpeg, którego obraz PHP nie ma (sekcja „Rolki wideo (streaming)”). Rolki „Nagrane tutaj” od najemców zostają na kolejny etap.
 
+Laboratorium 14 (testy) – materiały laboratorium opisują tylko wdrożenie, więc testy są własnym rozwiązaniem według kryterium 31: PHPUnit jako zależność deweloperska (`require-dev`, wersje w `composer.lock`). Polecenie startowe kontenera `php` zostaje `composer dump-autoload`, a nie `composer install`, żeby sam start aplikacji nadal nie potrzebował internetu.
+
 ## Znane ograniczenia
 
 Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
@@ -1079,7 +1108,9 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 ├── docker-compose.yaml   # definicja usług
 ├── .env.example          # wzór zmiennych środowiskowych
 ├── .dockerignore         # pliki, które nie trafiają do obrazów (.env, .git, vendor/)
-├── composer.json         # reguły autoloadingu PSR-4
+├── composer.json         # reguły autoloadingu PSR-4 i PHPUnit jako zależność deweloperska (composer.lock – zablokowane wersje)
+├── phpunit.xml           # konfiguracja testów jednostkowych
+├── tests/                # testy PHPUnit (App\Tests): formularze, router, odczyt MP4
 ├── bin/                  # skrypty zadań CRON (expire-requests.php, cleanup-login-attempts.php)
 ├── docker/
 │   ├── cron/             # crontab usługi cron
@@ -1104,7 +1135,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 │   ├── models/           # modele danych: Venue, VenuePhoto, AvailabilityWindow, Reservation, Occupancy, User, HostApplication (App\Model)
 │   ├── repositories/     # zapytania SQL i mapowanie wierszy na modele (App\Repository)
 │   └── services/         # MailService – wysyłka poczty przez SMTP, PhotoStorage i ReelStorage – pliki zdjęć i rolek, Mp4Inspector – odczyt filmu MP4 (App\Service)
-└── vendor/               # autoloader Composera (generowany, poza repozytorium)
+└── vendor/               # autoloader Composera i PHPUnit po composer install (generowany, poza repozytorium)
 ```
 
 Przepływ żądania: przeglądarka → `https://localhost:8443` (`http://localhost:8080` przekierowuje na HTTPS) → kontener `server` (Nginx, port 443) → `public/index.php` przekazany przez FastCGI do `php:9000` (PHP-FPM) → router → kontroler → widok → wygenerowany HTML wraca przez Nginx do przeglądarki.
