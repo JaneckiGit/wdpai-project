@@ -19,7 +19,7 @@ final class ReservationController extends AppController
     public function index(): void
     {
         $this->render('reservations', [
-            'pageTitle' => 'Moje rezerwacje – PoGodzinach',
+            'pageTitle' => $this->t('nav.my_reservations') . ' – PoGodzinach',
             'stylesheet' => 'reservations',
             'activeNav' => 'reservations',
             'reservations' => $this->reservations->findByUser($this->loggedInUser()->getId()),

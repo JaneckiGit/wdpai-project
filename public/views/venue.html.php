@@ -5,18 +5,18 @@ $dayNames = require __DIR__ . '/partials/day-names.php';
 $dayRange = require __DIR__ . '/partials/day-range.php';
 $price = require __DIR__ . '/partials/price.php';
 $initials = require __DIR__ . '/partials/initials.php';
-$monthNames = [1 => 'styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
-$entryLabels = ['staff' => 'na miejscu będzie pracownik', 'key' => 'przekazanie klucza'];
+$monthNames = array_combine(range(1, 12), array_map(static fn (int $month): string => $t('month.' . $month), range(1, 12)));
+$entryLabels = ['staff' => $t('venue.entry_staff'), 'key' => $t('venue.entry_key')];
 
 // Teksty obu trybów; strona pokazuje tylko tryby, dla których gospodarz ma okno dostępności.
 $modes = [
-    'seats' => ['name' => 'Miejsca do pracy', 'choice' => 'Miejsce do pracy', 'icon' => 'fa-laptop', 'unit' => 'za miejsce'],
-    'exclusive' => ['name' => 'Na wyłączność', 'choice' => 'Cały lokal', 'icon' => 'fa-key', 'unit' => 'za cały lokal'],
+    'seats' => ['name' => $t('mode.seats'), 'choice' => $t('mode.seat'), 'icon' => 'fa-laptop', 'unit' => $t('venue.per_seat')],
+    'exclusive' => ['name' => $t('mode.exclusive'), 'choice' => $t('mode.whole'), 'icon' => 'fa-key', 'unit' => $t('venue.per_venue')],
 ];
 // Opis okna pod jego godzinami, np. „10 miejsc · rezerwujesz pojedyncze miejsca” albo „do 25 osób · min. 2 h”.
 $windowDetails = static fn (App\Model\AvailabilityWindow $window): string => $window->getMode() === 'seats'
-    ? $window->getCapacity() . ' miejsc · rezerwujesz pojedyncze miejsca'
-    : 'do ' . $window->getCapacity() . ' osób · min. ' . $window->getMinHours() . ' h';
+    ? $t('venue.seats_details', ['seats' => $tc('seats.count', $window->getCapacity())])
+    : $t('venue.exclusive_details', ['count' => $window->getCapacity(), 'hours' => $window->getMinHours()]);
 
 // Panel rezerwacji korzysta z pierwszego okna każdego trybu (dni, godziny, cena).
 $windows = $venue->getWindowsByMode();
@@ -29,9 +29,9 @@ $freeSeatsByHour = static fn (App\Model\AvailabilityWindow $window, string $date
 );
 // Tekst przy godzinie, np. „7 z 10 wolnych”, „wolne” albo „zajęte” (te same teksty ustawia reservation.js po wyborze dnia).
 $freeLabel = static fn (App\Model\AvailabilityWindow $window, int $free): string => match (true) {
-    $free === 0 => 'zajęte',
-    $window->getMode() === 'seats' => $free . ' z ' . $window->getCapacity() . ' wolnych',
-    default => 'wolne',
+    $free === 0 => $t('js.taken'),
+    $window->getMode() === 'seats' => $t('js.free_of', ['free' => $free, 'capacity' => $window->getCapacity()]),
+    default => $t('js.free'),
 };
 
 // Cele, na które gospodarz nie pozwala – do zdania pod listą dozwolonych celów.
@@ -45,9 +45,9 @@ foreach ($purposeNames as $value => $label) {
 <?php require __DIR__ . '/partials/header.html.php'; ?>
 
 <main class="page venue">
-    <nav class="breadcrumbs" aria-label="Ścieżka">
+    <nav class="breadcrumbs" aria-label="<?= $t('nav.breadcrumbs') ?>">
         <ol>
-            <li><a href="/venues">Odkrywaj</a></li>
+            <li><a href="/venues"><?= $t('nav.discover') ?></a></li>
             <?php if ($venue->getDistrict() !== null): ?>
                 <li><a href="/venues?q=<?= urlencode($venue->getDistrict()) ?>"><?= htmlspecialchars($venue->getDistrict()) ?></a></li>
             <?php endif; ?>
@@ -62,7 +62,7 @@ foreach ($purposeNames as $value => $label) {
     </p>
 
     <div class="venue__layout">
-        <section class="venue__media" aria-label="Zdjęcia i rolki">
+        <section class="venue__media" aria-label="<?= $t('venue.media') ?>">
             <!-- Laboratorium 13: rolka gospodarza (streaming przez ReelController) albo okładka, a pod nią miniatury
                  pozostałych zdjęć; lokal bez rolki i zdjęć pokazuje ilustrację. -->
             <?php $gallery = $venue->hasReel() ? $photos : array_slice($photos, 1); ?>
@@ -70,11 +70,11 @@ foreach ($purposeNames as $value => $label) {
                 <?php if ($venue->hasReel()): ?>
                     <video src="<?= htmlspecialchars((string) $venue->getReelUrl()) ?>" controls playsinline loop preload="metadata"
                         <?= $photos === [] ? '' : 'poster="' . htmlspecialchars($photos[0]->getPath()) . '"' ?>
-                        aria-label="Rolka lokalu <?= htmlspecialchars($venue->getName()) ?>"></video>
+                        aria-label="<?= $t('venue.reel_label', ['name' => $venue->getName()]) ?>"></video>
                 <?php elseif ($photos === []): ?>
                     <img src="/images/login-hero.svg" alt="">
                 <?php else: ?>
-                    <img src="<?= htmlspecialchars($photos[0]->getPath()) ?>" alt="Zdjęcie lokalu <?= htmlspecialchars($venue->getName()) ?>">
+                    <img src="<?= htmlspecialchars($photos[0]->getPath()) ?>" alt="<?= $t('venue.photo_alt', ['name' => $venue->getName()]) ?>">
                 <?php endif; ?>
             </figure>
             <?php if ($gallery !== []): ?>
@@ -83,7 +83,7 @@ foreach ($purposeNames as $value => $label) {
                         <?php $number = array_search($photo, $photos, true) + 1; ?>
                         <li>
                             <a href="<?= htmlspecialchars($photo->getPath()) ?>">
-                                <img src="<?= htmlspecialchars($photo->getPath()) ?>" alt="Zdjęcie <?= $number ?> z <?= count($photos) ?>" loading="lazy">
+                                <img src="<?= htmlspecialchars($photo->getPath()) ?>" alt="<?= $t('venue.photo_of', ['number' => $number, 'count' => count($photos)]) ?>" loading="lazy">
                             </a>
                         </li>
                     <?php endforeach; ?>
@@ -95,31 +95,31 @@ foreach ($purposeNames as $value => $label) {
             <section class="card host-card">
                 <span class="initials" aria-hidden="true"><?= htmlspecialchars($initials($venue->getHostName())) ?></span>
                 <div>
-                    <p class="muted">Gospodarz</p>
+                    <p class="muted"><?= $t('role.host') ?></p>
                     <h2><?= htmlspecialchars($venue->getHostName()) ?></h2>
-                    <p class="muted">potwierdza prośby w ciągu 24 h</p>
+                    <p class="muted"><?= $t('venue.host_confirms') ?></p>
                 </div>
             </section>
 
             <section>
-                <h2>O lokalu</h2>
+                <h2><?= $t('venue.about') ?></h2>
                 <p><?= htmlspecialchars((string) $venue->getDescription()) ?></p>
             </section>
 
             <section>
-                <h2>Dozwolone cele</h2>
+                <h2><?= $t('venue_form.purposes') ?></h2>
                 <ul class="purpose-list">
                     <?php foreach ($venue->getPurposes() as $purpose): ?>
                         <li class="chip"><i class="fa-solid <?= $purposeIcons[$purpose][0] ?? 'fa-circle' ?>" aria-hidden="true"></i> <?= htmlspecialchars($purposeNames[$purpose]) ?></li>
                     <?php endforeach; ?>
                 </ul>
                 <?php if ($deniedPurposes !== []): ?>
-                    <p class="muted">Gospodarz nie zezwala na: <?= htmlspecialchars(implode(', ', $deniedPurposes)) ?>.</p>
+                    <p class="muted"><?= $t('venue.denied', ['purposes' => implode(', ', $deniedPurposes)]) ?></p>
                 <?php endif; ?>
             </section>
 
             <section>
-                <h2>Oferta</h2>
+                <h2><?= $t('venue.offer') ?></h2>
                 <?php foreach ($venue->getWindows() as $window): ?>
                     <?php $mode = $window->getMode(); ?>
                     <article class="card offer">
@@ -128,14 +128,14 @@ foreach ($purposeNames as $value => $label) {
                             <h3><?= $dayRange($window->getDays()) ?> <?= $window->getStartHour() ?>:00–<?= $window->getEndHour() ?>:00</h3>
                             <p class="muted"><?= $windowDetails($window) ?></p>
                         </div>
-                        <p class="offer__price"><strong><?= $price($window->getPrice()) ?> zł/h</strong> <?= $modes[$mode]['unit'] ?></p>
+                        <p class="offer__price"><strong><?= $t('map.price', ['price' => $price($window->getPrice())]) ?></strong> <?= $modes[$mode]['unit'] ?></p>
                     </article>
                 <?php endforeach; ?>
             </section>
 
             <?php if ($venue->getAmenities() !== []): ?>
                 <section>
-                    <h2>Udogodnienia</h2>
+                    <h2><?= $t('venue.amenities') ?></h2>
                     <ul class="amenities">
                         <?php foreach ($venue->getAmenities() as $amenity => $note): ?>
                             <li>
@@ -149,14 +149,14 @@ foreach ($purposeNames as $value => $label) {
 
             <section class="entry">
                 <span class="icon-tile"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span>
-                <p><strong>Wejście: <?= $entryLabels[$venue->getEntryMode()] ?></strong> Szczegóły wejścia zobaczysz po akceptacji rezerwacji.</p>
+                <p><strong><?= $t('venue.entry', ['entry' => $entryLabels[$venue->getEntryMode()]]) ?></strong> <?= $t('venue.entry_hint') ?></p>
             </section>
         </div>
 
         <aside class="card reservation-panel" id="reservation" aria-labelledby="reservation-heading">
             <div class="reservation-panel__title">
-                <h2 id="reservation-heading">Rezerwacja</h2>
-                <p><strong data-price><?= $price($windows[$activeMode]->getPrice()) ?> zł/h</strong> <span data-unit><?= $modes[$activeMode]['unit'] ?></span></p>
+                <h2 id="reservation-heading"><?= $t('venue.reservation') ?></h2>
+                <p><strong data-price><?= $t('map.price', ['price' => $price($windows[$activeMode]->getPrice())]) ?></strong> <span data-unit><?= $modes[$activeMode]['unit'] ?></span></p>
             </div>
 
             <!-- reservation.js wysyła formularz przez fetch() do API (Laboratorium 11) z tokenem CSRF w nagłówku, dlatego
@@ -164,7 +164,7 @@ foreach ($purposeNames as $value => $label) {
             <form class="app-form" data-validate data-endpoint="/api/venues/<?= $venue->getId() ?>/reservations" data-csrf-token="<?= htmlspecialchars($csrfToken) ?>">
 
                 <fieldset class="mode-switch">
-                    <legend class="visually-hidden">Tryb rezerwacji</legend>
+                    <legend class="visually-hidden"><?= $t('venue.mode_legend') ?></legend>
                     <?php foreach ($windows as $mode => $window): ?>
                         <label>
                             <input type="radio" name="mode" value="<?= $mode ?>" data-price="<?= $window->getPrice() ?>" data-unit="<?= $modes[$mode]['unit'] ?>" <?= $mode === $activeMode ? 'checked' : '' ?>>
@@ -174,7 +174,7 @@ foreach ($purposeNames as $value => $label) {
                 </fieldset>
 
                 <div class="field">
-                    <label for="purpose">Cel</label>
+                    <label for="purpose"><?= $t('venue.purpose') ?></label>
                     <div class="select">
                         <i class="fa-solid <?= $purposeIcons[$form->purpose][0] ?? 'fa-circle' ?>" aria-hidden="true" data-purpose-icon></i>
                         <select id="purpose" name="purpose">
@@ -192,7 +192,7 @@ foreach ($purposeNames as $value => $label) {
                 <?php foreach ($windows as $mode => $window): ?>
                     <fieldset class="slots" data-mode="<?= $mode ?>" data-capacity="<?= $window->getCapacity() ?>" <?= $mode === $activeMode ? '' : 'disabled hidden' ?>>
                         <div class="slots__header">
-                            <span id="date-<?= $mode ?>">Data</span>
+                            <span id="date-<?= $mode ?>"><?= $t('venue.date') ?></span>
                             <span class="muted"><?= $monthNames[(int) $days[0]->format('n')] ?></span>
                         </div>
                         <div class="day-chips" role="group" aria-labelledby="date-<?= $mode ?>">
@@ -210,22 +210,22 @@ foreach ($purposeNames as $value => $label) {
                                 $isFull = $isOpen && !$isOver && max($upcomingFree) === 0;
                                 ?>
                                 <label class="day-chip">
-                                    <input type="radio" name="date" value="<?= $date ?>" data-required-group="Data" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" data-free="<?= implode(',', $freeSeats) ?>" data-first-hour="<?= $firstHour ?>" <?= $isOpen && !$isOver && !$isFull ? '' : 'disabled' ?>>
+                                    <input type="radio" name="date" value="<?= $date ?>" data-required-group="<?= $t('venue.date') ?>" data-label="<?= $dayNames[(int) $day->format('N')] . ' ' . $day->format('d.m') ?>" data-free="<?= implode(',', $freeSeats) ?>" data-first-hour="<?= $firstHour ?>" <?= $isOpen && !$isOver && !$isFull ? '' : 'disabled' ?>>
                                     <?= $dayNames[(int) $day->format('N')] ?>
                                     <strong><?= $day->format('j') ?></strong>
-                                    <span><?= match (true) { !$isOpen => '—', $isOver => 'minęło', $isFull => 'zajęte', default => 'wolne' } ?></span>
+                                    <span><?= match (true) { !$isOpen => '—', $isOver => $t('venue.past'), $isFull => $t('js.taken'), default => $t('js.free') } ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
 
                         <div class="slots__header">
-                            <span id="hours-<?= $mode ?>">Godziny</span>
+                            <span id="hours-<?= $mode ?>"><?= $t('venue.hours') ?></span>
                             <span class="muted" data-selected></span>
                         </div>
                         <div class="hour-list" role="group" aria-labelledby="hours-<?= $mode ?>">
                             <?php for ($hour = $window->getStartHour(); $hour < $window->getEndHour(); $hour++): ?>
                                 <label class="hour-row">
-                                    <input type="checkbox" name="hours[]" value="<?= $hour ?>" data-required-group="Godziny" data-min-checked="<?= $window->getMinHours() ?>">
+                                    <input type="checkbox" name="hours[]" value="<?= $hour ?>" data-required-group="<?= $t('venue.hours') ?>" data-min-checked="<?= $window->getMinHours() ?>">
                                     <strong><?= $hour ?>:00</strong>
                                     <span class="muted" data-free-label>· <?= $freeLabel($window, $window->getCapacity()) ?></span>
                                     <span class="hour-row__bar" aria-hidden="true"></span>
@@ -236,13 +236,13 @@ foreach ($purposeNames as $value => $label) {
                         <?php if ($mode === 'seats'): ?>
                             <div class="seats">
                                 <label for="seats">
-                                    Liczba miejsc: <span data-seats-label><?= htmlspecialchars($form->seats) ?></span>
-                                    <span class="muted" id="seats-hint">maks. <?= $window->getCapacity() ?> w tym oknie</span>
+                                    <?= $t('venue.seats_label') ?> <span data-seats-label><?= htmlspecialchars($form->seats) ?></span>
+                                    <span class="muted" id="seats-hint"><?= $t('venue.seats_max', ['max' => $window->getCapacity()]) ?></span>
                                 </label>
                                 <div class="stepper">
-                                    <button type="button" data-step="-1" aria-label="Mniej miejsc"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-                                    <input type="number" id="seats" name="seats" data-field-label="Liczba miejsc" min="1" max="<?= $window->getCapacity() ?>" value="<?= htmlspecialchars($form->seats) ?>" aria-describedby="seats-hint">
-                                    <button type="button" data-step="1" aria-label="Więcej miejsc"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                                    <button type="button" data-step="-1" aria-label="<?= $t('venue.fewer') ?>"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                                    <input type="number" id="seats" name="seats" data-field-label="<?= $t('venue.seats_field') ?>" min="1" max="<?= $window->getCapacity() ?>" value="<?= htmlspecialchars($form->seats) ?>" aria-describedby="seats-hint">
+                                    <button type="button" data-step="1" aria-label="<?= $t('venue.more') ?>"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
                                 </div>
                             </div>
                         <?php endif; ?>
@@ -252,28 +252,28 @@ foreach ($purposeNames as $value => $label) {
                 <div class="summary" hidden>
                     <p><i class="fa-regular fa-calendar" aria-hidden="true"></i> <span data-term></span></p>
                     <p><span data-calc></span> <span data-total></span></p>
-                    <p class="summary__total">Razem <span data-total></span></p>
+                    <p class="summary__total"><?= $t('venue.total') ?> <span data-total></span></p>
                 </div>
 
                 <p class="reservation-panel__note">
                     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                    Gospodarz potwierdza w ciągu 24 h. Do tego czasu miejsce jest zarezerwowane dla Ciebie.
+                    <?= $t('venue.note') ?>
                 </p>
 
                 <p class="muted fetch-status" data-request-status role="status" aria-live="polite"></p>
                 <noscript>
-                    <p class="muted">Wysłanie prośby o rezerwację wymaga włączonego JavaScriptu.</p>
+                    <p class="muted"><?= $t('venue.noscript') ?></p>
                 </noscript>
 
-                <button class="button" type="submit">Wyślij prośbę o rezerwację</button>
+                <button class="button" type="submit"><?= $t('venue.submit') ?></button>
             </form>
 
             <!-- Po odpowiedzi 201 reservation.js chowa formularz i pokazuje ten blok. Kolejna prośba przeładowuje stronę,
                  żeby wolne miejsca uwzględniały właśnie wysłaną. -->
             <div class="reservation-panel__sent" data-request-sent tabindex="-1" hidden>
-                <p class="status-message">Prośba o rezerwację wysłana. Gospodarz ma 24 h na odpowiedź – status sprawdzisz w „Moich rezerwacjach”.</p>
-                <a class="button" href="/reservations">Moje rezerwacje</a>
-                <button class="button button--secondary" type="button" data-new-request>Wyślij kolejną prośbę</button>
+                <p class="status-message"><?= $t('venue.sent') ?></p>
+                <a class="button" href="/reservations"><?= $t('nav.my_reservations') ?></a>
+                <button class="button button--secondary" type="button" data-new-request><?= $t('venue.new_request') ?></button>
             </div>
         </aside>
     </div>

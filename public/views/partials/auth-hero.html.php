@@ -6,13 +6,13 @@
         </svg>
         PoGodzinach
     </a>
-    <p class="auth-hero__badge">Bar Lampion, Stare Miasto · pon–czw 8:00–14:00</p>
-    <p class="auth-hero__tagline">Puste godziny lokali. Pełne możliwości.</p>
-    <p class="auth-hero__description">Bary rano, kawiarnie wieczorami, pracownie w dni wolne – rezerwujesz na godziny, a gospodarz potwierdza w ciągu 24 h.</p>
-    <ul class="auth-hero__purposes" aria-label="Cele rezerwacji">
-        <li>Praca</li>
-        <li>Spotkania i szkolenia</li>
-        <li>Sesje foto i wideo</li>
-        <li>Kameralne wydarzenia</li>
+    <p class="auth-hero__badge"><?= $t('auth.badge') ?></p>
+    <p class="auth-hero__tagline"><?= $t('auth.tagline') ?></p>
+    <p class="auth-hero__description"><?= $t('auth.description') ?></p>
+    <ul class="auth-hero__purposes" aria-label="<?= $t('auth.purposes') ?>">
+        <li><?= $t('auth.purpose_work') ?></li>
+        <li><?= $t('auth.purpose_meetings') ?></li>
+        <li><?= $t('auth.purpose_shoots') ?></li>
+        <li><?= $t('auth.purpose_events') ?></li>
     </ul>
 </header>

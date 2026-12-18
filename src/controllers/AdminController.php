@@ -16,7 +16,7 @@ final class AdminController extends AppController
 {
     // Komunikat panelu użytkowników po odebraniu roli gospodarza (blokadę i usunięcie ogłasza users.js bez przeładowania).
     private const USER_STATUS_MESSAGES = [
-        'user-revoke-host' => 'Rola gospodarza odebrana. Lokale tego konta zniknęły z Odkrywaj, a prośby czekające na jego decyzję zostały odrzucone.',
+        'user-revoke-host' => 'status.host_revoked',
     ];
 
     private UserRepository $users;
@@ -39,7 +39,7 @@ final class AdminController extends AppController
         $this->requireAdmin();
 
         $this->render('admin', [
-            'pageTitle' => 'Panel administratora – PoGodzinach',
+            'pageTitle' => $this->t('account.admin_panel') . ' – PoGodzinach',
             'stylesheet' => 'admin',
             'scripts' => ['/js/decisions.js'],
             'activeNav' => '',
@@ -56,11 +56,11 @@ final class AdminController extends AppController
         $this->requireAdmin();
 
         $this->render('admin-users', [
-            'pageTitle' => 'Użytkownicy – PoGodzinach',
+            'pageTitle' => $this->t('account.users') . ' – PoGodzinach',
             'csrfToken' => $this->csrfToken(),
             'stylesheet' => 'users',
             'scripts' => ['/js/users.js'],
-            'groups' => UserFilterForm::GROUPS,
+            'groups' => array_map(fn (string $key): string => $this->t($key), UserFilterForm::GROUPS),
             'statusMessage' => $this->statusMessage(self::USER_STATUS_MESSAGES),
         ]);
     }
@@ -75,12 +75,12 @@ final class AdminController extends AppController
 
         // Konta administratorów nie ma na liście, więc akcja na nim wygląda jak na nieistniejącym.
         if ($user === null || $user->isAdmin()) {
-            $this->renderError(404, 'Nie znaleziono użytkownika', 'Użytkownik o podanym numerze nie istnieje.');
+            $this->renderError(404, $this->t('error.user_not_found_title'), $this->t('error.user_not_found'));
             return;
         }
 
         if (!$user->isHost()) {
-            $this->renderError(409, 'Nie można wykonać tej akcji', 'To konto nie ma roli gospodarza.');
+            $this->renderError(409, $this->t('error.action_title'), $this->t('error.not_host'));
             return;
         }
 
@@ -93,7 +93,7 @@ final class AdminController extends AppController
     private function requireAdmin(): void
     {
         if (!$this->loggedInUser()->isAdmin()) {
-            $this->denyAccess('Brak dostępu', 'Ta strona jest tylko dla administratora.');
+            $this->denyAccess($this->t('error.forbidden_title'), $this->t('error.admin_only'));
         }
     }
 

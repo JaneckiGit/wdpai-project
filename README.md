@@ -499,6 +499,7 @@ docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -
 | GET, POST | `/login` | `SecurityController::login` | `login` albo przekierowanie do `/venues` |
 | GET, POST | `/register` | `SecurityController::register` | `register` |
 | POST | `/logout` | `SecurityController::logout` | przekierowanie do `/login` albo 403 (brak tokenu CSRF) |
+| POST | `/language` | `LanguageController::change` | ciasteczko `lang` i przekierowanie na tę samą stronę; 422 (nieznany język) albo 403 (brak tokenu CSRF) |
 | GET | `/venues` | `VenueController::index` | `venues` (Odkrywaj) |
 | GET | `/venues/{id}` (`id` – tylko cyfry) | `VenueController::show` | `venue` (Lokal i rezerwacja) |
 | GET | `/venues/{id}/reel` | `ReelController::stream` | plik MP4 rolki (200, a z nagłówkiem `Range` – 206 albo 416) albo `error` (404) – Laboratorium 13 |
@@ -827,16 +828,35 @@ docker compose exec php composer install
 docker compose exec -e XDEBUG_MODE=off php vendor/bin/phpunit
 ```
 
-`composer install` jest potrzebny raz – pobiera PHPUnit w wersji z `composer.lock`. `XDEBUG_MODE=off` wyłącza Xdebug na czas testów, bo inaczej przy każdym uruchomieniu wypisuje ostrzeżenie o braku połączenia z IDE. Oczekiwany wynik: `OK (35 tests, 68 assertions)`.
+`composer install` jest potrzebny raz – pobiera PHPUnit w wersji z `composer.lock`. `XDEBUG_MODE=off` wyłącza Xdebug na czas testów, bo inaczej przy każdym uruchomieniu wypisuje ostrzeżenie o braku połączenia z IDE. Oczekiwany wynik: `OK (40 tests, 594 assertions)` (liczba asercji rośnie z katalogiem tłumaczeń – test porównuje parametry każdego klucza).
 
 | Klasa testów | Co sprawdza |
 |---|---|
 | `tests/Form/RegisterFormTest.php` | Poprawne dane przechodzą, a e-mail jest zamieniany na małe litery; odrzucane są: pusty i błędny e-mail, e-mail wysłany jako tablica, hasło krótsze niż 8 znaków i dłuższe niż 72 bajty (polska litera = 2 bajty), różne hasła, brak zgody na regulamin, znak sterujący w imieniu – każdy z dokładnym komunikatem; `forgetPasswords()` czyści hasło przed widokiem |
 | `tests/Form/AvailabilityWindowFormTest.php` | Poprawne okno (dni, godziny, cena z przecinkiem); odrzucane: koniec przed początkiem, niepełna godzina, cena 0, z trzema miejscami po przecinku i nieliczbowa, minimum dłuższe niż okno, nieznany zestaw dni; nakładanie się okien (wspólny dzień i przecinające się godziny) i brak nakładania (okna stykające się, inne dni) |
 | `tests/RoutingTest.php` | Trasa statyczna, adres z parametrami zapytania, parametr `{id}` przekazany jako `int`, `/venues/abc` i nieznany adres bez trasy (404), zła metoda z listą dozwolonych (405), `#[AllowMethods]` blokuje akcję, zanim powstanie kontroler, fabryka kontrolera z `public/index.php` – na kontrolerze testowym, bez bazy |
+| `tests/TranslationCatalogTest.php` | Te same klucze i parametry w `translations/pl.php` i `en.php`, wstawianie parametrów, polska odmiana przez liczbę, powrót do polskiego dla nieznanego języka (sekcja „Tłumaczenia”) |
 | `tests/Service/Mp4InspectorTest.php` | Długość i wymiary pionowego filmu, zamiana wymiarów filmu z obrotem o 90° (telefon), `moov` na końcu pliku; nieczytelne: długość 0 (MP4 pofragmentowany), plik bez ścieżki wideo, plik tekstowy, brak pliku – pliki MP4 test składa sam z pudełek (`pack()`), bez prawdziwego filmu |
 
 Czego testy jednostkowe nie obejmują: repozytoriów i kontrolerów, które wymagają bazy (sprawdzane ręcznie na osobnym stosie `-p wdpai-test`, opisanym przy kolejnych laboratoriach), oraz ścieżki zapisu wgranych plików – `is_uploaded_file()` zwraca `false` poza prawdziwym żądaniem HTTP.
+
+## Tłumaczenia (PL / EN)
+
+Laboratorium 14, kryterium 30. Interfejs działa po polsku (domyślnie) i po angielsku. Przycisk „EN” / „PL” obok przycisku motywu przełącza język na każdej stronie. Materiały laboratorium nie podają kodu tłumaczeń, więc rozwiązanie jest własne – bez frameworka i bez nowych zależności.
+
+| Element | Plik | Działanie |
+|---|---|---|
+| Katalogi tekstów | `translations/pl.php`, `translations/en.php` | Tablice klucz => tekst, np. `'nav.discover' => 'Odkrywaj'`. Parametry w klamrach: `'validation.password_min' => 'Hasło musi mieć co najmniej {min} znaków.'` |
+| Tłumacz | `src/Translator.php` | `get('klucz', ['min' => 8])` daje tekst w wybranym języku; `choice('seats.count', 3)` odmienia przez liczbę (`.one` / `.few` / `.many` – „1 miejsce”, „3 miejsca”, „5 miejsc”; angielski ma dwie formy). Brakujący klucz zwraca sam klucz, więc od razu widać, czego brakuje |
+| Wybór języka | `src/controllers/LanguageController.php`, trasa `POST /language` | Formularz z tokenem CSRF zapisuje ciasteczko `lang` (rok, `Secure`, `HttpOnly`, `SameSite=Lax`) i wraca na tę samą stronę. Przyjmuje tylko `pl` albo `en` (inny język – 422), a powrót tylko na ścieżkę tej aplikacji, więc nie da się nim przekierować na obcą stronę. Wartość ciasteczka spoza listy jest pomijana i nigdy nie trafia do ścieżki pliku |
+| Widoki | `AppController::render()` | Widok dostaje `$t('klucz')` (tekst już zabezpieczony przez `htmlspecialchars()`), `$tc()` do odmiany i `$language` do `<html lang>` |
+| Formularze i kontrolery | `Form::t()`, `AppController::t()` | Komunikaty walidacji, tytuły stron, komunikaty statusu, strony błędów i odpowiedzi API (`{"error": "…"}`) są w wybranym języku |
+| Słowniki z bazy | `DictionaryRepository` | Nazwy celów, typów lokali i udogodnień są w bazie po polsku; w innym języku bierze je z katalogu po kodzie (`dict.purposes.work`), a kod bez tłumaczenia zostaje z nazwą z bazy – baza się nie zmienia |
+| Skrypty | `public/js/i18n.js` | Layout wstawia klucze `js.*` z tego samego katalogu jako JSON w `<script id="i18n">`, a skrypty biorą je przez `t('js.required', { label })` – walidacja w przeglądarce, panel rezerwacji, panel użytkowników, komunikaty Fetch API. Kwoty i daty formatuje `Intl` w języku strony |
+
+Test `tests/TranslationCatalogTest.php` sprawdza, że oba katalogi mają te same klucze i te same parametry, że parametry są wstawiane, że polska odmiana wybiera dobrą formę (1, 3, 12, 22) i że nieznany język wraca do polskiego. Komunikaty sprawdzane przez dotychczasowe testy formularzy są nadal po polsku, bo bez ciasteczka obowiązuje język domyślny.
+
+Czego tłumaczenia nie obejmują: treści wpisanych przez użytkowników (nazwy i opisy lokali, notatki udogodnień, wnioski), wiadomości e-mail (powitanie, „konto już istnieje”, wygaśnięcie prośby – zadanie CRON nie zna języka odbiorcy, bo nie jest on zapisany w bazie) i komentarzy w kodzie.
 
 ## Style CSS
 
@@ -1134,7 +1154,8 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 ├── .dockerignore         # pliki, które nie trafiają do obrazów (.env, .git, vendor/)
 ├── composer.json         # reguły autoloadingu PSR-4 i PHPUnit jako zależność deweloperska (composer.lock – zablokowane wersje)
 ├── phpunit.xml           # konfiguracja testów jednostkowych
-├── tests/                # testy PHPUnit (App\Tests): formularze, router, odczyt MP4
+├── tests/                # testy PHPUnit (App\Tests): formularze, router, odczyt MP4, katalogi tłumaczeń
+├── translations/         # katalogi tekstów interfejsu: pl.php i en.php (sekcja „Tłumaczenia”)
 ├── bin/                  # skrypty zadań CRON (expire-requests.php, cleanup-login-attempts.php)
 ├── docker/
 │   ├── cron/             # crontab usługi cron
@@ -1144,7 +1165,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 ├── public/               # katalog publiczny (document root Nginx)
 │   ├── index.php         # Front Controller – jedyny punkt wejścia
 │   ├── css/              # arkusze stylów (style.css – wspólny, login.css – logowanie i rejestracja, venues.css – Odkrywaj, venue.css – Lokal, add-venue.css – Dodaj lokal, reservations.css – Moje rezerwacje, host.css – Panel gospodarza, admin.css – Panel administratora, users.css – Użytkownicy, host-application.css – Zostań gospodarzem)
-│   ├── js/               # skrypty (theme.js – motyw, form-validation.js – walidacja formularzy, map.js – mapa w Odkrywaj, reservation.js – panel rezerwacji, reservations.js – anulowanie w Moich rezerwacjach, add-venue.js – Dodaj lokal, char-count.js – licznik znaków, users.js – panel użytkowników, decisions.js – decyzje gospodarza i administratora, reels.js – odtwarzanie rolek w Odkrywaj)
+│   ├── js/               # skrypty (theme.js – motyw, form-validation.js – walidacja formularzy, map.js – mapa w Odkrywaj, reservation.js – panel rezerwacji, reservations.js – anulowanie w Moich rezerwacjach, add-venue.js – Dodaj lokal, char-count.js – licznik znaków, users.js – panel użytkowników, decisions.js – decyzje gospodarza i administratora, reels.js – odtwarzanie rolek w Odkrywaj, i18n.js – teksty skryptów w wybranym języku)
 │   ├── images/           # obrazy używane w stylach
 │   ├── uploads/venues/   # zdjęcia lokali wgrane przez gospodarzy (tworzony przy pierwszym uploadzie, poza repozytorium)
 │   └── views/            # layout.html.php i szablony widoków (*.html.php)
@@ -1154,6 +1175,7 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 │   ├── Routing.php       # router: trasy i dopasowanie adresów (App\Routing)
 │   ├── AllowMethods.php  # atrybut #[AllowMethods] z dozwolonymi metodami HTTP akcji (App\AllowMethods)
 │   ├── Database.php      # połączenie PDO z PostgreSQL (App\Database)
+│   ├── Translator.php    # tłumaczenia PL / EN: wybór języka i teksty z translations/ (App\Translator)
 │   ├── controllers/      # AppController i kontrolery aplikacji (App\Controller)
 │   ├── forms/            # formularze i ich walidacja (App\Form)
 │   ├── models/           # modele danych: Venue, VenuePhoto, AvailabilityWindow, Reservation, Occupancy, User, HostApplication (App\Model)

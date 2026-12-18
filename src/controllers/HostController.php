@@ -29,12 +29,12 @@ final class HostController extends AppController
     private const REQUEST_HOURS_TO_DECIDE = 24;
 
     private const DASHBOARD_STATUS_MESSAGES = [
-        'venue-submitted' => 'Lokal wysłany do weryfikacji – pojawi się w Odkrywaj po akceptacji administratora.',
-        'venue-draft' => 'Szkic lokalu zapisany – znajdziesz go w „Twoich lokalach”.',
+        'venue-submitted' => 'status.venue_submitted',
+        'venue-draft' => 'status.venue_draft',
     ];
 
     private const APPLICATION_STATUS_MESSAGES = [
-        'sent' => 'Wniosek wysłany. Administrator sprawdzi go w ciągu 1 dnia roboczego – po akceptacji w zakładce „Dla gospodarzy” otworzy się Twój panel.',
+        'sent' => 'status.application_sent',
     ];
 
     private VenueRepository $venues;
@@ -64,7 +64,7 @@ final class HostController extends AppController
         $requests = $this->reservations->findPendingForHost($user->getId());
 
         $this->render('host-dashboard', [
-            'pageTitle' => 'Panel gospodarza – PoGodzinach',
+            'pageTitle' => $this->t('apply.step3') . ' – PoGodzinach',
             'stylesheet' => 'host',
             'scripts' => ['/js/decisions.js'],
             'activeNav' => 'host',
@@ -146,7 +146,7 @@ final class HostController extends AppController
         if ($this->isPost()) {
             // Jeden oczekujący wniosek na konto – tak samo pilnuje tego indeks host_applications_one_pending w bazie.
             if ($user->hasPendingApplication()) {
-                $this->renderError(409, 'Wniosek już wysłany', 'Twój wniosek czeka na decyzję administratora.');
+                $this->renderError(409, $this->t('error.application_sent_title'), $this->t('error.application_sent'));
                 return;
             }
 
@@ -159,7 +159,7 @@ final class HostController extends AppController
         }
 
         $this->render('host-application', [
-            'pageTitle' => 'Zostań gospodarzem – PoGodzinach',
+            'pageTitle' => $this->t('apply.heading') . ' – PoGodzinach',
             'stylesheet' => 'host-application',
             'activeNav' => 'host',
             'scripts' => ['/js/char-count.js'],
@@ -224,7 +224,7 @@ final class HostController extends AppController
             http_response_code(422);
         }
 
-        $this->renderVenueForm($form, $photos, $reel, 'Dodaj lokal', '/host/venues/new');
+        $this->renderVenueForm($form, $photos, $reel, $this->t('host.add_venue'), '/host/venues/new');
     }
 
     /*
@@ -288,7 +288,7 @@ final class HostController extends AppController
         $venue = $this->venues->find($id);
 
         if ($venue === null || $venue->getHostId() !== $user->getId()) {
-            $this->renderError(404, 'Nie znaleziono lokalu', 'Taki lokal nie istnieje albo nie należy do Ciebie.');
+            $this->renderError(404, $this->t('error.venue_not_found_title'), $this->t('error.venue_not_yours'));
             return;
         }
 
@@ -314,7 +314,7 @@ final class HostController extends AppController
             http_response_code(422);
         }
 
-        $this->renderVenueForm($form, $photos, $reel, 'Edytuj lokal', '/host/venues/' . $id . '/edit', $venue);
+        $this->renderVenueForm($form, $photos, $reel, $this->t('host.edit_venue_title'), '/host/venues/' . $id . '/edit', $venue);
     }
 
     /* Ten sam widok formularza dla „Dodaj lokal” i edycji; różnią się nagłówkiem, adresem wysyłki i uwagą o publikacji. */
@@ -342,7 +342,7 @@ final class HostController extends AppController
             'removeReel' => $reel->remove,
             'reelToReselect' => $reel->hasUpload() && $this->isPost(),
             'statusMessage' => $edited !== null && $edited->isPublished()
-                ? 'Ten lokal jest opublikowany. Po zapisaniu zmian wróci do weryfikacji i zniknie z Odkrywaj, dopóki administrator go nie zatwierdzi.'
+                ? $this->t('venue_form.published_warning')
                 : null,
         ]);
     }

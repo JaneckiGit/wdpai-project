@@ -27,13 +27,13 @@
 
     // Status konta: tekst, klasa plakietki ze style.css i ikona – kolor nie jest jedyną informacją.
     const statuses = {
-        blocked: ['Zablokowane', 'badge--danger', 'fa-ban'],
-        application: ['Wniosek w toku', 'badge--warning', 'fa-clock'],
-        active: ['Aktywne', 'badge--success', 'fa-circle-check'],
+        blocked: [t('js.user_blocked'), 'badge--danger', 'fa-ban'],
+        application: [t('js.user_application'), 'badge--warning', 'fa-clock'],
+        active: [t('js.user_active'), 'badge--success', 'fa-circle-check'],
     };
 
     // Data ostatniego logowania w strefie aplikacji (Europe/Warsaw, jak w index.php), np. „14.12.2026, 09:40”.
-    const lastSeenFormat = new Intl.DateTimeFormat('pl-PL', {
+    const lastSeenFormat = new Intl.DateTimeFormat(I18N_LOCALE, {
         dateStyle: 'short',
         timeStyle: 'short',
         timeZone: 'Europe/Warsaw',
@@ -110,7 +110,7 @@
         const button = document.createElement('button');
         button.type = 'submit';
         button.className = 'button button--outline';
-        button.textContent = 'Odbierz rolę gospodarza';
+        button.textContent = t('js.revoke_host');
 
         form.append(token, button);
         return form;
@@ -138,10 +138,10 @@
         // Każde konto jest kontem najemcy; rolę gospodarza dostaje po zatwierdzeniu wniosku.
         const badges = document.createElement('p');
         badges.className = 'user-row__badges';
-        badges.append(createBadge('Najemca', 'badge--muted'));
+        badges.append(createBadge(t('js.renter'), 'badge--muted'));
 
         if (user.role === 'host') {
-            badges.append(createBadge('Gospodarz', 'badge--exclusive', 'fa-key'));
+            badges.append(createBadge(t('js.host'), 'badge--exclusive', 'fa-key'));
         }
 
         const badge = document.createElement('span');
@@ -152,8 +152,8 @@
         const lastSeen = document.createElement('span');
         lastSeen.className = 'muted';
         lastSeen.textContent = user.lastSeenAt === null
-            ? 'Ostatnie logowanie: brak'
-            : `Ostatnie logowanie: ${lastSeenFormat.format(new Date(user.lastSeenAt))}`;
+            ? t('js.last_login_none')
+            : t('js.last_login', { date: lastSeenFormat.format(new Date(user.lastSeenAt)) });
 
         identity.append(name, email, badges, lastSeen);
 
@@ -165,13 +165,13 @@
         }
 
         const blockLabel = user.isBlocked
-            ? 'Odblokuj użytkownika'
-            : 'Zablokuj użytkownika';
+            ? t('js.unblock')
+            : t('js.block');
         const blockIcon = user.isBlocked ? 'fa-lock-open' : 'fa-lock';
 
         actions.append(
             createActionButton('block', blockLabel, blockIcon),
-            createActionButton('delete', 'Usuń użytkownika', 'fa-trash'),
+            createActionButton('delete', t('js.delete_user'), 'fa-trash'),
         );
 
         item.append(identity, actions);
@@ -182,24 +182,24 @@
         list.replaceChildren(...users.map(createUserRow));
         setStatus(
             users.length === 0
-                ? 'Brak użytkowników.'
-                : `Liczba użytkowników: ${users.length}`,
+                ? t('js.no_users')
+                : t('js.user_count', { count: users.length }),
         );
     };
 
     const readError = async (response) => {
         try {
             const payload = await response.json();
-            return payload.error ?? `Błąd HTTP ${response.status}.`;
+            return payload.error ?? t('js.http_error', { status: response.status });
         } catch {
-            return `Błąd HTTP ${response.status}.`;
+            return t('js.http_error', { status: response.status });
         }
     };
 
     const loadUsers = async () => {
         const request = ++latestRequest;
         const hadFocus = document.activeElement === refreshButton;
-        setStatus('Pobieranie użytkowników…');
+        setStatus(t('js.loading_users'));
         refreshButton.disabled = true;
 
         try {
@@ -219,7 +219,7 @@
             }
         } catch (error) {
             if (request === latestRequest) {
-                setStatus(messageFor(error, 'Nie udało się pobrać danych.'), true);
+                setStatus(messageFor(error, t('js.load_failed')), true);
             }
         } finally {
             refreshButton.disabled = false;
@@ -233,15 +233,14 @@
         // Usunięcie konta usuwa w bazie (ON DELETE CASCADE) także jego rezerwacje, wnioski i lokale – razem
         // z rezerwacjami innych osób w tych lokalach.
         if (!window.confirm(
-            `Czy na pewno usunąć użytkownika ${row.dataset.userName}? Razem z kontem znikną jego rezerwacje, wnioski `
-            + 'i lokale (także rezerwacje innych osób w tych lokalach). Tej operacji nie można cofnąć.',
+            t('js.confirm_delete', { name: row.dataset.userName }),
         )) {
             return;
         }
 
         const hadFocus = document.activeElement === button;
         button.disabled = true;
-        setStatus('Usuwanie użytkownika…');
+        setStatus(t('js.deleting_user'));
 
         try {
             const response = await fetch(`${endpoint}/${userId}`, {
@@ -275,13 +274,13 @@
             const remaining = list.querySelectorAll('[data-user-id]').length;
             setStatus(
                 remaining === 0
-                    ? 'Brak użytkowników.'
-                    : `Użytkownik usunięty. Pozostało: ${remaining}`,
+                    ? t('js.no_users')
+                    : t('js.user_deleted', { count: remaining }),
             );
         } catch (error) {
             button.disabled = false;
             restoreFocus(button, hadFocus);
-            setStatus(messageFor(error, 'Nie udało się usunąć użytkownika.'), true);
+            setStatus(messageFor(error, t('js.delete_failed')), true);
         }
     };
 
@@ -291,7 +290,7 @@
 
         const hadFocus = document.activeElement === button;
         button.disabled = true;
-        setStatus(isBlocked ? 'Blokowanie użytkownika…' : 'Odblokowywanie…');
+        setStatus(isBlocked ? t('js.blocking') : t('js.unblocking'));
 
         try {
             const response = await fetch(`${endpoint}/${userId}/block`, {
@@ -325,13 +324,13 @@
                 createIcon(payload.data.isBlocked ? 'fa-lock-open' : 'fa-lock'),
             );
             const label = payload.data.isBlocked
-                ? 'Odblokuj użytkownika'
-                : 'Zablokuj użytkownika';
+                ? t('js.unblock')
+                : t('js.block');
             button.setAttribute('aria-label', label);
             button.title = label;
-            setStatus(payload.data.isBlocked ? 'Użytkownik zablokowany.' : 'Użytkownik odblokowany.');
+            setStatus(payload.data.isBlocked ? t('js.blocked_done') : t('js.unblocked_done'));
         } catch (error) {
-            setStatus(messageFor(error, 'Nie udało się zmienić blokady.'), true);
+            setStatus(messageFor(error, t('js.block_failed')), true);
         } finally {
             button.disabled = false;
             restoreFocus(button, hadFocus);

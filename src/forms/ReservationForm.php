@@ -68,10 +68,10 @@ final class ReservationForm extends Form
 
     protected function validate(): void
     {
-        $this->requireChoice('purpose', $this->purpose, $this->venue->getPurposes(), 'Wybierz cel dozwolony w tym lokalu.');
+        $this->requireChoice('purpose', $this->purpose, $this->venue->getPurposes(), $this->t('validation.purpose_allowed'));
 
         if (!isset($this->venue->getWindowsByMode()[$this->mode])) {
-            $this->addError('mode', 'Wybierz tryb rezerwacji.');
+            $this->addError('mode', $this->t('validation.reservation_mode'));
             return;
         }
 
@@ -80,14 +80,14 @@ final class ReservationForm extends Form
         }
 
         if ($this->hours === []) {
-            $this->addError('hours', 'Wybierz godziny rezerwacji.');
+            $this->addError('hours', $this->t('validation.hours_required'));
             return;
         }
 
         $window = $this->window();
 
         if ($window === null) {
-            $this->addError('hours', 'Wybierz godziny z okna gospodarza.');
+            $this->addError('hours', $this->t('validation.hours_window'));
             return;
         }
 
@@ -98,7 +98,7 @@ final class ReservationForm extends Form
         $freeSeats = $this->occupancy->freeSeatsInHours($this->mode, $this->date, $this->hours, $window->getCapacity());
 
         if ($freeSeats === 0) {
-            $this->addError('hours', 'Część wybranych godzin jest już zajęta – wybierz inne.');
+            $this->addError('hours', $this->t('validation.hours_taken'));
         } elseif ($this->mode === 'seats') {
             $this->validateSeats($freeSeats);
         }
@@ -110,12 +110,12 @@ final class ReservationForm extends Form
         $bookable = array_map(static fn (\DateTimeImmutable $day): string => $day->format('Y-m-d'), self::bookableDays());
 
         if ($date === null || !in_array($this->date, $bookable, true)) {
-            $this->addError('date', 'Wybierz dzień z najbliższego tygodnia.');
+            $this->addError('date', $this->t('validation.date_week'));
             return false;
         }
 
         if (!$this->venue->isOpenOn($this->mode, (int) $date->format('N'))) {
-            $this->addError('date', 'Gospodarz nie udostępnia lokalu w tym dniu.');
+            $this->addError('date', $this->t('validation.date_closed'));
             return false;
         }
 
@@ -131,13 +131,13 @@ final class ReservationForm extends Form
         $count = count($this->hours);
 
         if ($count < $window->getMinHours()) {
-            $this->addError('hours', 'Wybierz co najmniej ' . $window->getMinHours() . ' godziny.');
+            $this->addError('hours', $this->t('validation.hours_min', ['min' => $window->getMinHours()]));
         } elseif ($this->hours[$count - 1] >= $window->getEndHour()) {
-            $this->addError('hours', 'Wybierz godziny z okna gospodarza.');
+            $this->addError('hours', $this->t('validation.hours_window'));
         } elseif ($this->hours[$count - 1] - $this->hours[0] + 1 !== $count) {
-            $this->addError('hours', 'Wybierz godziny jedna po drugiej.');
+            $this->addError('hours', $this->t('validation.hours_consecutive'));
         } elseif ($this->hours[0] < self::firstBookableHour($this->date)) {
-            $this->addError('hours', 'Część wybranych godzin już minęła – wybierz późniejsze.');
+            $this->addError('hours', $this->t('validation.hours_past'));
         } else {
             return true;
         }
@@ -148,7 +148,7 @@ final class ReservationForm extends Form
     /* Limitem jest najmniejsza liczba wolnych miejsc w wybranych godzinach, a nie pojemność okna. */
     private function validateSeats(int $freeSeats): void
     {
-        $this->requirePositiveInt('seats', $this->seats, 'Podaj liczbę miejsc.');
+        $this->requirePositiveInt('seats', $this->seats, $this->t('validation.seats_required'));
 
         if ((int) $this->seats > $freeSeats) {
             $this->addError('seats', 'Wolne miejsca w wybranych godzinach: ' . $freeSeats . '.');

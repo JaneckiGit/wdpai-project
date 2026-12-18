@@ -17,7 +17,7 @@ use Throwable;
 
 final class SecurityController extends AppController
 {
-    private const EXPIRED_FORM_MESSAGE = 'Formularz wygasł. Odśwież stronę i spróbuj ponownie.';
+    private const EXPIRED_FORM_MESSAGE = 'error.form_expired';
 
     // Kod SQLSTATE naruszenia unikalności w PostgreSQL (tu: indeks users_email_unique).
     private const UNIQUE_VIOLATION = '23505';
@@ -34,8 +34,8 @@ final class SecurityController extends AppController
     private const DUMMY_PASSWORD_HASH = '$2y$10$1xmWi0edWtlIFwNh9fw3nuTrJZfSmDOb/FG.q91Lf9kUWrySeAyYK';
 
     private const LOGIN_STATUS_MESSAGES = [
-        'registered' => 'Jeśli ten adres nie miał jeszcze konta, zostało założone. Wysłaliśmy wiadomość na podany adres – zaloguj się e-mailem i hasłem.',
-        'account-deleted' => 'Konto zostało usunięte.',
+        'registered' => 'status.registered',
+        'account-deleted' => 'status.account_deleted',
     ];
 
     private UserRepository $users;
@@ -65,7 +65,7 @@ final class SecurityController extends AppController
         $form->forgetPasswords();
 
         $this->render('login', [
-            'pageTitle' => 'Logowanie – PoGodzinach',
+            'pageTitle' => $this->t('login.title') . ' – PoGodzinach',
             'stylesheet' => 'login',
             'form' => $form,
             'errors' => $errors,
@@ -92,7 +92,7 @@ final class SecurityController extends AppController
         $form->forgetPasswords();
 
         $this->render('register', [
-            'pageTitle' => 'Rejestracja – PoGodzinach',
+            'pageTitle' => $this->t('register.title') . ' – PoGodzinach',
             'stylesheet' => 'login',
             'form' => $form,
             'errors' => $errors,
@@ -118,7 +118,7 @@ final class SecurityController extends AppController
     private function requireHttps(): void
     {
         if (empty($_SERVER['HTTPS'])) {
-            $this->denyAccess('Wymagane HTTPS', 'Logowanie i rejestracja działają tylko przez szyfrowane połączenie HTTPS.');
+            $this->denyAccess($this->t('error.https_title'), $this->t('error.https'));
         }
     }
 
@@ -129,7 +129,7 @@ final class SecurityController extends AppController
     {
         if (!$this->isCsrfTokenValid($this->postedCsrfToken())) {
             http_response_code(403);
-            return [self::EXPIRED_FORM_MESSAGE];
+            return [$this->t(self::EXPIRED_FORM_MESSAGE)];
         }
 
         if (!$form->isValid()) {
@@ -178,7 +178,7 @@ final class SecurityController extends AppController
             // Próba w czasie blokady trafia do logu, ale nie do tabeli – inaczej każda przedłużałaby blokadę.
             error_log("Locked login for $email from IP " . $_SERVER['REMOTE_ADDR']);
             http_response_code(429);
-            return ['Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za ' . self::LOGIN_LOCK_MINUTES . ' minut.'];
+            return [$this->t('login.locked', ['minutes' => self::LOGIN_LOCK_MINUTES])];
         }
 
         $user = $this->users->findByEmail($email);
@@ -193,7 +193,7 @@ final class SecurityController extends AppController
             // Security Bingo E5: wpis do logu kontenera (docker compose logs php) z e-mailem i adresem IP, nigdy z hasłem.
             error_log("Failed login for $email from IP " . $_SERVER['REMOTE_ADDR']);
             http_response_code(422);
-            return ['Nieprawidłowy e-mail lub hasło.'];
+            return [$this->t('login.invalid')];
         }
 
         // O blokadzie mówimy dopiero po poprawnym haśle, więc ten komunikat też nie zdradza konta obcej osobie.
@@ -213,7 +213,7 @@ final class SecurityController extends AppController
     {
         if (!$this->isCsrfTokenValid($this->postedCsrfToken())) {
             http_response_code(403);
-            return [self::EXPIRED_FORM_MESSAGE];
+            return [$this->t(self::EXPIRED_FORM_MESSAGE)];
         }
 
         if (!$form->isValid()) {

@@ -109,18 +109,18 @@ function showAddressOnMap(map, token) {
         const params = new URLSearchParams({
             q: `${street} ${buildingNumber}, ${postalCode} ${city}`,
             country: 'pl',
-            language: 'pl',
+            language: document.documentElement.lang,
             limit: '1',
             access_token: token,
         });
 
-        setStatus('Szukanie adresu na mapie…');
+        setStatus(t('js.geocoding'));
 
         try {
             const response = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${params}`);
 
             if (!response.ok) {
-                throw new Error(`Błąd HTTP ${response.status}.`);
+                throw new Error(t('js.http_error', { status: response.status }));
             }
 
             const { features } = await response.json();
@@ -130,7 +130,7 @@ function showAddressOnMap(map, token) {
             }
 
             if (features.length === 0) {
-                setStatus('Nie znaleziono tego adresu – przesuń mapę i ustaw pinezkę ręcznie.');
+                setStatus(t('js.address_not_found'));
                 return;
             }
 
@@ -138,11 +138,11 @@ function showAddressOnMap(map, token) {
             const isAddress = features[0].properties.feature_type === 'address';
             map.flyTo({ center: features[0].geometry.coordinates, zoom: isAddress ? 17 : 14 });
             setStatus(isAddress
-                ? 'Mapa pokazuje adres – kliknij wejście do lokalu, żeby ustawić tam pinezkę.'
-                : 'Nie znaleziono dokładnego adresu – mapa pokazuje okolicę, ustaw pinezkę ręcznie.');
+                ? t('js.address_found')
+                : t('js.address_area'));
         } catch {
             if (lookup === latestLookup) {
-                setStatus('Nie udało się wyszukać adresu – ustaw pinezkę ręcznie.', true);
+                setStatus(t('js.address_failed'), true);
             }
         }
     };

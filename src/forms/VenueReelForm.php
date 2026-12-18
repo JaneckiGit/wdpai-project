@@ -63,17 +63,17 @@ final class VenueReelForm extends Form
 
         if ($upload['error'] === UPLOAD_ERR_INI_SIZE || $upload['error'] === UPLOAD_ERR_FORM_SIZE
             || $upload['size'] > self::MAX_BYTES) {
-            $this->addError('reel', 'Rolka może mieć najwyżej 50 MB.');
+            $this->addError('reel', $this->t('validation.reel_size'));
             return;
         }
 
         if ($upload['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($upload['tmp_name'])) {
-            $this->addError('reel', 'Nie udało się wgrać rolki – spróbuj ponownie.');
+            $this->addError('reel', $this->t('validation.reel_upload'));
             return;
         }
 
         if (filesize($upload['tmp_name']) > self::MAX_BYTES) {
-            $this->addError('reel', 'Rolka może mieć najwyżej 50 MB.');
+            $this->addError('reel', $this->t('validation.reel_size'));
             return;
         }
 
@@ -81,24 +81,24 @@ final class VenueReelForm extends Form
         $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file($upload['tmp_name']);
 
         if ($extension !== 'mp4' || $mimeType !== 'video/mp4') {
-            $this->addError('reel', 'Rolka musi być filmem MP4.');
+            $this->addError('reel', $this->t('validation.reel_mp4'));
             return;
         }
 
         $video = $this->inspector->inspect($upload['tmp_name']);
 
         if ($video === null) {
-            $this->addError('reel', 'Nie udało się odczytać filmu – zapisz go ponownie jako MP4 (H.264).');
+            $this->addError('reel', $this->t('validation.reel_unreadable'));
             return;
         }
 
         if ($video['duration'] > self::MAX_SECONDS + self::DURATION_TOLERANCE) {
-            $this->addError('reel', 'Rolka może trwać najwyżej ' . self::MAX_SECONDS . ' s – ten film ma ' . (int) round($video['duration']) . ' s.');
+            $this->addError('reel', $this->t('validation.reel_duration', ['max' => self::MAX_SECONDS, 'seconds' => (int) round($video['duration'])]));
             return;
         }
 
         if ($video['height'] <= $video['width']) {
-            $this->addError('reel', 'Rolka musi być pionowa (np. 9:16) – ten film ma ' . $video['width'] . '×' . $video['height'] . ' px.');
+            $this->addError('reel', $this->t('validation.reel_vertical', ['width' => $video['width'], 'height' => $video['height']]));
             return;
         }
 

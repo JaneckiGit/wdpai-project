@@ -41,9 +41,9 @@ final class AddressForm extends Form
 
         // Pole => [maksymalna długość, komunikat, gdy jest puste].
         $fields = [
-            'street' => [120, 'Podaj ulicę.'],
-            'buildingNumber' => [10, 'Podaj numer budynku.'],
-            'city' => [80, 'Podaj miasto.'],
+            'street' => [120, $this->t('validation.street_required')],
+            'buildingNumber' => [10, $this->t('validation.building_required')],
+            'city' => [80, $this->t('validation.city_required')],
         ];
 
         foreach ($fields as $field => [$maxLength, $message]) {
@@ -51,13 +51,13 @@ final class AddressForm extends Form
                 $this->addError($field, $message);
             }
 
-            $this->requireMaxLength($field, $this->$field, $maxLength, 'To pole może mieć maksymalnie ' . $maxLength . ' znaków.');
+            $this->requireMaxLength($field, $this->$field, $maxLength, $this->t('validation.max_length', ['max' => $maxLength]));
         }
 
-        $this->requireMaxLength('unitNumber', $this->unitNumber, 10, 'Numer lokalu może mieć maksymalnie 10 znaków.');
+        $this->requireMaxLength('unitNumber', $this->unitNumber, 10, $this->t('validation.unit_max'));
 
         if (preg_match('/^\d{2}-\d{3}$/', $this->postalCode) !== 1) {
-            $this->addError('postalCode', 'Podaj kod pocztowy w formacie 00-000.');
+            $this->addError('postalCode', $this->t('validation.postal_code'));
         }
     }
 }

@@ -36,7 +36,7 @@ final class ReservationApiController extends AppController
      */
     public function create(int $id): never
     {
-        $user = $this->requireLoggedInApi('Zaloguj się, aby rezerwować lokale.');
+        $user = $this->requireLoggedInApi($this->t('api.login_to_book'));
         $this->requireValidCsrfToken();
         $input = $this->readFormInput();
         $venue = $this->venues->find($id);
@@ -107,7 +107,7 @@ final class ReservationApiController extends AppController
     /* Bez body – adres mówi, którą rezerwację anulować. */
     public function cancel(int $id): never
     {
-        $user = $this->requireLoggedInApi('Zaloguj się ponownie, aby anulować rezerwację.');
+        $user = $this->requireLoggedInApi($this->t('api.login_to_cancel'));
         $this->requireValidCsrfToken();
         $reservation = $this->reservations->find($id);
 
@@ -117,7 +117,7 @@ final class ReservationApiController extends AppController
         }
 
         if (!$reservation->isCancellable()) {
-            $this->json(['error' => 'Ta rezerwacja jest już odrzucona, anulowana albo wygasła.'], 409);
+            $this->json(['error' => $this->t('api.reservation_closed')], 409);
         }
 
         // Rezerwacja zostaje w bazie ze statusem „anulowana”, żeby obie strony widziały historię.
@@ -170,7 +170,7 @@ final class ReservationApiController extends AppController
         }
 
         if (!is_array($payload)) {
-            $this->json(['error' => 'Body musi być obiektem JSON z polami formularza.'], 422);
+            $this->json(['error' => $this->t('api.body_object')], 422);
         }
 
         return array_map(

@@ -279,12 +279,9 @@
     pointer-events: none;
 }
 
-.unit--capacity::after {
-    content: "miejsc";
-}
-
+/* Laboratorium 14: jednostki w wybranym języku z atrybutów widoku (data-unit, data-unit-exclusive), a nie z CSS. */
 .window-row:has(option[value="exclusive"]:checked) .unit--capacity::after {
-    content: "osób";
+    content: attr(data-unit-exclusive);
 }
 
 .app-form .unit input {

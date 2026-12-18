@@ -13,7 +13,7 @@ use App\Repository\UserRepository;
 final class AccountController extends AppController
 {
     private const PASSWORD_STATUS_MESSAGES = [
-        'changed' => 'Hasło zmienione. Następnym razem zaloguj się nowym hasłem.',
+        'changed' => 'status.password_changed',
     ];
 
     private UserRepository $users;
@@ -48,7 +48,7 @@ final class AccountController extends AppController
         $form->forgetPasswords();
 
         $this->render('account-password', [
-            'pageTitle' => 'Zmień hasło – PoGodzinach',
+            'pageTitle' => $this->t('account.change_password') . ' – PoGodzinach',
             'activeNav' => '',
             'form' => $form,
             'errors' => $form->errors(),
@@ -62,7 +62,7 @@ final class AccountController extends AppController
 
         // Administratora nie usuwa się z aplikacji – bez niego nikt nie zatwierdzi wniosków ani lokali.
         if ($user->isAdmin()) {
-            $this->denyAccess('Brak dostępu', 'Konta administratora nie można usunąć w aplikacji.');
+            $this->denyAccess($this->t('error.forbidden_title'), $this->t('error.admin_delete'));
         }
 
         $this->requireCsrfToken();
@@ -86,7 +86,7 @@ final class AccountController extends AppController
         $form->forgetPasswords();
 
         $this->render('account-delete', [
-            'pageTitle' => 'Usuń konto – PoGodzinach',
+            'pageTitle' => $this->t('account.delete') . ' – PoGodzinach',
             'activeNav' => '',
             'form' => $form,
             'errors' => $form->errors(),

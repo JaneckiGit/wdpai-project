@@ -7,7 +7,8 @@ namespace App\Form;
 /* Filtry listy użytkowników w panelu administratora (GET /api/users): fraza (imię lub e-mail) i grupa. */
 final class UserFilterForm extends Form
 {
-    public const GROUPS = ['all' => 'Wszyscy', 'hosts' => 'Gospodarze', 'blocked' => 'Zablokowani'];
+    // Grupa => klucz nazwy w katalogu tłumaczeń (Laboratorium 14).
+    public const GROUPS = ['all' => 'users.group_all', 'hosts' => 'users.group_hosts', 'blocked' => 'users.group_blocked'];
 
     public readonly string $query;
     public readonly string $group;
@@ -20,7 +21,7 @@ final class UserFilterForm extends Form
 
     protected function validate(): void
     {
-        $this->requireMaxLength('q', $this->query, 100, 'Wyszukiwana fraza może mieć maksymalnie 100 znaków.');
-        $this->requireChoice('group', $this->group, array_keys(self::GROUPS), 'Wybierz grupę użytkowników z listy.');
+        $this->requireMaxLength('q', $this->query, 100, $this->t('validation.query_max'));
+        $this->requireChoice('group', $this->group, array_keys(self::GROUPS), $this->t('validation.user_group'));
     }
 }
