@@ -47,7 +47,7 @@ final class HostRequestApiController extends AppController
 
         if (!is_string($decision) || !isset(self::DECISIONS[$decision])) {
             $this->json(
-                ['error' => 'Pole decision musi mieć wartość accept albo reject.'],
+                ['error' => $this->t('api.decision_accept_reject')],
                 422,
             );
         }
@@ -56,7 +56,7 @@ final class HostRequestApiController extends AppController
 
         if (!$this->reservations->decidePendingForHost($id, $host->getId(), $status)) {
             $this->json(
-                ['error' => 'Prośba o rezerwację nie istnieje, ma już decyzję albo wygasła.'],
+                ['error' => $this->t('api.request_closed')],
                 404,
             );
         }
@@ -78,7 +78,7 @@ final class HostRequestApiController extends AppController
         $user = $this->currentUser();
 
         if ($user === null || !$user->isHost()) {
-            $this->json(['error' => 'Brak dostępu.'], 403);
+            $this->json(['error' => $this->t('api.forbidden')], 403);
         }
 
         return $user;

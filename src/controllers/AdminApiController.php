@@ -35,7 +35,7 @@ final class AdminApiController extends AppController
 
         if (!$decided) {
             $this->json(
-                ['error' => 'Wniosek nie istnieje albo ma już decyzję.'],
+                ['error' => $this->t('api.application_closed')],
                 404,
             );
         }
@@ -58,7 +58,7 @@ final class AdminApiController extends AppController
 
         if (!$this->venues->decidePending($id, $status)) {
             $this->json(
-                ['error' => 'Lokal nie istnieje albo nie czeka już na akceptację.'],
+                ['error' => $this->t('api.venue_closed')],
                 404,
             );
         }
@@ -93,7 +93,7 @@ final class AdminApiController extends AppController
 
         if (!in_array($decision, $allowed, true)) {
             $this->json(
-                ['error' => 'Pole decision musi mieć wartość ' . implode(' albo ', $allowed) . '.'],
+                ['error' => $this->t('api.decision_values', ['values' => implode(' / ', $allowed)])],
                 422,
             );
         }
@@ -105,7 +105,7 @@ final class AdminApiController extends AppController
     private function requireAdminApi(): void
     {
         if ($this->currentUser()?->isAdmin() !== true) {
-            $this->json(['error' => 'Brak dostępu.'], 403);
+            $this->json(['error' => $this->t('api.forbidden')], 403);
         }
     }
 

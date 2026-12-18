@@ -14,12 +14,12 @@ final class DefaultController extends AppController
 
     public function terms(): void
     {
-        $this->renderInProgress('Regulamin');
+        $this->renderInProgress($this->t('footer.terms'));
     }
 
     public function contact(): void
     {
-        $this->renderInProgress('Kontakt');
+        $this->renderInProgress($this->t('footer.contact'));
     }
 
     /* Strona z linku w stopce lub formularzu, której treść jeszcze powstaje. */
@@ -35,7 +35,7 @@ final class DefaultController extends AppController
     public function notFound(): void
     {
         $this->render('not-found', [
-            'pageTitle' => 'Nie znaleziono strony',
+            'pageTitle' => $this->t('error.page_not_found_title'),
         ]);
     }
 
@@ -44,12 +44,12 @@ final class DefaultController extends AppController
     public function methodNotAllowed(array $allowedMethods): void
     {
         header('Allow: ' . implode(', ', $allowedMethods));
-        $this->renderError(405, 'Niedozwolona metoda', 'Ten adres nie obsługuje takiego żądania.');
+        $this->renderError(405, $this->t('error.method_title'), $this->t('error.method'));
     }
 
     public function serverError(): void
     {
         // Bez konta w nagłówku: błąd mógł wynikać z awarii bazy, więc ta strona nie może jej odpytywać.
-        $this->renderError(500, 'Błąd serwera', 'Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.', ['currentUser' => null]);
+        $this->renderError(500, $this->t('error.server_title'), $this->t('error.server'), ['currentUser' => null]);
     }
 }

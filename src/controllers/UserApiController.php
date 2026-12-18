@@ -43,13 +43,13 @@ final class UserApiController extends AppController
 
         if ($id === (int) ($_SESSION['user_id'] ?? 0)) {
             $this->json(
-                ['error' => 'Nie możesz usunąć własnego konta.'],
+                ['error' => $this->t('api.delete_self')],
                 422,
             );
         }
 
         if (!$this->users->delete($id)) {
-            $this->json(['error' => 'Użytkownik nie istnieje.'], 404);
+            $this->json(['error' => $this->t('api.user_missing')], 404);
         }
 
         $this->noContent();
@@ -62,7 +62,7 @@ final class UserApiController extends AppController
 
         if ($id === (int) ($_SESSION['user_id'] ?? 0)) {
             $this->json(
-                ['error' => 'Nie możesz zablokować własnego konta.'],
+                ['error' => $this->t('api.block_self')],
                 422,
             );
         }
@@ -83,13 +83,13 @@ final class UserApiController extends AppController
             || !is_bool($payload['isBlocked'])
         ) {
             $this->json(
-                ['error' => 'Pole isBlocked musi być typu boolean.'],
+                ['error' => $this->t('api.is_blocked')],
                 422,
             );
         }
 
         if (!$this->users->setBlocked($id, $payload['isBlocked'])) {
-            $this->json(['error' => 'Użytkownik nie istnieje.'], 404);
+            $this->json(['error' => $this->t('api.user_missing')], 404);
         }
 
         $this->json([
@@ -107,7 +107,7 @@ final class UserApiController extends AppController
     private function requireAdminApi(): void
     {
         if ($this->currentUser()?->isAdmin() !== true) {
-            $this->json(['error' => 'Brak dostępu.'], 403);
+            $this->json(['error' => $this->t('api.forbidden')], 403);
         }
     }
 

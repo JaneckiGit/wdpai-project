@@ -37,7 +37,7 @@ final class VenueController extends AppController
         }
 
         $this->render('venues', [
-            'pageTitle' => 'Odkrywaj – PoGodzinach',
+            'pageTitle' => $this->t('nav.discover') . ' – PoGodzinach',
             'stylesheet' => 'venues',
             'activeNav' => 'venues',
             'scripts' => ['/js/reels.js'],
@@ -60,7 +60,7 @@ final class VenueController extends AppController
 
         // Odkrywaj i strona lokalu pokazują tylko lokale opublikowane – szkic albo lokal w weryfikacji daje 404.
         if ($venue === null || !$venue->isPublished()) {
-            $this->renderError(404, 'Nie znaleziono lokalu', 'Taki lokal nie istnieje.');
+            $this->renderError(404, $this->t('error.venue_not_found_title'), $this->t('error.venue_not_found'));
             return;
         }
 

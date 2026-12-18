@@ -28,7 +28,7 @@ final class ReelController extends AppController
         $file = $canSee ? (new ReelStorage())->file((string) $venue->getReelPath()) : null;
 
         if ($file === null) {
-            $this->renderError(404, 'Nie znaleziono rolki', 'Ta rolka nie istnieje albo nie jest jeszcze opublikowana.');
+            $this->renderError(404, $this->t('error.reel_not_found_title'), $this->t('error.reel_not_found'));
             return;
         }
 
