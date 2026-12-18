@@ -20,7 +20,7 @@
 
         <!-- Fraza (po Enter) i grupa trafiają do adresu GET /api/users; strona się nie przeładowuje. -->
         <div class="users-panel__filters">
-            <form class="search" role="search" data-users-search>
+            <form class="search" role="search" aria-label="Szukaj użytkowników" data-users-search>
                 <label class="visually-hidden" for="user-search">Szukaj po imieniu lub e-mailu</label>
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 <input type="search" id="user-search" name="q" maxlength="100" placeholder="Szukaj po imieniu lub e-mailu">
