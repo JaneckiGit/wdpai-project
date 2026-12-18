@@ -729,6 +729,7 @@ formularz rejestracji
 
 - `src/services/MailService.php` (kod z instrukcji) otwiera gniazdo `fsockopen()` do `MAIL_HOST:MAIL_PORT`, wysyła kolejno `EHLO`, `MAIL FROM`, `RCPT TO`, `DATA`, wiadomość i `QUIT`, a po każdym poleceniu sprawdza kod odpowiedzi (`expect()` czyta też wieloliniową odpowiedź po `EHLO`). Kod spoza listy oczekiwanych, zerwane połączenie albo brak serwera kończą się `RuntimeException`. Temat i nadawca są kodowane `=?UTF-8?B?…?=` (polskie znaki), treść ma `Content-Type: text/plain; charset=UTF-8`, a kropka na początku linii jest podwajana (dot-stuffing).
 - Konfiguracja pochodzi ze zmiennych środowiskowych (`MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `MAIL_FROM_NAME`, `APP_URL` w `.env.example` i `docker-compose.yaml`), odczytywanych w `config.php`; bez nich obowiązują wartości lokalne (`mailpit`, `1025`, `noreply@pogodzinach.local`, `PoGodzinach`, `https://localhost:8443`).
+- Laboratorium 14 (prawdziwy SMTP na produkcji): `MAIL_ENCRYPTION=starttls` szyfruje połączenie poleceniem `STARTTLS` (`stream_socket_enable_crypto()`, z weryfikacją certyfikatu dla nazwy z `MAIL_HOST`) i powtarza `EHLO`, a `MAIL_USERNAME` z `MAIL_PASSWORD` dodają logowanie `AUTH LOGIN`. Login bez szyfrowania jest odrzucany (`RuntimeException`), żeby hasło nie poszło otwartym tekstem. Puste zmienne (domyślnie) to zachowanie z Laboratorium 13 – Mailpit bez szyfrowania i logowania. Sprawdzone: wysyłka do Mailpita, `STARTTLS` i `AUTH` na `smtp.gmail.com:587` (z błędnym hasłem serwer odpowiada `535`, czyli szyfrowanie i logowanie działają), odrzucenie certyfikatu wystawionego na inną nazwę.
 - `SecurityController` dostaje gotowy `MailService` w konstruktorze: tworzy go `public/index.php` i przekazuje routerowi przez `controllerFactory()`, więc kontroler nie zna poleceń SMTP.
 - Konto jest zapisywane przed wysyłką, więc błąd poczty go nie cofa. Nowe konto dostaje wiadomość „Witaj w PoGodzinach” z imieniem i nazwiskiem, a zajęty adres – „Masz już konto w PoGodzinach” z linkiem do logowania pod `APP_URL` (Security Bingo C4: wysyłka trwa tyle samo, a status jest wspólny). Przekierowanie ma `mail=sent` albo `mail=failed`; strona logowania porównuje wartość tylko z `failed` i wtedy pokazuje ostrzeżenie bez szczegółów, a pełny błąd SMTP trafia do `docker compose logs php`.
 
@@ -987,7 +988,18 @@ docker compose -f compose.production.yaml logs -f --tail=100
 
 Aktualizacja: backup bazy (`docker compose -f compose.production.yaml exec db pg_dump -U wdpai wdpai > backup.sql`), potem `git pull --ff-only` i ponownie `up -d --build`. Skrypty z `database/` wykonują się tylko na pustym wolumenie, więc nowy skrypt schematu uruchamia się ręcznie przez `psql`, po backupie.
 
-Poczta: projekt nie ma prawdziwego serwera SMTP, więc e-maile zostają w Mailpicie w sieci Dockera. Panel nie jest publikowany do Internetu. Żeby go obejrzeć, dodaj do usługi `mailpit` `ports: ["127.0.0.1:8025:8025"]` (port tylko na serwerze) i otwórz tunel SSH `ssh -L 8025:localhost:8025 deploy@ADRES_SERWERA`, a potem http://localhost:8025 na swoim komputerze. Z prawdziwym SMTP wystarczy ustawić `MAIL_HOST`, `MAIL_PORT` i `MAIL_FROM` w `.env`.
+Poczta: e-maile trafiają do prawdziwych skrzynek przez zewnętrzny serwer SMTP ustawiony w `.env` na serwerze (sekcja „E-mail” – prawdziwy SMTP). Przykład dla Gmaila, z hasłem aplikacji wygenerowanym w ustawieniach konta Google (Bezpieczeństwo → Weryfikacja dwuetapowa → Hasła do aplikacji; zwykłe hasło nie zadziała):
+
+```
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_ENCRYPTION=starttls
+MAIL_USERNAME=twoj.adres@gmail.com
+MAIL_PASSWORD=hasło-aplikacji
+MAIL_FROM=twoj.adres@gmail.com
+```
+
+Po zmianie `.env`: `docker compose -f compose.production.yaml up -d`. Bez tych zmiennych poczta zostaje w Mailpicie w sieci Dockera (panel nie jest publikowany do Internetu; podgląd: `ports: ["127.0.0.1:8025:8025"]` w usłudze `mailpit` i tunel `ssh -L 8025:localhost:8025 deploy@ADRES_SERWERA`).
 
 Lokalny test konfiguracji (bez VPS): w `.env` `DOMAIN=localhost`, `HTTP_PORT=8180`, `HTTPS_PORT=8543`, potem `docker compose -p wdpai-prod -f compose.production.yaml up -d --build` i https://localhost:8543 (certyfikat z lokalnego CA Caddy, przeglądarka ostrzeże). Osobna nazwa projektu `-p` nie rusza lokalnej bazy.
 
