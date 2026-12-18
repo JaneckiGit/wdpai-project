@@ -359,7 +359,11 @@ input:focus {
     margin-right: var(--space-1);
 }
 
+/* Wysokość co najmniej 24 px – minimalny cel dotyku z WCAG 2.5.8 (Lighthouse „target-size” zgłaszał 16 px). */
 .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
     color: inherit;
 }
 
