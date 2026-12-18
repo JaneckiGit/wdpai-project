@@ -987,7 +987,7 @@ docker compose -f compose.production.yaml logs -f --tail=100
 
 Aktualizacja: backup bazy (`docker compose -f compose.production.yaml exec db pg_dump -U wdpai wdpai > backup.sql`), potem `git pull --ff-only` i ponownie `up -d --build`. Skrypty z `database/` wykonują się tylko na pustym wolumenie, więc nowy skrypt schematu uruchamia się ręcznie przez `psql`, po backupie.
 
-Poczta: projekt nie ma prawdziwego serwera SMTP, więc e-maile zostają w Mailpicie w sieci Dockera. Panel nie jest publikowany; podgląd przez tunel SSH: `ssh -L 8025:localhost:8025 deploy@SERWER` nie wystarczy, bo port nie jest wystawiony na serwerze – trzeba chwilowo dodać `ports: ["127.0.0.1:8025:8025"]` do usługi `mailpit`. Z prawdziwym SMTP wystarczy ustawić `MAIL_HOST`, `MAIL_PORT` i `MAIL_FROM` w `.env`.
+Poczta: projekt nie ma prawdziwego serwera SMTP, więc e-maile zostają w Mailpicie w sieci Dockera. Panel nie jest publikowany do Internetu. Żeby go obejrzeć, dodaj do usługi `mailpit` `ports: ["127.0.0.1:8025:8025"]` (port tylko na serwerze) i otwórz tunel SSH `ssh -L 8025:localhost:8025 deploy@ADRES_SERWERA`, a potem http://localhost:8025 na swoim komputerze. Z prawdziwym SMTP wystarczy ustawić `MAIL_HOST`, `MAIL_PORT` i `MAIL_FROM` w `.env`.
 
 Lokalny test konfiguracji (bez VPS): w `.env` `DOMAIN=localhost`, `HTTP_PORT=8180`, `HTTPS_PORT=8543`, potem `docker compose -p wdpai-prod -f compose.production.yaml up -d --build` i https://localhost:8543 (certyfikat z lokalnego CA Caddy, przeglądarka ostrzeże). Osobna nazwa projektu `-p` nie rusza lokalnej bazy.
 
