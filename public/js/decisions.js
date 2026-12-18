@@ -13,9 +13,9 @@
     const readError = async (response) => {
         try {
             const payload = await response.json();
-            return payload.error ?? `Błąd HTTP ${response.status}.`;
+            return payload.error ?? t('js.http_error', { status: response.status });
         } catch {
-            return `Błąd HTTP ${response.status}.`;
+            return t('js.http_error', { status: response.status });
         }
     };
 
@@ -46,7 +46,7 @@
                 element.disabled = true;
             });
             item.setAttribute('aria-busy', 'true');
-            setStatus('Zapisywanie decyzji…');
+            setStatus(t('js.saving_decision'));
 
             try {
                 const response = await fetch(`${endpoint}/${item.dataset.id}`, {
@@ -87,7 +87,7 @@
                     button.focus();
                 }
 
-                setStatus(messageFor(error, 'Nie udało się zapisać decyzji.'), true);
+                setStatus(messageFor(error, t('js.decision_failed')), true);
 
                 // Komunikat jest nad listą. Przy niższej pozycji (np. na telefonie) byłby poza ekranem i po kliknięciu
                 // nic by się widocznie nie zmieniło, więc przewijamy do niego; gdy jest widoczny, strona stoi w miejscu.

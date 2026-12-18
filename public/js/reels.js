@@ -31,7 +31,7 @@
     const setPaused = (video, button, paused) => {
         video.dataset.paused = String(paused);
         button.setAttribute('aria-pressed', String(paused));
-        button.setAttribute('aria-label', paused ? 'Odtwórz rolkę' : 'Zatrzymaj rolkę');
+        button.setAttribute('aria-label', paused ? t('js.reel_play') : t('js.reel_pause'));
         button.querySelector('i').className = paused ? 'fa-solid fa-play' : 'fa-solid fa-pause';
     };
 

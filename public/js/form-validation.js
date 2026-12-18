@@ -13,36 +13,27 @@
  */
 
 const MESSAGES = {
-    required: (label) => `Uzupełnij pole „${label}”.`,
-    checkbox: (label) => `Zaznacz pole „${label}”.`,
-    select: (label) => `Wybierz opcję w polu „${label}”.`,
-    group: (group, count) => (count === 1
-        ? `Zaznacz co najmniej jedną opcję w sekcji „${group}”.`
-        : `Zaznacz co najmniej ${count} ${optionsWord(count)} w sekcji „${group}”.`),
-    radio: (group) => `Wybierz opcję w sekcji „${group}”.`,
-    email: () => 'Podaj poprawny adres e-mail.',
-    minLength: (label, field) => `Pole „${label}” musi mieć co najmniej ${field.minLength} znaków.`,
-    maxLength: (label, field) => `Pole „${label}” może mieć najwyżej ${field.maxLength} znaków.`,
-    maxBytes: (label, field) => `Pole „${label}” może mieć najwyżej ${field.dataset.maxBytes} bajty (polska litera zajmuje 2).`,
-    pattern: (label, field) => field.title || `Pole „${label}” ma niepoprawny format.`,
-    number: (label) => `Pole „${label}” musi być liczbą.`,
-    min: (label, field) => `Pole „${label}” musi mieć wartość co najmniej ${field.min}.`,
-    max: (label, field) => `Pole „${label}” może mieć wartość najwyżej ${field.max}.`,
-    step: (label, field) => field.title || `Pole „${label}” ma niepoprawną wartość.`,
-    match: () => 'Hasła nie są takie same.',
-    differs: () => 'Nowe hasło musi być inne niż aktualne.',
-    maxFiles: (label, field) => `W polu „${label}” wybierz najwyżej ${field.dataset.maxFiles} plików.`,
-    maxFileBytes: (label, file, field) => `Plik „${file.name}” w polu „${label}” jest większy niż ${Math.round(field.dataset.maxFileBytes / 1048576)} MB.`,
+    required: (label) => t('js.required', { label }),
+    checkbox: (label) => t('js.checkbox', { label }),
+    select: (label) => t('js.select', { label }),
+    group: (group, count) => tChoice('js.group', count, { group }),
+    radio: (group) => t('js.radio', { group }),
+    email: () => t('js.email'),
+    minLength: (label, field) => t('js.min_length', { label, min: field.minLength }),
+    maxLength: (label, field) => t('js.max_length', { label, max: field.maxLength }),
+    maxBytes: (label, field) => t('js.max_bytes', { label, max: field.dataset.maxBytes }),
+    pattern: (label, field) => field.title || t('js.pattern', { label }),
+    number: (label) => t('js.number', { label }),
+    min: (label, field) => t('js.min', { label, min: field.min }),
+    max: (label, field) => t('js.max', { label, max: field.max }),
+    step: (label, field) => field.title || t('js.step', { label }),
+    match: () => t('js.match'),
+    differs: () => t('js.differs'),
+    maxFiles: (label, field) => t('js.max_files', { label, max: field.dataset.maxFiles }),
+    maxFileBytes: (label, file, field) => t('js.max_file_bytes', { file: file.name, label, max: Math.round(field.dataset.maxFileBytes / 1048576) }),
 };
 
-/* Odmiana słowa „opcja” po liczebniku: 2 opcje, 5 opcji, 22 opcje, 12 opcji. */
-function optionsWord(count) {
-    const lastDigit = count % 10;
-    const lastTwoDigits = count % 100;
-
-    return lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14) ? 'opcje' : 'opcji';
-}
-
+// Laboratorium 14: komunikaty z katalogu tłumaczeń (t() i tChoice() z i18n.js), także odmiana „2 opcje, 5 opcji”.
 /* Nazwa pola z jego etykiety (białe znaki z kodu HTML zamienione na jedną spację); pole bez etykiety opisuje
    atrybut aria-label albo name. */
 function fieldLabel(field) {

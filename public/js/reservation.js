@@ -2,7 +2,7 @@
    zaznacza ciągły zakres godzin, obsługuje −/+, liczy kwotę i wysyła prośbę przez fetch() (Laboratorium 11). */
 const panel = document.querySelector('.reservation-panel');
 const form = panel.querySelector('form');
-const money = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
+const money = new Intl.NumberFormat(I18N_LOCALE, { style: 'currency', currency: 'PLN' });
 
 function selectedMode() {
     return form.querySelector('[name="mode"]:checked');
@@ -22,7 +22,7 @@ function showMode() {
         slots.disabled = slots !== activeSlots();
         slots.hidden = slots.disabled;
     });
-    panel.querySelector('[data-price]').textContent = `${selectedMode().dataset.price} zł/h`;
+    panel.querySelector('[data-price]').textContent = t('js.price_per_hour', { price: selectedMode().dataset.price });
     panel.querySelector('[data-unit]').textContent = selectedMode().dataset.unit;
 }
 
@@ -36,10 +36,10 @@ function freeSeats(slots) {
 // Te same teksty, które serwer wypisuje przy godzinach w venue.html.php.
 function freeLabel(mode, seats, capacity) {
     if (seats === 0) {
-        return 'zajęte';
+        return t('js.taken');
     }
 
-    return mode === 'seats' ? `${seats} z ${capacity} wolnych` : 'wolne';
+    return mode === 'seats' ? t('js.free_of', { free: seats, capacity }) : t('js.free');
 }
 
 // Po wyborze dnia przy każdej godzinie widać jej wolne miejsca; godziny zajęte i dziś te, które już się zaczęły
@@ -55,7 +55,7 @@ function showFreeSeats() {
         const hasStarted = Number(box.value) < firstHour;
         const seats = hasStarted ? 0 : (free ? free[index] : capacity);
 
-        return { seats, label: hasStarted ? 'minęła' : freeLabel(slots.dataset.mode, seats, capacity) };
+        return { seats, label: hasStarted ? t('js.hour_past') : freeLabel(slots.dataset.mode, seats, capacity) };
     });
 
     // Gdy w nowym dniu któraś z zaznaczonych godzin jest niedostępna, zaznaczanie zaczyna się od nowa.
@@ -129,7 +129,7 @@ function updateSummary() {
     }
 
     summary.querySelector('[data-term]').textContent = `${day.dataset.label}, ${range} (${hours.length} h)`;
-    summary.querySelector('[data-calc]').textContent = `${seats ? `${count} × ` : ''}${hours.length} h × ${price} zł`;
+    summary.querySelector('[data-calc]').textContent = `${seats ? `${count} × ` : ''}${t('js.hours_price', { hours: hours.length, price })}`;
     summary.querySelectorAll('[data-total]').forEach((total) => {
         total.textContent = money.format(count * hours.length * price);
     });
@@ -209,7 +209,7 @@ async function sendReservationRequest() {
 
     submitButton.setAttribute('aria-busy', 'true');
     submitButton.disabled = true;
-    setRequestStatus('Wysyłanie prośby…');
+    setRequestStatus(t('js.sending_request'));
 
     try {
         const response = await fetch(form.dataset.endpoint, {
@@ -245,9 +245,9 @@ async function sendReservationRequest() {
             return;
         }
 
-        setRequestStatus(payload?.error ?? `Błąd HTTP ${response.status}.`, true);
+        setRequestStatus(payload?.error ?? t('js.http_error', { status: response.status }), true);
     } catch {
-        setRequestStatus('Nie udało się wysłać prośby. Sprawdź połączenie i spróbuj ponownie.', true);
+        setRequestStatus(t('js.request_failed'), true);
     } finally {
         submitButton.removeAttribute('aria-busy');
         submitButton.disabled = false;

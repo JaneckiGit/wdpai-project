@@ -13,9 +13,9 @@
     const readError = async (response) => {
         try {
             const payload = await response.json();
-            return payload.error ?? `Błąd HTTP ${response.status}.`;
+            return payload.error ?? t('js.http_error', { status: response.status });
         } catch {
-            return `Błąd HTTP ${response.status}.`;
+            return t('js.http_error', { status: response.status });
         }
     };
 
@@ -33,7 +33,7 @@
 
         button.disabled = true;
         item.setAttribute('aria-busy', 'true');
-        setStatus('Anulowanie rezerwacji…');
+        setStatus(t('js.cancelling'));
 
         try {
             const response = await fetch(`/api/reservations/${item.dataset.id}/cancel`, {
@@ -57,7 +57,7 @@
             // Ta sama plakietka, którą reservations.html.php pokazuje dla statusu „cancelled”.
             const badge = item.querySelector('[data-status-badge]');
             badge.className = 'badge badge--muted';
-            badge.textContent = 'Anulowana';
+            badge.textContent = t('js.cancelled');
 
             // Przycisk znika razem z fokusem, więc fokus przechodzi na link lokalu w tej samej karcie.
             button.remove();
@@ -67,7 +67,7 @@
                 item.querySelector('a').focus();
             }
 
-            setStatus('Rezerwacja anulowana.');
+            setStatus(t('js.cancel_done'));
         } catch (error) {
             button.disabled = false;
             item.removeAttribute('aria-busy');
@@ -77,7 +77,7 @@
                 (button.isConnected ? button : item.querySelector('a')).focus();
             }
 
-            setStatus(messageFor(error, 'Nie udało się anulować rezerwacji.'), true);
+            setStatus(messageFor(error, t('js.cancel_failed')), true);
 
             // Komunikat jest nad listą. Przy niższej karcie (np. na telefonie) byłby poza ekranem, więc przewijamy
             // do niego; gdy jest widoczny, strona stoi w miejscu.
