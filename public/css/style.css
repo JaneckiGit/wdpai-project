@@ -834,12 +834,36 @@ textarea[aria-invalid="true"],
     cursor: pointer;
 }
 
-/* „Zaloguj się” dla gościa w miejscu avatara – tej samej wysokości i w jednej linii. */
+/* „Zaloguj się” dla gościa w miejscu avatara. Na wąskim telefonie logo i napis nie mieszczą się obok
+   stałych przycisków języka i motywu, więc przycisk jest kółkiem z ikoną tej samej wielkości co avatar. */
 .site-header__login {
     flex: none;
+    width: 2.5rem;
     min-height: 2.5rem;
-    padding: 0 var(--space-2);
+    padding: 0;
+    border-radius: 50%;
     white-space: nowrap;
+}
+
+.site-header__login-text {
+    display: none;
+}
+
+/* Od 27rem napis mieści się w jednej linii z logo – przycisk wraca do zwykłego kształtu bez ikony. */
+@media (min-width: 27rem) {
+    .site-header__login {
+        width: auto;
+        padding: 0 var(--space-2);
+        border-radius: var(--radius-sm);
+    }
+
+    .site-header__login-icon {
+        display: none;
+    }
+
+    .site-header__login-text {
+        display: inline;
+    }
 }
 
 /* Menu konta (popover) przeglądarka wyświetla nad stroną – ustawiamy je pod avatarem. */

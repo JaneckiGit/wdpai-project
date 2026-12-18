@@ -65,6 +65,11 @@
             </form>
         </div>
     <?php else: ?>
-        <a class="button site-header__login" href="/login"><?= $t('account.login') ?></a>
+        <!-- Na wąskim telefonie sama ikona w kółku (napis nie mieści się obok przycisków języka i motywu),
+             dlatego nazwę linku daje aria-label, a napis pojawia się od 27rem. -->
+        <a class="button site-header__login" href="/login" aria-label="<?= $t('account.login') ?>">
+            <i class="fa-solid fa-right-to-bracket site-header__login-icon" aria-hidden="true"></i>
+            <span class="site-header__login-text"><?= $t('account.login') ?></span>
+        </a>
     <?php endif; ?>
 </header>
