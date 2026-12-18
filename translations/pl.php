@@ -258,6 +258,8 @@ return [
     'js.radio' => 'Wybierz opcję w sekcji „{group}”.',
     'js.reel_pause' => 'Zatrzymaj rolkę',
     'js.reel_play' => 'Odtwórz rolkę',
+    'js.reel_unmute' => 'Włącz dźwięk rolki',
+    'js.reel_mute' => 'Wycisz rolkę',
     'js.renter' => 'Najemca',
     'js.request_failed' => 'Nie udało się wysłać prośby. Sprawdź połączenie i spróbuj ponownie.',
     'js.required' => 'Uzupełnij pole „{label}”.',
