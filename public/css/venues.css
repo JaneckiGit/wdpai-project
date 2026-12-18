@@ -154,6 +154,11 @@
     background: rgb(28 25 23 / 85%);
 }
 
+/* Przycisk dźwięku rolki – pod przyciskiem zatrzymania, w tym samym stylu. */
+.venue-card__reel-toggle--sound {
+    top: calc(var(--space-2) + 44px + var(--space-1));
+}
+
 /* Gradient przyciemnia dół zdjęcia, żeby biały tekst miał wystarczający kontrast. Laboratorium 14 (WCAG 1.4.3): pomiar
    na jasnym zdjęciu dał 2,6:1, więc pod nazwą i adresem tło jest ciemne już od 55% wysokości karty. */
 .venue-card::after {

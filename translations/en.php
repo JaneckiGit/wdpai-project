@@ -258,6 +258,8 @@ return [
     'js.radio' => 'Choose an option in the “{group}” section.',
     'js.reel_pause' => 'Pause reel',
     'js.reel_play' => 'Play reel',
+    'js.reel_unmute' => 'Turn reel sound on',
+    'js.reel_mute' => 'Mute reel',
     'js.renter' => 'Renter',
     'js.request_failed' => 'The request could not be sent. Check your connection and try again.',
     'js.required' => 'Fill in the “{label}” field.',
