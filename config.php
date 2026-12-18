@@ -17,5 +17,11 @@ define('MAIL_HOST', (string) (getenv('MAIL_HOST') ?: 'mailpit'));
 define('MAIL_PORT', (int) (getenv('MAIL_PORT') ?: 1025));
 define('MAIL_FROM', (string) (getenv('MAIL_FROM') ?: 'noreply@pogodzinach.local'));
 define('MAIL_FROM_NAME', (string) (getenv('MAIL_FROM_NAME') ?: 'PoGodzinach'));
+// Laboratorium 14: prawdziwy serwer SMTP na produkcji (np. Gmail, Brevo) wymaga szyfrowania i logowania. Puste wartości
+// (domyślne) to Mailpit jak w Laboratorium 13: zwykłe połączenie bez logowania. MAIL_ENCRYPTION=starttls szyfruje
+// połączenie poleceniem STARTTLS (port 587), a MAIL_USERNAME i MAIL_PASSWORD włączają logowanie AUTH LOGIN.
+define('MAIL_ENCRYPTION', strtolower((string) getenv('MAIL_ENCRYPTION')));
+define('MAIL_USERNAME', (string) getenv('MAIL_USERNAME'));
+define('MAIL_PASSWORD', (string) getenv('MAIL_PASSWORD'));
 // Adres aplikacji do linków w e-mailach – z konfiguracji, a nie z nagłówka Host żądania, który ustawia klient.
 define('APP_URL', rtrim((string) (getenv('APP_URL') ?: 'https://localhost:8443'), '/'));

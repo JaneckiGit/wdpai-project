@@ -25,7 +25,7 @@ final class MailService
         $subject = 'Witaj w PoGodzinach';
         $body = "Cześć {$safeName},\r\n\r\n"
             . "Twoje konto zostało utworzone.\r\n"
-            . "To jest testowy e-mail wysłany lokalnie do Mailpit.\r\n\r\n"
+            . 'Możesz już przeglądać i rezerwować lokale: ' . APP_URL . "/venues\r\n\r\n"
             . "Pozdrawiamy,\r\n"
             . "Zespół PoGodzinach";
 
@@ -103,6 +103,7 @@ final class MailService
         try {
             $this->expect($socket, [220]);
             $this->command($socket, "EHLO pogodzinach.local\r\n", [250]);
+            $this->secureAndLogIn($socket);
             $this->command(
                 $socket,
                 'MAIL FROM:<' . MAIL_FROM . ">\r\n",
@@ -129,6 +130,40 @@ final class MailService
         } finally {
             fclose($socket);
         }
+    }
+
+    /* Laboratorium 14: na produkcji szyfrowanie STARTTLS i logowanie (Mailpit lokalnie nie potrzebuje żadnego z nich).
+       Hasła nie wysyłamy bez szyfrowania – sama konfiguracja z loginem bez MAIL_ENCRYPTION=starttls kończy się błędem.
+       Po STARTTLS rozmowa zaczyna się od nowa, więc EHLO jest wysyłane drugi raz (wymaga tego RFC 3207). */
+    private function secureAndLogIn($socket): void
+    {
+        if (MAIL_ENCRYPTION === 'starttls') {
+            $this->command($socket, "STARTTLS\r\n", [220]);
+            // Certyfikat serwera jest sprawdzany (domyślnie w PHP) dla nazwy z MAIL_HOST.
+            stream_context_set_option($socket, 'ssl', 'peer_name', MAIL_HOST);
+            // @ jak przy fsockopen(): ostrzeżenie PHP (np. zły certyfikat) zamieniałby na ErrorException handler błędów
+            // z index.php, a kontroler łapie tylko RuntimeException – opis błędu trafia więc do wyjątku.
+            if (@stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT) !== true) {
+                throw new RuntimeException(
+                    'Nie udało się zaszyfrować połączenia SMTP (STARTTLS): ' . (error_get_last()['message'] ?? 'brak opisu')
+                );
+            }
+            $this->command($socket, "EHLO pogodzinach.local\r\n", [250]);
+        } elseif (MAIL_ENCRYPTION !== '') {
+            throw new RuntimeException('Nieobsługiwane MAIL_ENCRYPTION – dozwolone: starttls albo puste.');
+        }
+
+        if (MAIL_USERNAME === '') {
+            return;
+        }
+
+        if (MAIL_ENCRYPTION !== 'starttls') {
+            throw new RuntimeException('Logowanie SMTP wymaga MAIL_ENCRYPTION=starttls – hasło nie idzie otwartym tekstem.');
+        }
+
+        $this->command($socket, "AUTH LOGIN\r\n", [334]);
+        $this->command($socket, base64_encode(MAIL_USERNAME) . "\r\n", [334]);
+        $this->command($socket, base64_encode(MAIL_PASSWORD) . "\r\n", [235]);
     }
 
     /** @param list<int> $expectedCodes */

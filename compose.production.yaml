@@ -53,6 +53,9 @@ services:
       MAIL_PORT: ${MAIL_PORT:-1025}
       MAIL_FROM: ${MAIL_FROM:-noreply@pogodzinach.local}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PoGodzinach}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -82,6 +85,9 @@ services:
       MAIL_PORT: ${MAIL_PORT:-1025}
       MAIL_FROM: ${MAIL_FROM:-noreply@pogodzinach.local}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PoGodzinach}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -116,8 +122,8 @@ services:
     networks:
       - app-network
 
-  # Projekt nie ma prawdziwego serwera SMTP, więc poczta zostaje w Mailpicie (panel nie jest publikowany;
-  # podgląd przez tunel SSH, README). Z prawdziwym SMTP wystarczy ustawić MAIL_* w .env i usunąć tę usługę.
+  # Mailpit zostaje jako serwer domyślny, gdy w .env nie ma prawdziwego SMTP (MAIL_HOST, MAIL_ENCRYPTION, MAIL_USERNAME,
+  # MAIL_PASSWORD – sekcja „Wdrożenie” w README); panel nie jest publikowany do Internetu.
   mailpit:
     image: axllent/mailpit:latest
     restart: unless-stopped
