@@ -27,6 +27,20 @@ Każde nowe konto jest najemcą; rolę gospodarza nadaje administrator po wniosk
 
 Prototyp: [Figma](https://www.figma.com/design/6hGVw8Jx7AhhGAp2oGK4uL).
 
+## Zrzuty ekranu
+
+Działająca aplikacja z danymi demo – telefon (375 px, motyw ciemny) i komputer (1440 px, motyw jasny).
+
+| Logowanie | Odkrywaj | Lokal | Panel gospodarza | Użytkownicy (admin) |
+|---|---|---|---|---|
+| ![Logowanie na telefonie](docs/screenshots/mobile-1-login.png) | ![Odkrywaj na telefonie](docs/screenshots/mobile-2-odkrywaj.png) | ![Strona lokalu na telefonie](docs/screenshots/mobile-3-lokal.png) | ![Panel gospodarza na telefonie](docs/screenshots/mobile-4-panel-gospodarza.png) | ![Panel użytkowników na telefonie](docs/screenshots/mobile-5-uzytkownicy.png) |
+
+| | |
+|---|---|
+| ![Logowanie na komputerze](docs/screenshots/desktop-1-login.png) Logowanie | ![Odkrywaj na komputerze](docs/screenshots/desktop-2-odkrywaj.png) Odkrywaj: mapa i rolki |
+| ![Strona lokalu na komputerze](docs/screenshots/desktop-3-lokal.png) Lokal z panelem rezerwacji | ![Panel gospodarza na komputerze](docs/screenshots/desktop-4-panel-gospodarza.png) Panel gospodarza |
+| ![Panel użytkowników na komputerze](docs/screenshots/desktop-5-uzytkownicy.png) Użytkownicy (administrator) | |
+
 ## Konta demo
 
 Hasło do wszystkich: `Demo1234`.
