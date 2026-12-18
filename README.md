@@ -314,6 +314,28 @@ curl -ik https://localhost:8443/venues/abc      # 404
 curl -ik -X PUT https://localhost:8443/login    # 405
 ```
 
+## Raport WCAG
+
+Lighthouse (Chrome DevTools), 18.12.2026, strona Odkrywaj na https://83-168-91-161.sslip.io.
+
+| Urządzenie | Dostępność | Wynik |
+|---|---|---|
+| Telefon | **100** | ![Lighthouse telefon](docs/wcag/lighthouse-mobile.png) |
+| Komputer | **96** | ![Lighthouse komputer](docs/wcag/lighthouse-desktop.png) |
+
+Naprawione problemy:
+
+| Problem | Poprawka |
+|---|---|
+| Obrys fokusu miał na tle kontrast 1,7:1 | Pełny kolor marki – 4,4:1 (`--color-focus`) |
+| Ramki pól słabo widoczne | Ciemniejszy kolor ramek – co najmniej 3:1 |
+| Przyciski z samą ikoną bez nazwy | `aria-label` (motyw, rolki, dźwięk, blokada, kosz, logowanie na telefonie) |
+| Komunikaty Fetch niewidoczne dla czytnika ekranu | Akapity `role="status"` |
+| Błędy formularzy tylko kolorem | Tekst błędu przy polu, `aria-invalid` i `aria-describedby` |
+| Lighthouse „target-size” (komputer): link „Kontakt” w stopce miał 16 px wysokości | Linki stopki mają co najmniej 24 px (WCAG 2.5.8) |
+
+Ręcznie sprawdzone: obsługa klawiaturą (Tab, Enter, Esc w menu konta), widoczny fokus, `alt` przy zdjęciach, etykiety pól, oba motywy.
+
 ## Bezpieczeństwo (Security Bingo)
 
 | Pole | Zabezpieczenie | Gdzie |
