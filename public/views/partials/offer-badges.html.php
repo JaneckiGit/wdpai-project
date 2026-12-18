@@ -5,8 +5,8 @@ $price ??= require __DIR__ . '/price.php';
 $windows = $venue->getWindowsByMode();
 ?>
 <?php if (isset($windows['seats'])): ?>
-    <li class="badge badge--seats">Miejsca do pracy · <?= $price($windows['seats']->getPrice()) ?> zł/h</li>
+    <li class="badge badge--seats"><?= $t('offer.seats_price', ['price' => $price($windows['seats']->getPrice())]) ?></li>
 <?php endif; ?>
 <?php if (isset($windows['exclusive'])): ?>
-    <li class="badge badge--exclusive">Na wyłączność · <?= $price($windows['exclusive']->getPrice()) ?> zł/h</li>
+    <li class="badge badge--exclusive"><?= $t('offer.exclusive_price', ['price' => $price($windows['exclusive']->getPrice())]) ?></li>
 <?php endif; ?>

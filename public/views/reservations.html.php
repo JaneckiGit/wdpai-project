@@ -2,12 +2,12 @@
 $dayNames = require __DIR__ . '/partials/day-names.php';
 // Status rezerwacji: etykieta i kolor plakietki ze wspólnych klas badge--….
 $statusLabels = [
-    'pending' => ['Oczekuje na akceptację', 'warning'],
-    'accepted' => ['Potwierdzona', 'success'],
-    'rejected' => ['Odrzucona', 'danger'],
-    'cancelled' => ['Anulowana', 'muted'],
+    'pending' => [$t('status.pending'), 'warning'],
+    'accepted' => [$t('status.accepted'), 'success'],
+    'rejected' => [$t('status.rejected'), 'danger'],
+    'cancelled' => [$t('status.cancelled'), 'muted'],
     // Laboratorium 13: prośbę bez odpowiedzi gospodarza po 24 h zamyka zadanie CRON.
-    'expired' => ['Wygasła', 'muted'],
+    'expired' => [$t('status.expired'), 'muted'],
 ];
 $hasCancellable = array_filter($reservations, static fn (App\Model\Reservation $reservation): bool => $reservation->isCancellable()) !== [];
 ?>
@@ -15,17 +15,17 @@ $hasCancellable = array_filter($reservations, static fn (App\Model\Reservation $
 
 <!-- Anulowanie wysyła reservations.js przez fetch() do POST /api/reservations/{id}/cancel (Laboratorium 11). -->
 <main class="reservations" data-reservations data-csrf-token="<?= htmlspecialchars($csrfToken) ?>">
-    <h1>Moje rezerwacje</h1>
+    <h1><?= $t('nav.my_reservations') ?></h1>
 
     <p class="muted fetch-status" data-reservations-status role="status" aria-live="polite"></p>
     <?php if ($hasCancellable): ?>
         <noscript>
-            <p class="muted">Anulowanie rezerwacji wymaga włączonego JavaScriptu.</p>
+            <p class="muted"><?= $t('reservations.noscript') ?></p>
         </noscript>
     <?php endif; ?>
 
     <?php if ($reservations === []): ?>
-        <p class="muted">Nie masz jeszcze rezerwacji. <a href="/venues">Znajdź lokal w Odkrywaj</a>.</p>
+        <p class="muted"><?= $t('reservations.empty') ?> <a href="/venues"><?= $t('reservations.find') ?></a>.</p>
     <?php endif; ?>
 
     <ul class="reservation-list">
@@ -36,7 +36,7 @@ $hasCancellable = array_filter($reservations, static fn (App\Model\Reservation $
                 <span class="muted"><?= $dayNames[(int) $date->format('N')] . ' ' . $date->format('d.m') ?>, <?= $reservation->getStartHour() ?>:00–<?= $reservation->getEndHour() ?>:00</span>
                 <span class="badge badge--<?= $statusLabels[$reservation->getStatus()][1] ?>" data-status-badge><?= $statusLabels[$reservation->getStatus()][0] ?></span>
                 <?php if ($reservation->isCancellable()): ?>
-                    <button type="button" data-cancel>Anuluj rezerwację</button>
+                    <button type="button" data-cancel><?= $t('reservations.cancel') ?></button>
                 <?php endif; ?>
             </li>
         <?php endforeach; ?>

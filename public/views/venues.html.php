@@ -1,8 +1,8 @@
 <?php
 $purposeIcons = require __DIR__ . '/partials/purposes.php';
 $modes = [
-    'seats' => ['Miejsce do pracy', 'fa-laptop'],
-    'exclusive' => ['Cały lokal', 'fa-key'],
+    'seats' => [$t('mode.seat'), 'fa-laptop'],
+    'exclusive' => [$t('mode.whole'), 'fa-key'],
 ];
 // Link filtra zmienia jeden parametr i zachowuje pozostałe (pusta fraza nie trafia do adresu).
 $filterUrl = static fn (array $change): string => '/venues?' . http_build_query(array_filter(
@@ -15,17 +15,18 @@ $pins = array_map(static fn (App\Model\Venue $venue): array => [
     'name' => $venue->getName(),
     'lat' => $venue->getLatitude(),
     'lng' => $venue->getLongitude(),
-    'price' => $price($venue->getWindowsByMode()[$form->mode]->getPrice()) . ($form->mode === 'seats' ? ' zł/h · miejsce' : ' zł/h'),
+    // Bez htmlspecialchars z $t – cały zestaw pinezek jest zabezpieczany niżej, przy wstawianiu do data-venues.
+    'price' => App\Translator::getInstance()->get($form->mode === 'seats' ? 'map.price_seat' : 'map.price', ['price' => $price($venue->getWindowsByMode()[$form->mode]->getPrice())]),
 ], $venues);
 ?>
 <?php require __DIR__ . '/partials/header.html.php'; ?>
 
 <main class="discover">
-    <h1 class="visually-hidden">Odkrywaj lokale</h1>
+    <h1 class="visually-hidden"><?= $t('venues.heading') ?></h1>
 
     <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
-    <nav class="filters" aria-label="Filtry">
+    <nav class="filters" aria-label="<?= $t('venues.filters') ?>">
         <ul class="filters__purposes">
             <?php foreach ($purposeNames as $value => $label): ?>
                 <li>
@@ -49,21 +50,21 @@ $pins = array_map(static fn (App\Model\Venue $venue): array => [
     </nav>
 
     <!-- Na telefonie widać rolki albo mapę – mapę pokazuje link do kotwicy #map (selektor :target w CSS). -->
-    <nav class="view-switch" aria-label="Widok">
-        <a class="view-switch__reels" href="#reels">Rolki</a>
-        <a class="view-switch__map" href="#map">Mapa</a>
+    <nav class="view-switch" aria-label="<?= $t('venues.view') ?>">
+        <a class="view-switch__reels" href="#reels"><?= $t('venues.reels') ?></a>
+        <a class="view-switch__map" href="#map"><?= $t('venues.map') ?></a>
     </nav>
 
     <div class="discover__results">
-        <section class="map" id="map" aria-label="Mapa lokali">
+        <section class="map" id="map" aria-label="<?= $t('venues.map_label') ?>">
             <?php if ($mapbox['token'] !== ''): ?>
                 <div class="map__canvas" data-token="<?= htmlspecialchars($mapbox['token']) ?>" data-style="<?= htmlspecialchars($mapbox['style']) ?>" data-venues="<?= htmlspecialchars(json_encode($pins, JSON_UNESCAPED_UNICODE)) ?>"></div>
             <?php else: ?>
-                <p class="map__missing">Mapa pojawi się po ustawieniu MAPBOX_TOKEN w pliku .env.</p>
+                <p class="map__missing"><?= $t('venues.map_missing') ?></p>
             <?php endif; ?>
         </section>
 
-        <section class="reels" id="reels" aria-label="Lokale">
+        <section class="reels" id="reels" aria-label="<?= $t('venues.list') ?>">
             <?php foreach ($venues as $venue): ?>
                 <article class="venue-card" data-venue-id="<?= $venue->getId() ?>">
                     <?php if ($venue->hasReel()): ?>
@@ -82,13 +83,13 @@ $pins = array_map(static fn (App\Model\Venue $venue): array => [
                         <ul class="offer-badges">
                             <?php require __DIR__ . '/partials/offer-badges.html.php'; ?>
                         </ul>
-                        <a class="button" href="/venues/<?= $venue->getId() ?>">Zarezerwuj</a>
+                        <a class="button" href="/venues/<?= $venue->getId() ?>"><?= $t('venues.book') ?></a>
                     </div>
                 </article>
             <?php endforeach; ?>
 
             <?php if ($venues === []): ?>
-                <p class="reels__empty">Brak lokali dla wybranych filtrów.</p>
+                <p class="reels__empty"><?= $t('venues.empty') ?></p>
             <?php endif; ?>
         </section>
     </div>
