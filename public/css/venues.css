@@ -132,12 +132,35 @@
     object-fit: cover;
 }
 
-/* Gradient przyciemnia dół zdjęcia, żeby biały tekst miał wystarczający kontrast. */
+/* Przycisk zatrzymania rolki (WCAG 2.2.2) – tworzy go reels.js w karcie z filmem; 44 px jak przełącznik motywu. */
+.venue-card__reel-toggle {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    z-index: 2;
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgb(255 255 255 / 60%);
+    border-radius: 50%;
+    background: rgb(28 25 23 / 65%);
+    color: var(--color-on-dark);
+    cursor: pointer;
+}
+
+.venue-card__reel-toggle:hover {
+    background: rgb(28 25 23 / 85%);
+}
+
+/* Gradient przyciemnia dół zdjęcia, żeby biały tekst miał wystarczający kontrast. Laboratorium 14 (WCAG 1.4.3): pomiar
+   na jasnym zdjęciu dał 2,6:1, więc pod nazwą i adresem tło jest ciemne już od 55% wysokości karty. */
 .venue-card::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgb(28 25 23 / 0%) 40%, rgb(28 25 23 / 95%) 100%);
+    background: linear-gradient(180deg, rgb(28 25 23 / 0%) 30%, rgb(28 25 23 / 85%) 55%, rgb(28 25 23 / 95%) 100%);
 }
 
 .venue-card__info {
