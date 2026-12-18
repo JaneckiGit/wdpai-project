@@ -1,0 +1,9 @@
+# Laboratorium 14: Caddy pobiera i odnawia certyfikat HTTPS dla domeny z .env (DOMAIN) i przekazuje ruch do Nginx.
+# Limit żądania jak w Nginx (formularz lokalu z rolką i zdjęciami).
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 80MB
+	}
+	reverse_proxy server:80
+}

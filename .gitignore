@@ -2,14 +2,19 @@
 .idea/
 .vscode/
 .DS_Store
-vendor/
+# Laboratorium 14: puste katalogi z .gitkeep są w repozytorium, bo compose.production.yaml montuje w nich wolumeny,
+# a w kodzie tylko do odczytu Docker nie może sam utworzyć katalogu.
+/vendor/*
+!/vendor/.gitkeep
 node_modules/
 docker/data/
 # Laboratorium 13: zdjęcia wgrane przez gospodarzy (w bazie są tylko ich ścieżki)
-public/uploads/
+public/uploads/*
+!public/uploads/.gitkeep
 
 # Laboratorium 13: rolki wideo gospodarzy – poza public/, podawane tylko przez ReelController
-storage/
+storage/*
+!storage/.gitkeep
 
 # Laboratorium 14: pamięć podręczna PHPUnit
 .phpunit.cache/

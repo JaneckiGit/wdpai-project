@@ -1,0 +1,136 @@
+# Laboratorium 14: konfiguracja produkcyjna (VPS). Lokalna docker-compose.yaml zostaje bez zmian.
+# Internet → Caddy :443 (certyfikat Let's Encrypt) → Nginx :80 → PHP-FPM :9000 → PostgreSQL :5432
+# Na zewnątrz są otwarte tylko porty Caddy; Nginx, PHP, baza i Mailpit działają wyłącznie w sieci app-network.
+# Uruchomienie: docker compose -f compose.production.yaml up -d --build (kroki w README, sekcja „Wdrożenie”).
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - server
+    networks:
+      - app-network
+
+  server:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    restart: unless-stopped
+    volumes:
+      - .:/app:ro
+      # Zdjęcia lokali z wolumenu (zapisuje je PHP), Nginx podaje je jako pliki statyczne.
+      - uploads:/app/public/uploads:ro
+      # Na produkcji HTTPS kończy Caddy, więc Nginx słucha tylko na porcie 80 (konfiguracja zamiast lokalnej).
+      - ./docker/nginx/nginx.production.conf:/etc/nginx/templates/default.conf.template:ro
+    depends_on:
+      - php
+    networks:
+      - app-network
+
+  php:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    restart: unless-stopped
+    # Kod jest tylko do odczytu; zapisywalne są tylko wolumeny: vendor/ (autoloader), zdjęcia i rolki.
+    # Nowy wolumen należy do roota, a PHP-FPM zapisuje pliki jako www-data, dlatego chown przed startem.
+    command: sh -c "chown -R www-data:www-data public/uploads storage && composer dump-autoload && exec php-fpm"
+    environment:
+      APP_URL: https://${DOMAIN}
+      MAPBOX_TOKEN: ${MAPBOX_TOKEN:-}
+      MAPBOX_STYLE: ${MAPBOX_STYLE:-}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_FROM: ${MAIL_FROM:-noreply@pogodzinach.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PoGodzinach}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - .:/app:ro
+      - vendor:/app/vendor
+      - uploads:/app/public/uploads
+      - reels:/app/storage
+      # Produkcja: Xdebug wyłączony, błędy tylko w logu kontenera.
+      - ./docker/php/conf.d/error_reporting.ini:/usr/local/etc/php/conf.d/error_reporting.ini:ro
+      - ./docker/php/conf.d/production.ini:/usr/local/etc/php/conf.d/zz-production.ini:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  cron:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    restart: unless-stopped
+    command: sh -c "cp /app/docker/cron/crontab /etc/crontabs/root && exec crond -f -l 8"
+    environment:
+      APP_URL: https://${DOMAIN}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_FROM: ${MAIL_FROM:-noreply@pogodzinach.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PoGodzinach}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - .:/app:ro
+      - vendor:/app/vendor
+      - ./docker/php/conf.d/production.ini:/usr/local/etc/php/conf.d/zz-production.ini:ro
+    depends_on:
+      - php
+    networks:
+      - app-network
+
+  # Port bazy nie jest publikowany – baza jest dostępna tylko z app-network, dane w nazwanym wolumenie.
+  # Skrypty z database/ wykonują się tylko przy pierwszym starcie z pustym wolumenem.
+  db:
+    build:
+      context: .
+      dockerfile: docker/db/Dockerfile
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./database:/docker-entrypoint-initdb.d:ro
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app-network
+
+  # Projekt nie ma prawdziwego serwera SMTP, więc poczta zostaje w Mailpicie (panel nie jest publikowany;
+  # podgląd przez tunel SSH, README). Z prawdziwym SMTP wystarczy ustawić MAIL_* w .env i usunąć tę usługę.
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    networks:
+      - app-network
+
+volumes:
+  caddy-data:
+  caddy-config:
+  pg-data:
+  vendor:
+  uploads:
+  reels:
+
+networks:
+  app-network:
