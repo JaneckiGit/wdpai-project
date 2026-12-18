@@ -117,10 +117,10 @@ textarea {
     color: inherit;
 }
 
-/* --color-focus jest pełnym kolorem, nie półprzezroczystym: obrys z 35% krycia miał na kremowym tle kontrast poniżej 3:1. */
-a:focus-visible,
-button:focus-visible,
-input:focus-visible {
+/* --color-focus jest pełnym kolorem, nie półprzezroczystym: obrys z 35% krycia miał na kremowym tle kontrast poniżej 3:1.
+   Laboratorium 14 (WCAG 2.4.7): obrys ma każdy element z fokusem z klawiatury – także lista wyboru, pole tekstowe,
+   odtwarzacz rolki i mapa – a nie tylko linki, przyciski i pola input. */
+:focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 3px;
 }
