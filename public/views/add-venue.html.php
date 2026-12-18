@@ -87,7 +87,7 @@ $failedSteps = array_filter($steps, static fn (array $step): bool => array_inter
                     <div class="field form-grid__wide">
                         <span class="field__label" id="location-label">Położenie na mapie</span>
                         <?php if ($mapbox['token'] !== ''): ?>
-                            <div class="location-map" aria-labelledby="location-label" data-token="<?= htmlspecialchars($mapbox['token']) ?>" data-style="<?= htmlspecialchars($mapbox['style']) ?>"></div>
+                            <div class="location-map" role="region" aria-labelledby="location-label" data-token="<?= htmlspecialchars($mapbox['token']) ?>" data-style="<?= htmlspecialchars($mapbox['style']) ?>"></div>
                         <?php endif; ?>
                         <input type="hidden" name="latitude" value="<?= htmlspecialchars($form->latitude) ?>">
                         <input type="hidden" name="longitude" value="<?= htmlspecialchars($form->longitude) ?>">

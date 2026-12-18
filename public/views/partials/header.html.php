@@ -7,7 +7,7 @@
         PoGodzinach
     </a>
 
-    <form class="site-search search" action="/venues" method="get" role="search">
+    <form class="site-search search" action="/venues" method="get" role="search" aria-label="Szukaj lokali">
         <label class="visually-hidden" for="site-search">Szukaj lokalu</label>
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
         <input type="search" id="site-search" name="q" value="<?= htmlspecialchars($searchQuery ?? '') ?>" maxlength="100" placeholder="Dzielnica, nazwa lokalu…">
