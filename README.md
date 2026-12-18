@@ -814,49 +814,6 @@ docker compose exec -e XDEBUG_MODE=off php vendor/bin/phpunit
 
 Czego testy jednostkowe nie obejmują: repozytoriów i kontrolerów, które wymagają bazy (sprawdzane ręcznie na osobnym stosie `-p wdpai-test`, opisanym przy kolejnych laboratoriach), oraz ścieżki zapisu wgranych plików – `is_uploaded_file()` zwraca `false` poza prawdziwym żądaniem HTTP.
 
-## Raport WCAG
-
-Laboratorium 14, kryterium 19. Audyt z 18.12.2026: Lighthouse 12.8.2 (kategoria „Ułatwienia dostępu”, Chrome 159 bez okna, profil mobilny), a do tego axe-core 4.14 (silnik Lighthouse) na stanach po interakcji i przejście klawiszem Tab po stronach. Audyt objął 15 stron w motywie jasnym i ciemnym, na stosie testowym z danymi demo oraz z dodaną rolką i zdjęciami lokalu.
-
-| Strona | Lighthouse (jasny) | Lighthouse (ciemny) |
-|---|---|---|
-| Odkrywaj `/venues` | 100 | 100 |
-| Lokal `/venues/1` (rolka, galeria, panel rezerwacji) | 100 (przed poprawką 96) | 100 |
-| Logowanie, rejestracja, regulamin | 100 | 100 |
-| Moje rezerwacje, wniosek gospodarza, zmiana hasła, usunięcie konta | 100 | 100 |
-| Panel gospodarza, Dodaj lokal, edycja lokalu | 100 | 100 |
-| Panel administratora, Użytkownicy | 100 | 100 |
-
-![Raport Lighthouse – strona lokalu, motyw jasny, wynik 100](docs/wcag/lighthouse-venue-light.png)
-
-Pełne raporty dwóch stron publicznych: [lokal, motyw jasny](docs/wcag/lighthouse-venue-light.html), [logowanie, motyw ciemny](docs/wcag/lighthouse-login-dark.html). Raporty stron po zalogowaniu nie są w repozytorium, bo zawierają ciasteczko sesji, którym Lighthouse się logował.
-
-Co sprawdzono poza samym wynikiem Lighthouse:
-- **Klawiatura:** Tab dochodzi do każdego linku, przycisku i pola na wszystkich stronach (przyciski opcji w grupie – strzałkami). Fokus nie utyka w żadnym miejscu. Każdy element z fokusem ma widoczny obrys.
-- **Stany po interakcji (axe):** błędy walidacji w przeglądarce i z serwera (logowanie, rejestracja, wniosek, zmiana hasła, Dodaj lokal), wybrany dzień i godziny w panelu rezerwacji, komunikat dla gościa, potwierdzenie wysłanej prośby, otwarte menu konta, filtr użytkowników, strona 404. Po poprawkach axe nie zgłasza naruszeń w żadnym stanie, przy 360 i 1440 px, w obu motywach.
-- **Kontrast tekstu na obrazkach:** axe nie umie go ocenić, więc zmierzono go na pikselach zrzutu ekranu (tło bez tekstu, najgorszy piksel).
-- **Obrazy:** zdjęcia lokalu mają opis („Zdjęcie lokalu …”, „Zdjęcie 2 z 4”). Ilustracje i okładki w kartach mają pusty `alt`, bo obok jest nazwa lokalu.
-- **Formularze:** każde pole ma etykietę. Błędy są powiązane z polem przez `aria-invalid` i `aria-describedby` (od Laboratorium 6 i 10).
-
-Naprawione problemy:
-
-| Problem | Kryterium WCAG | Jak wykryty | Poprawka |
-|---|---|---|---|
-| Inicjały gospodarza na stronie lokalu: biały tekst na jasnym tle w motywie jasnym (1,05:1) | 1.4.3 Kontrast | Lighthouse `color-contrast` (96 → 100) | `public/css/venue.css`: kolor tekstu `--color-text` zamiast `--color-on-dark` |
-| Hasło na ilustracji logowania (2,1:1) i logo na telefonie (1,7:1) | 1.4.3 Kontrast | pomiar pikseli (axe: „do sprawdzenia”) | `public/css/login.css`: ciemniejszy gradient pod tekstem – teraz co najmniej 3,6:1 (duży tekst) i 5,6:1 |
-| Nazwa i adres lokalu na jasnym zdjęciu w karcie Odkrywaj (2,6:1) | 1.4.3 Kontrast | pomiar pikseli | `public/css/venues.css`: gradient karty ciemny od 55% wysokości – teraz co najmniej 9,4:1 |
-| Rolka w karcie Odkrywaj gra sama w pętli i nie da się jej zatrzymać | 2.2.2 Pauza, zatrzymanie, ukrycie | przegląd ręczny | `public/js/reels.js` dodaje przycisk „Zatrzymaj rolkę” / „Odtwórz rolkę” (`aria-pressed`); zatrzymana rolka nie wznawia się po przewinięciu |
-| Brak obrysu fokusu na listach wyboru, polach tekstowych, odtwarzaczu rolki i mapie | 2.4.7 Widoczny fokus | przejście klawiszem Tab | `public/css/style.css`: obrys dla każdego `:focus-visible` zamiast tylko `a`, `button`, `input` |
-| Dwa obszary wyszukiwania bez nazw na stronie Użytkownicy | 1.3.1 (dobra praktyka axe `landmark-unique`) | axe | `aria-label` „Szukaj lokali” i „Szukaj użytkowników” |
-| `aria-labelledby` na mapie w Dodaj lokal bez roli (atrybut zabroniony dla `div`) | 4.1.2 Nazwa, rola, wartość | axe („do sprawdzenia”) | `role="region"` – nazwa mapy jest odczytywana |
-
-Znane ograniczenia:
-- rolki nie mają napisów (`<track kind="captions">`) – to nagrania gospodarzy bez opisu dźwięku, a aplikacja ich nie transkrybuje (Lighthouse pokazuje to jako pozycję do ręcznej oceny, nie jako błąd);
-- przyciski mapy (przybliżanie, lokalizacja) pochodzą z Mapbox GL i mają jego własny niebieski obrys fokusu (`box-shadow`) zamiast obrysu aplikacji;
-- audyt automatyczny nie zastępuje testu z czytnikiem ekranu – takiego testu nie przeprowadzono.
-
-Materiały Laboratorium 14 opisują tylko wdrożenie, więc audyt i poprawki są własnym rozwiązaniem według kryterium 19.
-
 ## Style CSS
 
 | Plik | Zawartość |
@@ -1149,7 +1106,6 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 ├── config.php            # dane połączenia z bazą (ze zmiennych środowiskowych)
 ├── database/             # numerowane skrypty SQL: schemat (01–07), dane demo (08) i zmiany schematu (09–14), wykonywane przy starcie pustej bazy
 ├── docker-compose.yaml   # definicja usług
-├── docs/wcag/            # raport Lighthouse (zrzuty i pełne raporty HTML) – sekcja „Raport WCAG”
 ├── .env.example          # wzór zmiennych środowiskowych
 ├── .dockerignore         # pliki, które nie trafiają do obrazów (.env, .git, vendor/)
 ├── composer.json         # reguły autoloadingu PSR-4 i PHPUnit jako zależność deweloperska (composer.lock – zablokowane wersje)
