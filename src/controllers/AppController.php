@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Database;
 use App\Model\User;
 use App\Repository\UserRepository;
+use App\Translator;
 use PDO;
 
 abstract class AppController
@@ -31,6 +32,14 @@ abstract class AppController
 
         // Pusta aktywna zakładka, gdy kontroler jej nie poda (np. strona 404 albo błędu), i token CSRF sesji
         // dla formularzy, także dla przycisku wylogowania w nagłówku.
+        // Laboratorium 14: $t('klucz') daje tekst interfejsu w wybranym języku, już zabezpieczony przez htmlspecialchars(),
+        // więc widok wypisuje go wprost przez krótki tag echo: $t('nav.discover'). $tc('seats.count', 3) odmienia przez liczbę („3 miejsca”).
+        // $language trafia do <html lang> i przełącznika.
+        $translator = Translator::getInstance();
+        $t = static fn (string $key, array $params = []): string => htmlspecialchars($translator->get($key, $params));
+        $tc = static fn (string $key, int $count, array $params = []): string => htmlspecialchars($translator->choice($key, $count, $params));
+        $language = $translator->language();
+
         extract($variables + ['activeNav' => '', 'csrfToken' => $this->csrfToken()], EXTR_SKIP);
 
         // Widok trafia do bufora, a wspólny layout wstawia go do <body> jako $content.
@@ -39,6 +48,12 @@ abstract class AppController
         $content = ob_get_clean();
 
         require dirname(__DIR__, 2) . '/public/views/layout.html.php';
+    }
+
+    /* Tekst interfejsu w wybranym języku (bez htmlspecialchars – np. do tytułu strony, komunikatu albo JSON). */
+    protected function t(string $key, array $params = []): string
+    {
+        return Translator::getInstance()->get($key, $params);
     }
 
     /* Jedno połączenie z bazą na żądanie, wspólne dla repozytoriów kontrolera i bieżącego konta. */
@@ -98,7 +113,8 @@ abstract class AppController
     {
         $status = $_GET['status'] ?? null;
 
-        return is_string($status) ? ($messages[$status] ?? null) : null;
+        // Laboratorium 14: tablica ma klucze tłumaczeń, a tekst bierzemy z katalogu w wybranym języku.
+        return is_string($status) && isset($messages[$status]) ? $this->t($messages[$status]) : null;
     }
 
     protected function isPost(): bool
@@ -159,7 +175,7 @@ abstract class AppController
     protected function requireCsrfToken(): void
     {
         if ($this->isPost() && !$this->isCsrfTokenValid($this->postedCsrfToken())) {
-            $this->denyAccess('Formularz wygasł', 'Formularz wygasł. Odśwież stronę i spróbuj ponownie.');
+            $this->denyAccess($this->t('error.form_expired_title'), $this->t('error.form_expired'));
         }
     }
 

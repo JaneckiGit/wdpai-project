@@ -8,6 +8,7 @@ use App\Controller\AdminController;
 use App\Controller\DefaultController;
 use App\Controller\HostController;
 use App\Controller\HostRequestApiController;
+use App\Controller\LanguageController;
 use App\Controller\ReservationApiController;
 use App\Controller\ReelController;
 use App\Controller\ReservationController;
@@ -67,6 +68,7 @@ $routing->post('/login', SecurityController::class, 'login');
 $routing->get('/register', SecurityController::class, 'register');
 $routing->post('/register', SecurityController::class, 'register');
 $routing->post('/logout', SecurityController::class, 'logout');
+$routing->post('/language', LanguageController::class, 'change');
 $routing->get('/venues', VenueController::class, 'index');
 $routing->get('/venues/{id}', VenueController::class, 'show');
 $routing->get('/venues/{id}/reel', ReelController::class, 'stream');
@@ -115,7 +117,7 @@ try {
     if (str_starts_with((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/api/')) {
         http_response_code(500);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['error' => 'Błąd serwera. Spróbuj ponownie za chwilę.'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['error' => App\Translator::getInstance()->get('api.server_error')], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
