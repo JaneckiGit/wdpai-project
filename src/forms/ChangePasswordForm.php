@@ -32,7 +32,7 @@ final class ChangePasswordForm extends Form
     /* Aktualne hasło sprawdza kontroler z hashem z bazy, a formularz pokazuje błąd przy tym polu. */
     public function rejectCurrentPassword(): void
     {
-        $this->addError('currentPassword', 'Aktualne hasło jest nieprawidłowe.');
+        $this->addError('currentPassword', $this->t('validation.current_password_wrong'));
     }
 
     public function forgetPasswords(): void
@@ -44,11 +44,11 @@ final class ChangePasswordForm extends Form
 
     protected function validate(): void
     {
-        $this->requirePassword('currentPassword', $this->currentPassword, 'Podaj aktualne hasło.');
+        $this->requirePassword('currentPassword', $this->currentPassword, $this->t('validation.current_password_required'));
         $this->requireNewPassword('newPassword', $this->newPassword, 'newPasswordConfirmation', $this->newPasswordConfirmation);
 
         if ($this->currentPassword !== '' && $this->newPassword === $this->currentPassword) {
-            $this->addError('newPassword', 'Nowe hasło musi być inne niż aktualne.');
+            $this->addError('newPassword', $this->t('validation.new_password_same'));
         }
     }
 }

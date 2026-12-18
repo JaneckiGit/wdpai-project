@@ -25,7 +25,7 @@ final class DeleteAccountForm extends Form
     /* Hasło sprawdza kontroler z hashem z bazy, a formularz pokazuje błąd przy tym polu. */
     public function rejectPassword(): void
     {
-        $this->addError('password', 'Hasło jest nieprawidłowe.');
+        $this->addError('password', $this->t('validation.password_wrong'));
     }
 
     public function forgetPasswords(): void
@@ -35,10 +35,10 @@ final class DeleteAccountForm extends Form
 
     protected function validate(): void
     {
-        $this->requirePassword('password', $this->password, 'Podaj aktualne hasło.');
+        $this->requirePassword('password', $this->password, $this->t('validation.current_password_required'));
 
         if (!$this->confirmed) {
-            $this->addError('confirmed', 'Potwierdź, że rozumiesz, że usunięcia konta nie da się cofnąć.');
+            $this->addError('confirmed', $this->t('validation.delete_confirm'));
         }
     }
 }

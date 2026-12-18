@@ -76,11 +76,11 @@ final class VenuePhotosForm extends Form
         $remaining = count($this->existing) - count($this->removeIds) + count($this->uploads);
 
         if ($remaining > self::MAX_PHOTOS) {
-            $this->addError('photos', 'Lokal może mieć najwyżej ' . self::MAX_PHOTOS . ' zdjęć – usuń część zapisanych albo wybierz mniej plików.');
+            $this->addError('photos', $this->t('validation.photos_max', ['max' => self::MAX_PHOTOS]));
         }
 
         if ($this->requirePhoto && $remaining === 0) {
-            $this->addError('photos', 'Dodaj co najmniej jedno zdjęcie lokalu – pierwsze będzie okładką w Odkrywaj.');
+            $this->addError('photos', $this->t('validation.photos_required'));
         }
 
         foreach ($this->uploads as $index => $upload) {
@@ -99,15 +99,15 @@ final class VenuePhotosForm extends Form
         $name = '„' . self::displayName($upload['name']) . '”';
 
         if ($upload['error'] === UPLOAD_ERR_INI_SIZE || $upload['error'] === UPLOAD_ERR_FORM_SIZE) {
-            return $this->reject($field, "Plik {$name} jest większy niż 5 MB.");
+            return $this->reject($field, $this->t('validation.photo_size', ['name' => $name]));
         }
 
         if ($upload['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($upload['tmp_name'])) {
-            return $this->reject($field, "Nie udało się wgrać pliku {$name} – spróbuj ponownie.");
+            return $this->reject($field, $this->t('validation.photo_upload', ['name' => $name]));
         }
 
         if ($upload['size'] > self::MAX_BYTES || filesize($upload['tmp_name']) > self::MAX_BYTES) {
-            return $this->reject($field, "Plik {$name} jest większy niż 5 MB.");
+            return $this->reject($field, $this->t('validation.photo_size', ['name' => $name]));
         }
 
         $extension = strtolower(pathinfo($upload['name'], PATHINFO_EXTENSION));
@@ -116,17 +116,17 @@ final class VenuePhotosForm extends Form
         if (!in_array($extension, array_merge(...array_values(self::TYPES)), true)
             || !isset(self::TYPES[$mimeType])
             || !in_array($extension, self::TYPES[$mimeType], true)) {
-            return $this->reject($field, "Plik {$name} nie jest zdjęciem JPG ani PNG.");
+            return $this->reject($field, $this->t('validation.photo_type', ['name' => $name]));
         }
 
         $size = @getimagesize($upload['tmp_name']);
 
         if ($size === false || $size[0] < 1 || $size[1] < 1) {
-            return $this->reject($field, "Plik {$name} nie jest poprawnym obrazem.");
+            return $this->reject($field, $this->t('validation.photo_invalid', ['name' => $name]));
         }
 
         if ($size[0] > self::MAX_SIDE || $size[1] > self::MAX_SIDE) {
-            return $this->reject($field, "Zdjęcie {$name} może mieć najwyżej " . self::MAX_SIDE . ' px szerokości i wysokości.');
+            return $this->reject($field, $this->t('validation.photo_side', ['name' => $name, 'max' => self::MAX_SIDE]));
         }
 
         return self::TYPES[$mimeType][0];

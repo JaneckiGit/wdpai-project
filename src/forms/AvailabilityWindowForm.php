@@ -13,7 +13,7 @@ final class AvailabilityWindowForm extends Form
     private const MAX_PRICE = 99999;
 
     // Zestawy dni do wyboru w formularzu; edycja odnajduje zestaw po dniach zapisanych w window_days.
-    private const DAY_SETS = [
+    public const DAY_SETS = [
         'mon-fri' => [1, 2, 3, 4, 5],
         'mon-sat' => [1, 2, 3, 4, 5, 6],
         'mon-sun' => [1, 2, 3, 4, 5, 6, 7],
@@ -111,29 +111,29 @@ final class AvailabilityWindowForm extends Form
 
     public function markOverlapWith(int $otherNumber): void
     {
-        $this->addError('from', 'Pokrywa się z oknem ' . $otherNumber . ' – okna tego samego lokalu nie mogą się nakładać.');
+        $this->addError('from', $this->t('validation.window_overlap', ['number' => $otherNumber]));
     }
 
     protected function validate(): void
     {
-        $this->requireChoice('days', $this->days, array_keys(self::DAY_SETS), 'Wybierz dni.');
+        $this->requireChoice('days', $this->days, array_keys(self::DAY_SETS), $this->t('validation.days_required'));
         $this->requireHourRange('from', $this->from, 'to', $this->to);
-        $this->requireChoice('mode', $this->mode, self::MODES, 'Wybierz tryb.');
-        $this->requirePositiveInt('capacity', $this->capacity, 'Podaj liczbę miejsc lub maksymalną liczbę osób.');
-        $this->requirePositiveInt('minHours', $this->minHours, 'Podaj minimalną liczbę godzin.');
+        $this->requireChoice('mode', $this->mode, self::MODES, $this->t('validation.mode_required'));
+        $this->requirePositiveInt('capacity', $this->capacity, $this->t('validation.capacity_required'));
+        $this->requirePositiveInt('minHours', $this->minHours, $this->t('validation.min_hours_required'));
 
         if ((int) $this->capacity > self::MAX_CAPACITY) {
-            $this->addError('capacity', 'Liczba miejsc może wynosić najwyżej ' . self::MAX_CAPACITY . '.');
+            $this->addError('capacity', $this->t('validation.capacity_max', ['max' => self::MAX_CAPACITY]));
         }
 
         if (preg_match('/^\d+([.,]\d{1,2})?$/', $this->price) !== 1) {
-            $this->addError('price', 'Podaj cenę za godzinę, np. 15 albo 15,50.');
+            $this->addError('price', $this->t('validation.price_format'));
         } elseif ($this->priceValue() <= 0 || $this->priceValue() > self::MAX_PRICE) {
-            $this->addError('price', 'Cena za godzinę musi być większa od zera i nie większa niż ' . self::MAX_PRICE . ' zł.');
+            $this->addError('price', $this->t('validation.price_range', ['max' => self::MAX_PRICE]));
         }
 
         if ($this->hasValidHours() && (int) $this->minHours > self::hour($this->to) - self::hour($this->from)) {
-            $this->addError('minHours', 'Minimalny czas rezerwacji nie może być dłuższy niż okno.');
+            $this->addError('minHours', $this->t('validation.min_hours_window'));
         }
     }
 

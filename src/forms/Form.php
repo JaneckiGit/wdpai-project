@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Form;
 
+use App\Translator;
+
 /*
 Formularz przechowuje dane wpisane przez użytkownika i sprawdza je po stronie serwera.
 Podklasa opisuje swoje pola i reguły w validate(), a wspólne reguły są tutaj.
@@ -32,6 +34,12 @@ abstract class Form
         $this->validate();
 
         return $this->errors === [];
+    }
+
+    /* Laboratorium 14: komunikat błędu w języku wybranym przez użytkownika (katalogi w translations/). */
+    protected function t(string $key, array $params = []): string
+    {
+        return Translator::getInstance()->get($key, $params);
     }
 
     /** @return array<string, string> */
@@ -126,10 +134,10 @@ abstract class Form
 
     protected function requireEmail(string $field, string $value, int $maxLength = self::MAX_EMAIL_LENGTH): void
     {
-        $this->requireMaxBytes($field, $value, $maxLength, 'Adres e-mail może mieć najwyżej ' . $maxLength . ' znaków.');
+        $this->requireMaxBytes($field, $value, $maxLength, $this->t('validation.email_max', ['max' => $maxLength]));
 
         if (filter_var($value, FILTER_VALIDATE_EMAIL) === false) {
-            $this->addError($field, 'Podaj poprawny adres e-mail.');
+            $this->addError($field, $this->t('validation.email'));
         }
     }
 
@@ -140,7 +148,7 @@ abstract class Form
             $this->addError($field, $missingMessage);
         }
 
-        $this->requireMaxBytes($field, $password, self::MAX_PASSWORD_BYTES, 'Hasło jest za długie.');
+        $this->requireMaxBytes($field, $password, self::MAX_PASSWORD_BYTES, $this->t('validation.password_too_long'));
     }
 
     /* Nowe hasło przy rejestracji i zmianie hasła: co najmniej 8 znaków, najwyżej 72 bajty i takie samo powtórzenie.
@@ -153,18 +161,18 @@ abstract class Form
     ): void
     {
         if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
-            $this->addError($field, 'Hasło musi mieć co najmniej ' . self::MIN_PASSWORD_LENGTH . ' znaków.');
+            $this->addError($field, $this->t('validation.password_min', ['min' => self::MIN_PASSWORD_LENGTH]));
         }
 
-        $this->requireMaxBytes($field, $password, self::MAX_NEW_PASSWORD_BYTES, 'Hasło może mieć najwyżej ' . self::MAX_NEW_PASSWORD_BYTES . ' bajty (polska litera zajmuje 2).');
+        $this->requireMaxBytes($field, $password, self::MAX_NEW_PASSWORD_BYTES, $this->t('validation.password_max_bytes', ['max' => self::MAX_NEW_PASSWORD_BYTES]));
 
         // password_hash() z bcrypt odrzuca bajt NUL wyjątkiem, więc taki znak to błąd formularza, a nie strona 500.
         if (str_contains($password, "\0")) {
-            $this->addError($field, 'Hasło zawiera niedozwolony znak.');
+            $this->addError($field, $this->t('validation.password_char'));
         }
 
         if ($password !== $confirmation) {
-            $this->addError($confirmationField, 'Hasła nie są takie same.');
+            $this->addError($confirmationField, $this->t('validation.password_mismatch'));
         }
     }
 
@@ -178,15 +186,15 @@ abstract class Form
     protected function requireHourRange(string $fromField, string $from, string $toField, string $to): void
     {
         if (!self::isFullHour($from)) {
-            $this->addError($fromField, 'Podaj pełną godzinę rozpoczęcia, np. 18:00.');
+            $this->addError($fromField, $this->t('validation.start_hour'));
         }
 
         if (!self::isFullHour($to)) {
-            $this->addError($toField, 'Podaj pełną godzinę zakończenia, np. 22:00.');
+            $this->addError($toField, $this->t('validation.end_hour'));
         }
 
         if (self::isFullHour($from) && self::isFullHour($to) && self::hour($from) >= self::hour($to)) {
-            $this->addError($toField, 'Godzina zakończenia musi być późniejsza niż rozpoczęcia.');
+            $this->addError($toField, $this->t('validation.end_after_start'));
         }
     }
 

@@ -46,22 +46,22 @@ final class RegisterForm extends Form
     protected function validate(): void
     {
         if ($this->firstName === '') {
-            $this->addError('firstName', 'Podaj imię.');
+            $this->addError('firstName', $this->t('validation.first_name_required'));
         }
 
         if ($this->lastName === '') {
-            $this->addError('lastName', 'Podaj nazwisko.');
+            $this->addError('lastName', $this->t('validation.last_name_required'));
         }
 
-        $this->requirePlainText('firstName', $this->firstName, 'Imię zawiera niedozwolone znaki.');
-        $this->requirePlainText('lastName', $this->lastName, 'Nazwisko zawiera niedozwolone znaki.');
-        $this->requireMaxLength('firstName', $this->firstName, self::MAX_NAME_LENGTH, 'Imię może mieć najwyżej ' . self::MAX_NAME_LENGTH . ' znaków.');
-        $this->requireMaxLength('lastName', $this->lastName, self::MAX_NAME_LENGTH, 'Nazwisko może mieć najwyżej ' . self::MAX_NAME_LENGTH . ' znaków.');
+        $this->requirePlainText('firstName', $this->firstName, $this->t('validation.first_name_chars'));
+        $this->requirePlainText('lastName', $this->lastName, $this->t('validation.last_name_chars'));
+        $this->requireMaxLength('firstName', $this->firstName, self::MAX_NAME_LENGTH, $this->t('validation.first_name_max', ['max' => self::MAX_NAME_LENGTH]));
+        $this->requireMaxLength('lastName', $this->lastName, self::MAX_NAME_LENGTH, $this->t('validation.last_name_max', ['max' => self::MAX_NAME_LENGTH]));
         $this->requireEmail('email', $this->email);
         $this->requireNewPassword('password', $this->password, 'passwordConfirmation', $this->passwordConfirmation);
 
         if (!$this->termsAccepted) {
-            $this->addError('terms', 'Zaakceptuj regulamin, aby założyć konto.');
+            $this->addError('terms', $this->t('validation.terms'));
         }
     }
 }

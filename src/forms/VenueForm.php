@@ -101,22 +101,22 @@ final class VenueForm extends Form
         $this->validateTextLengths();
 
         if ($this->name === '') {
-            $this->addError('name', 'Podaj nazwę lokalu.');
+            $this->addError('name', $this->t('validation.venue_name_required'));
         }
 
         if (!$this->isDraft() || $this->type !== '') {
-            $this->requireChoice('type', $this->type, $this->venueTypes, 'Wybierz typ lokalu.');
+            $this->requireChoice('type', $this->type, $this->venueTypes, $this->t('validation.venue_type'));
         }
 
         $this->address->isValid();
         $this->addErrorsFrom($this->address);
 
         if (!self::isCoordinate($this->latitude, 90) || !self::isCoordinate($this->longitude, 180)) {
-            $this->addError('location', 'Zaznacz lokal pinezką na mapie.');
+            $this->addError('location', $this->t('validation.location'));
         }
 
         if (!$this->isDraft() && $this->description === '') {
-            $this->addError('description', 'Dodaj opis lokalu.');
+            $this->addError('description', $this->t('validation.description_required'));
         }
 
         $this->validatePurposes();
@@ -126,15 +126,15 @@ final class VenueForm extends Form
 
     private function validateTextLengths(): void
     {
-        $this->requireMaxLength('name', $this->name, 120, 'Nazwa lokalu może mieć maksymalnie 120 znaków.');
-        $this->requireMaxLength('description', $this->description, 600, 'Opis może mieć maksymalnie 600 znaków.');
-        $this->requireMaxLength('entryInstructions', $this->entryInstructions, 1000, 'Instrukcja wejścia może mieć maksymalnie 1000 znaków.');
+        $this->requireMaxLength('name', $this->name, 120, $this->t('validation.venue_name_max'));
+        $this->requireMaxLength('description', $this->description, 600, $this->t('validation.description_max'));
+        $this->requireMaxLength('entryInstructions', $this->entryInstructions, 1000, $this->t('validation.entry_max'));
     }
 
     private function validatePurposes(): void
     {
         if ((!$this->isDraft() && $this->purposes === []) || array_diff($this->purposes, $this->allowedPurposes) !== []) {
-            $this->addError('purposes', 'Zaznacz co najmniej jeden dozwolony cel.');
+            $this->addError('purposes', $this->t('validation.purposes_required'));
         }
     }
 
@@ -156,16 +156,16 @@ final class VenueForm extends Form
         }
 
         foreach ($windows as $index => $window) {
-            $this->addErrorsFrom($window, 'windows.' . $index . '.', 'Okno ' . ($index + 1) . ': ');
+            $this->addErrorsFrom($window, 'windows.' . $index . '.', $this->t('validation.window_prefix', ['number' => $index + 1]));
         }
     }
 
     private function validateEntry(): void
     {
-        $this->requireChoice('entryMode', $this->entryMode, self::ENTRY_MODES, 'Wybierz sposób wejścia do lokalu.');
+        $this->requireChoice('entryMode', $this->entryMode, self::ENTRY_MODES, $this->t('validation.entry_mode'));
 
         if (!$this->isDraft() && $this->entryMode === 'key' && $this->entryInstructions === '') {
-            $this->addError('entryInstructions', 'Przy przekazaniu klucza podaj instrukcję wejścia.');
+            $this->addError('entryInstructions', $this->t('validation.entry_instructions'));
         }
     }
 

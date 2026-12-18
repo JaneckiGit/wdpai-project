@@ -21,8 +21,8 @@ final class VenueFilterForm extends Form
 
     protected function validate(): void
     {
-        $this->requireMaxLength('q', $this->query, 100, 'Wyszukiwana fraza może mieć maksymalnie 100 znaków.');
-        $this->requireChoice('purpose', $this->purpose, $this->purposes, 'Wybierz cel z listy.');
-        $this->requireChoice('mode', $this->mode, self::MODES, 'Wybierz tryb z listy.');
+        $this->requireMaxLength('q', $this->query, 100, $this->t('validation.query_max'));
+        $this->requireChoice('purpose', $this->purpose, $this->purposes, $this->t('validation.purpose_list'));
+        $this->requireChoice('mode', $this->mode, self::MODES, $this->t('validation.mode_list'));
     }
 }
