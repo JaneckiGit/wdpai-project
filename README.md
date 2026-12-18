@@ -939,6 +939,58 @@ Obraz PHP zawiera moduły `pdo_pgsql`, `pgsql`, `gd` (z JPEG), `zip`, `bcmath`, 
 
 Ustaw breakpoint i odśwież stronę – edytor zatrzyma wykonanie w tym miejscu. Gdy edytor nie nasłuchuje, strona działa normalnie, a w `docker compose logs php` przy każdym żądaniu pojawia się wpis `Could not connect to debugging client`. `docker compose exec php php -v` pokazuje `with Xdebug v3…`, a `xdebug_info();` w kodzie wyświetla diagnostykę połączenia.
 
+## Wdrożenie (VPS)
+
+Laboratorium 14, kryterium 36. Konfiguracja produkcyjna jest osobna – `docker-compose.yaml` do pracy lokalnej się nie zmienia.
+
+```
+Internet → Caddy :443 (Let's Encrypt) → Nginx :80 → PHP-FPM :9000 → PostgreSQL :5432
+```
+
+| Plik | Rola |
+|---|---|
+| `compose.production.yaml` | Usługi `proxy` (Caddy), `server`, `php`, `cron`, `db`, `mailpit` z `restart: unless-stopped`. Publikowane są tylko porty 80 i 443 Caddy; baza, Mailpit i Nginx są tylko w sieci `app-network`. Kod jest zamontowany tylko do odczytu, a zapisywalne są wolumeny: `vendor`, `uploads` (zdjęcia), `reels` (rolki), `pg-data` i dane Caddy |
+| `Caddyfile` | Domena z `.env` (`DOMAIN`), automatyczny certyfikat HTTPS i przekierowanie z HTTP, kompresja, limit żądania 80 MB jak w Nginx |
+| `docker/nginx/nginx.production.conf` | Te same reguły co `nginx.conf` (blokada `/views/`, `/uploads/` bez PHP, ukryte pliki), ale tylko port 80. Przekazuje PHP `HTTPS=on`, bo połączenie szyfruje Caddy, i bierze adres IP gościa z `X-Forwarded-For` (blokada logowania z Laboratorium 12) |
+| `docker/php/conf.d/production.ini` | Xdebug wyłączony, OPcache bez sprawdzania zmian plików, `expose_php=Off` |
+
+Kroki na serwerze (Ubuntu 24.04, użytkownik `deploy`, Docker Engine z repozytorium Dockera, UFW z portami 22, 80 i 443 – jak w instrukcji laboratorium):
+
+1. Rekord DNS `A` domeny (np. `app.twoja-domena.pl`) wskazuje na publiczny IPv4 serwera (`dig +short app.twoja-domena.pl`).
+2. Pobranie projektu i ustawienie sekretów:
+
+```bash
+cd /srv/apps && git clone https://github.com/JaneckiGit/wdpai-project.git app && cd app
+```
+
+```bash
+cp .env.example .env && nano .env
+```
+
+W `.env`: `DOMAIN`, silne `POSTGRES_PASSWORD`, opcjonalnie `MAPBOX_TOKEN` (w panelu Mapbox ograniczony do adresu domeny). `git check-ignore .env` potwierdza, że plik nie trafi do repozytorium.
+
+3. Start i obserwacja:
+
+```bash
+docker compose -f compose.production.yaml up -d --build
+```
+
+```bash
+docker compose -f compose.production.yaml ps
+```
+
+```bash
+docker compose -f compose.production.yaml logs -f --tail=100
+```
+
+4. Sprawdzenie z własnego komputera: `curl -I https://app.twoja-domena.pl/login` (200, certyfikat Let's Encrypt).
+
+Aktualizacja: backup bazy (`docker compose -f compose.production.yaml exec db pg_dump -U wdpai wdpai > backup.sql`), potem `git pull --ff-only` i ponownie `up -d --build`. Skrypty z `database/` wykonują się tylko na pustym wolumenie, więc nowy skrypt schematu uruchamia się ręcznie przez `psql`, po backupie.
+
+Poczta: projekt nie ma prawdziwego serwera SMTP, więc e-maile zostają w Mailpicie w sieci Dockera. Panel nie jest publikowany; podgląd przez tunel SSH: `ssh -L 8025:localhost:8025 deploy@SERWER` nie wystarczy, bo port nie jest wystawiony na serwerze – trzeba chwilowo dodać `ports: ["127.0.0.1:8025:8025"]` do usługi `mailpit`. Z prawdziwym SMTP wystarczy ustawić `MAIL_HOST`, `MAIL_PORT` i `MAIL_FROM` w `.env`.
+
+Lokalny test konfiguracji (bez VPS): w `.env` `DOMAIN=localhost`, `HTTP_PORT=8180`, `HTTPS_PORT=8543`, potem `docker compose -p wdpai-prod -f compose.production.yaml up -d --build` i https://localhost:8543 (certyfikat z lokalnego CA Caddy, przeglądarka ostrzeże). Osobna nazwa projektu `-p` nie rusza lokalnej bazy.
+
 ## Różnice względem konfiguracji z laboratorium
 
 Pliki `docker-compose.yaml`, `docker/php/Dockerfile` i `docker/nginx/*` są zgodne z instrukcjami z laboratorium, z siedmioma wyjątkami:
@@ -1116,6 +1168,8 @@ Laboratorium 13 (upload zdjęć) – materiały wymieniają upload plików wśr�
 
 Laboratorium 14 (testy) – materiały laboratorium opisują tylko wdrożenie, więc testy są własnym rozwiązaniem według kryterium 31: PHPUnit jako zależność deweloperska (`require-dev`, wersje w `composer.lock`). Polecenie startowe kontenera `php` zostaje `composer dump-autoload`, a nie `composer install`, żeby sam start aplikacji nadal nie potrzebował internetu.
 
+Laboratorium 14 (wdrożenie) – `compose.production.yaml` i `Caddyfile` jak w instrukcji, z różnicami potrzebnymi tej aplikacji: usługi `db`, `cron` i `mailpit` (instrukcja ma tylko Caddy, Nginx i PHP), osobna konfiguracja Nginx bez HTTPS z `fastcgi_param HTTPS on` (inaczej logowanie odrzuca połączenie jako nieszyfrowane) i z prawdziwym IP gościa, wolumeny `vendor`, `uploads` i `reels` zamontowane w kodzie tylko do odczytu (`.:/app:ro` z instrukcji) – dlatego puste katalogi `vendor/`, `public/uploads/` i `storage/` są w repozytorium z plikiem `.gitkeep` – oraz porty Caddy z `.env` (`HTTP_PORT`, `HTTPS_PORT`, domyślnie 80 i 443) do lokalnego testu.
+
 ## Znane ograniczenia
 
 Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
@@ -1149,7 +1203,8 @@ Wynikają z konfiguracji z laboratorium, do rozwiązania w kolejnych etapach:
 ├── AGENTS.md             # zasady pracy dla agentów AI w tym repozytorium
 ├── config.php            # dane połączenia z bazą (ze zmiennych środowiskowych)
 ├── database/             # numerowane skrypty SQL: schemat (01–07), dane demo (08) i zmiany schematu (09–14), wykonywane przy starcie pustej bazy; export/pogodzinach.sql – eksport całej bazy (pg_dump)
-├── docker-compose.yaml   # definicja usług
+├── docker-compose.yaml   # definicja usług (lokalnie)
+├── compose.production.yaml # usługi na produkcji z Caddy (sekcja „Wdrożenie”), Caddyfile – jego konfiguracja
 ├── .env.example          # wzór zmiennych środowiskowych
 ├── .dockerignore         # pliki, które nie trafiają do obrazów (.env, .git, vendor/)
 ├── composer.json         # reguły autoloadingu PSR-4 i PHPUnit jako zależność deweloperska (composer.lock – zablokowane wersje)
